@@ -2,6 +2,7 @@
 
 This repository owns the read-only engine. Keep UI state, user history and Omarchy integration in the separate dictionary repository.
 
+- Review README.md with each change. Update it in the same commit when engine capabilities, API or CLI behavior, data coverage, installation or privacy change. Check the sibling project’s README when a change affects both the plugin and the engine.
 - engine/lexcore/__init__.py defines the public Python API. __main__.py dispatches CLI and JSON lines. Keep version 1 responses compatible and preserve the legacy dictionary imports and command.
 - core.py assembles results. spelling.py handles resolution and expressions. ranking.py scores context. vocabulary.py owns study words and attested forms. audio.py handles explicit playback only. Keep normal lookups offline.
 - Use one reader per thread. Never write to installed databases. Build candidates in scratch directories per builders/README.md. Keep source attributions, release digests, the 1 GB runtime budget and the 32 MiB cache limit. Raw inputs and databases stay outside Git.

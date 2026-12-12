@@ -76,6 +76,8 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 
 ## Vocabulary helpers
 
+`engine.suggest("f", limit=3)` returns up to three matches from the first letter. Read the words from `suggestions` and their parts of speech from `parts`, keyed by word. The default limit is eight. For a single letter, LexCore puts an exact match first and uses word frequency where available to rank the remaining words. Longer prefixes can also match phrases.
+
 `engine.study_words()` returns an ordered tuple of candidate words from example-bearing entries or the enriched proficiency and frequency indexes. `engine.example_forms(result)` returns attested spellings grouped by headword token for a successful unprojected lookup.
 
 ## Quality checks
