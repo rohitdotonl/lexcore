@@ -80,7 +80,16 @@ class LexCore:
         key = normalized(query)
         if key and query.endswith(" "):
             key += " "
-        options = core.prefix(self.db, key, limit) if len(key) >= 2 else []
+        if len(key) == 1:
+            # Ranking the indexed vocabulary avoids grouping every sense of a letter.
+            options = [row[0] for row in self.db.execute(
+                "SELECT word FROM meta.vocab WHERE word >= ? AND word < ? "
+                "AND instr(word, ' ') = 0 "
+                "ORDER BY (word = ?) DESC, score DESC, length(word), word LIMIT ?",
+                (key, key + chr(0x10FFFF), key, limit),
+            )]
+        else:
+            options = core.prefix(self.db, key, limit) if key else []
         return {"version": VERSION, "query": key, **core.suggestions(self.db, options)}
 
     def forms(self, query):

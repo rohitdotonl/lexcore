@@ -32,6 +32,16 @@ class EngineTest(unittest.TestCase):
             self.assertIsNone(result["zipf"])
             self.assertGreater(len(self.d.study_words()), 1000)
 
+    def test_first_letter_suggestions(self):
+        for initial in ("A", "s", "f", "z"):
+            result = self.d.suggest(initial, limit=5)
+            words = result["suggestions"]
+            self.assertEqual(len(set(words)), 5)
+            for word in words:
+                self.assertTrue(word.startswith(initial.lower()))
+                self.assertTrue(result["parts"][word])
+        self.assertFalse(self.d.suggest("")["suggestions"])
+
     def test_legacy_import(self):
         from dictionary import Dictionary
         from dictionary.audio import synthesize
