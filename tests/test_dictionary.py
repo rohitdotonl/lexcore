@@ -1,0 +1,264 @@
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from lexcore import LexCore, audio, data_path
+
+
+class EngineTest(unittest.TestCase):
+    def setUp(self):
+        self.d = LexCore()
+        self.addCleanup(self.d.close)
+
+    def test_public_api(self):
+        result = self.d.lookup("dictionary", limit=1)
+        self.assertEqual(result["key"], "dictionary")
+        self.assertTrue(result["groups"][0]["senses"][0]["definition"])
+        self.assertIn("affect", self.d.suggest("affe")["suggestions"])
+        self.assertEqual(self.d.lookup("mice")["key"], "mouse")
+        self.assertTrue(self.d.study_words())
+        self.assertIn("give", self.d.example_forms(self.d.lookup("give up"))[0])
+        with self.assertRaises(ValueError):
+            self.d.suggest("test", 2**80)
+        if self.d.data_profile == "oewn":
+            self.assertEqual(result["groups"][0]["senses"][0]["source"], "oewn")
+            self.assertEqual(result["regions"][0]["ipaSource"], "oewn")
+            self.assertIsNone(result["zipf"])
+            self.assertGreater(len(self.d.study_words()), 1000)
+
+    def test_legacy_import(self):
+        from dictionary import Dictionary
+        from dictionary.audio import synthesize
+
+        self.assertIs(Dictionary, LexCore)
+        self.assertIs(synthesize, audio.synthesize)
+
+    def test_readonly(self):
+        with self.assertRaises(sqlite3.OperationalError):
+            self.d.db.execute("create table scratch(x)")
+        for table in ("main", "meta"):
+            self.assertEqual(
+                self.d.db.execute(f"pragma {table}.quick_check").fetchone(), ("ok",)
+            )
+
+    def test_morphology(self):
+        if self.d.data_profile == "oewn":
+            for form, head in (("mice", "mouse"), ("went", "go"), ("took", "take")):
+                self.assertEqual(self.d.lookup(form)["key"], head)
+            return
+        for word, root in [
+            ("went", "go"),
+            ("mice", "mouse"),
+            ("teeth", "tooth"),
+            ("bigger", "big"),
+            ("took", "take"),
+            ("swam", "swim"),
+            ("better", "better"),
+        ]:
+            self.assertEqual(self.d.lookup(word)["key"], root)
+        self.assertEqual(self.d.lookup("mice", exact=True)["key"], "mice")
+        self.assertIn("plural", self.d.analyze("mice")["forms"][0]["tags"])
+        self.assertEqual(self.d.analyze("running")["lemmas"][0]["lemma"], "run")
+
+    def test_phrases(self):
+        if self.d.data_profile == "oewn":
+            self.assertEqual(self.d.lookup("give up")["key"], "give up")
+            self.assertEqual(self.d.lookup("giveup")["key"], "give up")
+            return
+        for query, key in [
+            ("“Broke the ice!”", "break the ice"),
+            ("running out of time", "run out of time"),
+            ("took it for granted", "take for granted"),
+            ("breaktheice", "break the ice"),
+            ("gave up", "give up"),
+        ]:
+            self.assertEqual(self.d.lookup(query)["key"], key)
+        self.assertIn(
+            "break the ice",
+            self.d.lookup("break", context="We break the ice.")["expressions"],
+        )
+
+    def test_spelling(self):
+        if self.d.data_profile == "oewn":
+            self.assertEqual(self.d.lookup("affec")["suggestions"][0], "affect")
+            return
+        self.assertEqual(self.d.lookup("recieve")["word"], "receive")
+        self.assertEqual(self.d.lookup("colour")["variant"], "color")
+        for word, target in [
+            ("affec", "affect"),
+            ("runnning", "running"),
+            ("accomodashion", "accommodation"),
+        ]:
+            self.assertEqual(self.d.lookup(word)["suggestions"][0], target)
+        self.assertIn("affect", self.d.suggest("affe")["suggestions"])
+
+    def test_context(self):
+        if self.d.data_profile == "oewn":
+            for clue, text in (("river", "water"), ("deposited cash", "financial")):
+                result = self.d.lookup("bank", context=clue)
+                self.assertIn(text, result["groups"][0]["senses"][0]["definition"])
+            return
+        for word, context, fragment in [
+            ("bank", "We sat on the river bank.", "watercourse"),
+            ("bank", "I deposited cash at the bank.", "borrow money"),
+            ("charge", "Please charge my phone.", "battery"),
+            ("lead", "She will lead the team.", "authority"),
+            ("lead", "The lead pipes are old.", "metal element"),
+            ("bass", "They caught a bass.", "freshwater fish"),
+        ]:
+            s = self.d.lookup(word, context=context)["groups"][0]["senses"][0]
+            self.assertIn(fragment, s["definition"])
+        river = self.d.lookup("bank", context="the river bank")["groups"][0]["senses"][
+            0
+        ]
+        finance = self.d.lookup("bank", context="cash deposit")["groups"][0]["senses"][
+            0
+        ]
+        self.assertEqual(len(river["examples"]), 3)
+        self.assertFalse(set(river["examples"]) & set(finance["examples"]))
+        self.assertEqual(set(river["exampleSources"].values()), {"editorial"})
+        self.assertEqual(self.d.lookup("saw", context="I saw the bus.")["key"], "see")
+        self.assertEqual(self.d.lookup("saw")["key"], "saw")
+
+    def test_pronunciation(self):
+        if self.d.data_profile == "oewn":
+            for region in ("UK", "US"):
+                row, = self.d.pronounce("dictionary", region)["regions"]
+                self.assertEqual(row["region"], region)
+                self.assertTrue(row["ipa"])
+            return
+        self.assertIn(
+            "ɛ",
+            self.d.pronounce("read", context="I read yesterday.")["regions"][0]["ipa"],
+        )
+        self.assertIn(
+            "i", self.d.pronounce("read", context="I read daily.")["regions"][0]["ipa"]
+        )
+        self.assertIn("ʊ", self.d.pronounce("took")["regions"][1]["ipa"])
+        self.assertEqual(
+            self.d.pronounce("eloquent", "US")["regions"][0]["ipaSource"], "ipa-dict"
+        )
+
+    def test_quality(self):
+        if self.d.data_profile == "oewn":
+            result = self.d.lookup("bank", limit=3, example_limit=1)
+            self.assertIn("banking company", self.d.synonyms("bank")["synonyms"])
+            for group in result["groups"]:
+                for sense in group["senses"]:
+                    self.assertEqual(sense["source"], "oewn")
+                    self.assertLessEqual(len(sense["examples"]), 1)
+                    self.assertEqual(set(sense["exampleSources"]), set(sense["examples"]))
+            return
+        word = self.d.lookup("affect")
+        g = word["groups"][0]
+        self.assertEqual(g["level"], "B1")
+        self.assertEqual(word["zipf"], 4.59)
+        s = g["senses"][0]
+        self.assertEqual(len(s["examples"]), 3)
+        self.assertEqual(set(s["examples"]), set(s["exampleSources"]))
+        self.assertTrue(
+            all(
+                "Meronyms:" not in x
+                for x in self.d.lookup("saw")["groups"][0]["senses"][0]["examples"]
+            )
+        )
+        self.assertIn("alter", self.d.synonyms("affect")["synonyms"])
+
+    def test_paging(self):
+        all_senses = self.d.lookup("run", pos="verb")["groups"][0]["senses"]
+        self.assertGreater(len(all_senses), 24)
+        self.assertEqual(len({s["id"] for s in all_senses}), len(all_senses))
+        page = self.d.lookup(
+            "run", pos="verb", offset=25, limit=1, fields=["definition"]
+        )["groups"][0]
+        self.assertEqual(page["total"], len(all_senses))
+        self.assertEqual(
+            page["senses"], [{k: all_senses[25][k] for k in ("id", "definition")}]
+        )
+        with self.assertRaises(ValueError):
+            self.d.lookup("run", limit=-1)
+
+    def test_worker_isolation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, XDG_DATA_HOME=tmp, DICTIONARY_DATA=str(data_path()))
+
+            def request(cmd, lines):
+                result = subprocess.run(
+                    [sys.executable, *cmd],
+                    input=lines,
+                    text=True,
+                    capture_output=True,
+                    check=True,
+                    env=env,
+                    timeout=10,
+                )
+                return list(map(json.loads, result.stdout.splitlines()))
+
+            bad, good = request(
+                ["-m", "lexcore", "serve"], '{}\n{"query":"affect"}\n'
+            )
+            self.assertIn("error", bad)
+            self.assertEqual(good["key"], "affect")
+            self.assertFalse(list(Path(tmp).iterdir()))
+    def test_attested_words_do_not_get_invented_roots(self):
+        for word in ("thing", "butter", "bus", "string"):
+            self.assertFalse(self.d.analyze(word)["lemmas"], word)
+
+    def test_expression_after_repeated_word(self):
+        if self.d.data_profile == "oewn":
+            result = self.d.lookup("give", context="I give but will never give up.")
+            self.assertIn("give up", result["expressions"])
+            return
+        result = self.d.lookup("break", context="A break would help us break the ice.")
+        self.assertIn("break the ice", result["expressions"])
+
+    def test_filtered_readings(self):
+        self.assertEqual(self.d.pronounce("mice", pos="adj")["regions"], [])
+        self.assertEqual(self.d.pronounce("went", offset=500)["regions"], [])
+
+    def test_worker_limits_and_validation(self):
+        with self.assertRaises(ValueError):
+            self.d.suggest("test", 2**80)
+        for bad in ({"fields": "foo"}, {"pos": 3}, {"exact": "no"}):
+            with self.assertRaises(ValueError):
+                self.d.lookup("zzzzxx", **bad)
+        self.assertEqual(self.d.synonyms("affect", fields=["id"]), self.d.synonyms("affect"))
+        self.assertTrue(self.d.synonyms("affect")["synonyms"])
+
+    def test_vocabulary(self):
+        self.assertTrue(self.d.study_words())
+        forms = self.d.example_forms(self.d.lookup("affect"))[0]
+        self.assertIn("affected" if self.d.data_profile == "enriched" else "affect", forms)
+
+    def test_audio(self):
+        self.assertFalse(audio.recording_url("https://example.org/w.ogg"))
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(os.environ, XDG_CACHE_HOME=tmp),
+            patch.object(audio, "build_opener") as opener,
+            patch.object(audio, "CACHE_LIMIT", 6),
+        ):
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.headers.get_content_type.return_value = "audio/ogg"
+            response.read.return_value = b"OggS12"
+            url = "https://upload.wikimedia.org/wikipedia/commons/a/ab/test.ogg"
+            self.assertEqual(audio.fetch(url), audio.fetch(url))
+            self.assertEqual(opener.call_count, 1)
+            audio.fetch(url.replace("test", "next"))
+            self.assertEqual(len(list(Path(tmp).rglob("*.audio"))), 1)
+    def test_local_voices(self):
+        import shutil
+        if not (data_path() / "tts/usr/bin/espeak-ng").exists() and not shutil.which("espeak-ng"):
+            self.skipTest("Optional eSpeak NG is unavailable")
+        self.assertNotEqual(
+            audio.synthesize("read", "UK", "/ɹɛd/"),
+            audio.synthesize("read", "UK", "/ɹiːd/"),
+        )
+        for region in ["UK", "US"]:
+            self.assertTrue(audio.synthesize("hello", region).startswith(b"RIFF"))

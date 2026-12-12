@@ -1,0 +1,17 @@
+__pycache__/
+.ruff_cache/
+*.sqlite3
+*.db
+builders/inputs/
+/docs/sources/*.md
+/builders/audit.py
+*.sqlite3-*
+*.audio
+*.gz
+*.xz
+*.bz2
+*.zip
+*.jsonl
+*.bundle
+.env*
+*.pem

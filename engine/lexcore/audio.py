@@ -1,0 +1,181 @@
+import fcntl
+import hashlib
+import os
+import re
+import subprocess
+import tempfile
+from http.client import HTTPException
+from pathlib import Path
+from urllib.error import URLError
+from urllib.parse import quote, unquote, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from . import data_path, normalized
+
+CACHE_LIMIT = 32 * 1024**2
+
+
+def recording_url(value):
+    if not isinstance(value, str) or len(value) > 900:
+        return ""
+    try:
+        url = urlsplit(value)
+    except ValueError:
+        return ""
+    if (
+        url.scheme != "https"
+        or url.netloc != "upload.wikimedia.org"
+        or url.query
+        or url.fragment
+    ):
+        return ""
+    match = re.fullmatch(r"/wikipedia/commons/[a-f0-9]/[a-f0-9]{2}/([^/]+)", url.path)
+    if not match:
+        return ""
+    name = unquote(match[1])
+    if (
+        not name.lower().endswith((".ogg", ".oga", ".wav", ".mp3"))
+        or "/" in name
+        or "\\" in name
+    ):
+        return ""
+    return f"https://upload.wikimedia.org{url.path.rsplit('/', 1)[0]}/{quote(name)}"
+
+
+MAX_RECORDING_BYTES = 1_500_000
+
+
+class NoRecordingRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def fetch(url):
+    url = recording_url(url)
+    if not url:
+        return False
+    try:
+        cache = (
+            Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+            / "dictionary/audio"
+        )
+        dest = cache / (hashlib.sha256(url.encode()).hexdigest() + ".audio")
+        if dest.is_file() and dest.stat().st_size <= MAX_RECORDING_BYTES:
+            payload = dest.read_bytes()
+            if valid(payload):
+                dest.touch()
+                return payload
+        opener = build_opener(NoRecordingRedirect())
+        request = Request(
+            url,
+            headers={
+                "User-Agent": "OmarchyDictionary/3.0 (Wiktionary pronunciation player)"
+            },
+        )
+        with opener.open(request, timeout=3) as response:
+            content_type = response.headers.get_content_type()
+            if content_type not in {
+                "application/ogg",
+                "application/octet-stream",
+            } and not content_type.startswith("audio/"):
+                return False
+            payload = response.read(MAX_RECORDING_BYTES + 1)
+        if not valid(payload):
+            return None
+        try:
+            cache.mkdir(parents=True, mode=0o700, exist_ok=True)
+            with (cache / ".lock").open("a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                total = len(payload)
+                for item in sorted(
+                    cache.glob("*.audio"),
+                    key=lambda p: p.stat().st_mtime_ns,
+                    reverse=True,
+                ):
+                    total += item.stat().st_size
+                    if total > CACHE_LIMIT:
+                        item.unlink()
+                with tempfile.NamedTemporaryFile(dir=cache, delete=False) as temp:
+                    temp.write(payload)
+                os.replace(temp.name, dest)
+        except OSError:
+            pass
+        return payload
+    except (OSError, URLError, HTTPException):
+        return None
+
+
+def valid(payload):
+    return len(payload) <= MAX_RECORDING_BYTES and payload.startswith(
+        (b"OggS", b"RIFF", b"ID3", b"\xff")
+    )
+
+
+def play(payload):
+    if not payload:
+        return False
+    try:
+        return (
+            subprocess.run(
+                [
+                    "mpv",
+                    "--no-config",
+                    "--no-terminal",
+                    "--no-video",
+                    "--cache=no",
+                    "--",
+                    "-",
+                ],
+                input=payload,
+                check=False,
+                timeout=15,
+            ).returncode
+            == 0
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def play_recording(url):
+    return play(fetch(url))
+
+
+# eSpeak otherwise pronounces both senses of "bass" like "base".
+# Only these constants, never user-supplied phonemes, enter eSpeak markup.
+READINGS = {
+    "read": [("ɛ", "r'Ed"), ("i", "r'i:d")],
+    "lead": [("ɛ", "l'Ed"), ("i", "l'i:d")],
+    "bass": [("æ", "b'as"), ("eɪ", "b'eIs")],
+    "live": [("aɪ", "l'aIv"), ("ɪ", "l'Iv")],
+    "affect": [("ˈæ", "'afEkt"), ("ə", "@f'Ekt")],
+    "wind": [("ɑj", "w'aInd"), ("ɪ", "w'Ind")],
+    "use": [("z", "j'u:z"), ("s", "j'u:s")],
+}
+
+
+def synthesize(word, region, ipa="", *, directory=None):
+    word = normalized(word)
+    if not word or region not in ("UK", "US"):
+        raise ValueError("Expected a word and UK or US")
+    for token, phonemes in READINGS.get(word, []):
+        if token in ipa:
+            word = f"[[{phonemes}]]"
+            break
+    private = Path(directory or data_path()) / "tts/usr"
+    exe = private / "bin/espeak-ng"
+    env = os.environ.copy()
+    cmd = ["espeak-ng"]
+    if exe.is_file():
+        env["LD_LIBRARY_PATH"] = str(private / "lib")
+        cmd = [str(exe), "--path=" + str(private / "share")]
+    cmd += ["-v", "en-gb" if region == "UK" else "en-us", "--stdout", "--stdin"]
+    return subprocess.run(
+        cmd, input=word.encode(), stdout=subprocess.PIPE, env=env, timeout=5, check=True
+    ).stdout
+
+
+def speak(word, region, ipa="", *, directory=None):
+    try:
+        return play(synthesize(word, region, ipa, directory=directory))
+    except (OSError, subprocess.SubprocessError):
+        return False

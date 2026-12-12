@@ -1,0 +1,17 @@
+# LexCore maintenance
+
+This repository owns the read-only engine. Keep UI state, user history and Omarchy integration in the separate dictionary repository.
+
+- engine/lexcore/__init__.py defines the public Python API. __main__.py dispatches CLI and JSON lines. Keep version 1 responses compatible and preserve the legacy dictionary imports and command.
+- core.py assembles results. spelling.py handles resolution and expressions. ranking.py scores context. vocabulary.py owns study words and attested forms. audio.py handles explicit playback only. Keep normal lookups offline.
+- Use one reader per thread. Never write to installed databases. Build candidates in scratch directories per builders/README.md. Keep source attributions, release digests, the 1 GB runtime budget and the 32 MiB cache limit. Raw inputs and databases stay outside Git.
+- Test the source tree before deploying. The audio tests require local eSpeak NG or bundled voices. The test suite uses the installed databases unless DICTIONARY_DATA points at a verified stage.
+
+```sh
+PYTHONPATH=engine python3 -m unittest discover -s tests
+PYTHONPATH=engine python3 builders/smoke.py
+```
+
+For changes to public behavior, run the sibling Dictionary suite with PYTHONPATH pointing to this engine directory. For a code update run `python3 install.py` using system Python. This verifies both installed databases. Check both CLI names and a JSON worker request afterward. A running client may retain old code until its worker exits.
+
+For a fresh build use `python3 install.py --public` in an empty user data directory. Keep enriched inputs local. Test both profiles when available. Retain PUBLIC-DATA.txt and all upstream notices.

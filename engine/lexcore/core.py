@@ -1,0 +1,974 @@
+import difflib
+import json
+import re
+import unicodedata
+import zlib
+
+from .examples import EXAMPLES
+from .ranking import identifier, order
+from .spelling import correct, lemmas, resolve
+
+WORD = re.compile(r"[^\W\d_]+(?:[ '-][^\W\d_]+)*\Z")
+RELATION_ANNOTATION = re.compile(
+    r"(?:near-)?(synonyms?|antonyms?):\s*(.+)", re.IGNORECASE
+)
+RELATION_REFERENCE = re.compile(
+    r"see (?:(?:synonyms |antonyms )?at|also|under) (.+)", re.IGNORECASE
+)
+LOW_PRIORITY = {
+    "archaic",
+    "obsolete",
+    "dated",
+    "rare",
+    "uncommon",
+    "nonstandard",
+    "historical",
+}
+PART_OF_SPEECH_ORDER = {"noun": 0, "verb": 1, "adj": 2, "adv": 3}
+REGIONAL = {
+    "colour": "color",
+    "favour": "favor",
+    "favourite": "favorite",
+    "honour": "honor",
+    "humour": "humor",
+    "labour": "labor",
+    "neighbour": "neighbor",
+    "behaviour": "behavior",
+    "centre": "center",
+    "theatre": "theater",
+    "metre": "meter",
+    "litre": "liter",
+    "defence": "defense",
+    "offence": "offense",
+    "travelling": "traveling",
+    "travelled": "traveled",
+    "catalogue": "catalog",
+    "dialogue": "dialog",
+    "anaemia": "anemia",
+    "grey": "gray",
+    "jewellery": "jewelry",
+    "aluminium": "aluminum",
+    "programme": "program",
+    "tyre": "tire",
+    "analyse": "analyze",
+    "cheque": "check",
+    "chequered": "checkered",
+}
+# Brackets mark the two headwords in each note and the matching form in each example.
+CONFUSED = [
+    (
+        "[Affect] is usually a verb meaning “to influence,” whereas [effect] is usually a noun meaning “a result.”",
+        "The weather [affected] our plans.",
+        "The weather had an [effect] on our plans.",
+    ),
+    (
+        "To [accept] something is to agree to it or receive it. [Except] means “apart from.”",
+        "I [accepted] every invitation.",
+        "I went to every party [except] one.",
+    ),
+    (
+        "[Advice] is a noun meaning “a recommendation.” To [advise] is to offer one.",
+        "I asked for her [advice] about the job.",
+        "She [advised] me to take the job.",
+    ),
+    (
+        "A [compliment] expresses praise. A [complement] is something that completes or goes well with something else.",
+        "She paid me a [compliment] on my scarf.",
+        "The scarf was a perfect [complement] to my coat.",
+    ),
+    (
+        "[Its] shows possession. [It’s] is short for “it is” or “it has.”",
+        "The bird spread [its] wings.",
+        "[It’s] about to fly.",
+    ),
+    (
+        "[Principal] can mean “most important” or refer to a person in charge. A [principle] is a rule or belief.",
+        "Fairness was our [principal] concern.",
+        "We tried to uphold the [principle] of fairness.",
+    ),
+    (
+        "[Stationary] means “not moving.” [Stationery] refers to paper and other writing materials.",
+        "The van remained [stationary] outside the shop.",
+        "The van was delivering [stationery] to the shop.",
+    ),
+    (
+        "Use [than] for comparisons and [then] for a time or a step in a sequence.",
+        "We arrived earlier [than] usual.",
+        "We put down our bags and [then] went for a walk.",
+    ),
+    (
+        "[Weather] refers to conditions such as rain or sunshine. [Whether] introduces a choice or an uncertainty.",
+        "The [weather] may change.",
+        "We haven’t decided [whether] to go.",
+    ),
+    (
+        "[Loose] usually means “not firmly attached.” To [lose] something is to misplace it or cease to have it.",
+        "One of my earrings is [loose].",
+        "I don’t want to [lose] it.",
+    ),
+    (
+        "A [desert] is a dry region. A [dessert] is a sweet dish often served at the end of a meal.",
+        "We camped in the [desert].",
+        "We had dates for [dessert].",
+    ),
+    (
+        "To [cite] is to name or quote a source. A [site] is a place.",
+        "The report [cites] an archaeological survey.",
+        "The survey describes the [site] of an ancient town.",
+    ),
+    (
+        "[Their] shows possession. [There] can point to a place or introduce a statement.",
+        "They left [their] bags by the door.",
+        "The bags are still [there].",
+    ),
+    (
+        "[Discreet] means “tactful or careful.” [Discrete] means “separate and distinct.”",
+        "The interviewer asked a [discreet] question.",
+        "The interview had three [discrete] stages.",
+    ),
+]
+
+
+def usage_note(source):
+    for note, first, second in CONFUSED:
+        terms = [normalized(w) for w in re.findall(r"\[([^]]+)\]", note)]
+        if source in terms:
+            return {
+                "word": terms[1 - terms.index(source)],
+                "terms": terms,
+                "note": note,
+                "examples": [first, second],
+            }
+    return {}
+
+
+def normalized(value):
+    if not isinstance(value, str):
+        return ""
+    value = (
+        value.strip().strip('“”"‘’.,!?():;').translate(str.maketrans("‐‑–—", "----"))
+    )
+    value = (
+        unicodedata.normalize("NFC", " ".join(value.split()))
+        .replace("’", "'")
+        .casefold()
+    )
+    return value if len(value) <= 80 and WORD.fullmatch(value) else ""
+
+
+def short(value, size=480):
+    return " ".join(value.split())[:size] if isinstance(value, str) else ""
+
+
+def related(items):
+    return list(
+        dict.fromkeys(
+            short(item.get("word"), 80) for item in items if short(item.get("word"), 80)
+        )
+    )[:12]
+
+
+def focused_example(line, word):
+    # Use an intact sentence from a long quotation, never a clipped ending.
+    if len(line) < 145 or not word:
+        return line
+    spelling = re.compile(
+        r"(?<!\w)" + re.escape(word) + r"(?:s|ed|ing|d|es)?(?!\w)", re.IGNORECASE
+    )
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", line):
+        if (
+            25 <= len(sentence) <= 140
+            and sentence[0].isupper()
+            and sentence.endswith((".", "!", "?"))
+            and spelling.search(sentence)
+            and not re.search(r"\b(?:Mr|Mrs|Dr|Ms|St|Prof|Jr|[A-Z])\.$", sentence)
+        ):
+            return sentence
+    if len(line) == 360 and not line.rstrip('”"').endswith((".", "!", "?")):
+        return line.rsplit(" ", 1)[0] + "…"
+    return line
+
+
+def normalize_examples(sense, word=""):
+    examples = []
+    sources = {}
+    for example in sense["examples"]:
+        if re.match(
+            r"(?:meronyms?|hyponyms?|hypernyms?|holonyms?|coordinate terms?|derived terms?|related terms?|collocations?|quotations?|troponyms?|usage notes?):",
+            example,
+            re.IGNORECASE,
+        ):
+            continue
+        annotation = RELATION_ANNOTATION.fullmatch(example)
+        if annotation:
+            relation = annotation[1].casefold().rstrip("s") + "s"
+            words = (short(word, 80) for word in annotation[2].split(","))
+            sense[relation] = list(
+                dict.fromkeys(sense[relation] + [word for word in words if word])
+            )[:12]
+        elif example and example not in examples:
+            source = sense["exampleSources"].get(example, sense["source"])
+            example = focused_example(example.strip(), word)
+            if not example or example.casefold().rstrip(".") in {
+                e.casefold().rstrip(".") for e in examples
+            }:
+                continue
+            sources[example] = source
+            if example not in examples:
+                examples.append(example)
+
+    def quality(line):
+        historical = bool(
+            re.search(r"ſ|\[|…|^\d{4}|\b(thou|thee|thy|hath)\b", line, re.IGNORECASE)
+        )
+        return (
+            historical or len(line) > 150,
+            not line.rstrip('”"').endswith((".", "!", "?")),
+            not line[0].isupper(),
+            len(line.split()) < 4,
+            abs(len(line) - 54),
+        )
+
+    sense["exampleSources"] = sources
+    sense["examples"] = sorted(examples, key=quality)
+    return sense
+
+
+def normalize_relations(sense):
+    references = []
+    for relation in ("synonyms", "antonyms"):
+        words = []
+        for value in sense[relation]:
+            reference = RELATION_REFERENCE.fullmatch(value)
+            if reference:
+                references.append(reference[1].rstrip(".").strip())
+            else:
+                words.append(value.removeprefix("mul:"))
+        sense[relation] = words
+    sense["seeAlso"] = list(dict.fromkeys(word for word in references if word))
+    sense["relationTargets"] = {
+        word: key
+        for group in (sense["synonyms"], sense["antonyms"], sense["seeAlso"])
+        for word in group
+        if (key := normalized(word))
+    }
+
+
+def prefix(db, key, limit=8):
+    return [
+        row[0]
+        for row in db.execute(
+            "SELECT entries.key FROM entries LEFT JOIN usage_hints USING(key) "
+            "WHERE entries.key >= ? AND entries.key < ? GROUP BY entries.key "
+            "ORDER BY (entries.key = ?) DESC, usage_hints.key IS NULL, length(entries.key), entries.key LIMIT ?",
+            (key, key + chr(0x10FFFF), key, limit),
+        )
+    ]
+
+
+def suggestions(db, words):
+    labels = {}
+    for word in words:
+        if " " in word:
+            labels[word] = [g["pos"] for g in lookup(db, word)["groups"][:3]]
+        else:
+            entries = decoded_entries(entry_rows(db, word))
+            labels[word] = list(dict.fromkeys(e["pos"] for e in entries))[:3]
+    return {"suggestions": words, "parts": labels}
+
+
+def entry_rows(db, key):
+    rows = db.execute(
+        "SELECT word, entry FROM entries WHERE key = ? ORDER BY (word = ?) DESC, rowid",
+        (key, key),
+    ).fetchall()
+    exact = [row for row in rows if row[0] == key]
+    return exact or rows
+
+
+def decoded_entries(rows):
+    return [
+        dict(
+            json.loads(
+                zlib.decompress(payload) if isinstance(payload, bytes) else payload
+            ),
+            spelling=word,
+        )
+        for word, payload in rows
+    ]
+
+
+def spelling_redirect(sense, spelling):
+    return bool(
+        re.search(
+            r"\b(?:spelling|alternative form) of " + re.escape(spelling) + r"\b",
+            sense["definition"],
+            re.IGNORECASE,
+        )
+    )
+
+
+def counterpart_entry(entry, sense, entries):
+    same_pos = [other for other in entries if other["pos"] == entry["pos"]]
+    if not same_pos:
+        return None
+
+    definition = sense["definition"]
+    gloss = re.sub(r"[^\w ]", "", definition.casefold())
+    for other in same_pos:
+        for value in other["senses"]:
+            candidate = value["definition"]
+            if candidate == definition:
+                return other
+            if normalized(entry["spelling"]) in {"check", "cheque"} and (
+                "bank to pay money" in definition and "bank to pay money" in candidate
+            ):
+                return other
+            clean = re.sub(r"[^\w ]", "", candidate.casefold())
+            if (
+                min(len(gloss), len(clean)) >= 32
+                and difflib.SequenceMatcher(None, gloss, clean).ratio() >= 0.93
+            ):
+                return other
+
+    if spelling_redirect(sense, same_pos[0]["spelling"]):
+        if len(same_pos) == 1:
+            return same_pos[0]
+        documented = [
+            other for other in same_pos if other["sounds"] or other["recordings"]
+        ]
+        if len(documented) == 1:
+            return documented[0]
+
+    incoming = [
+        other
+        for other in same_pos
+        if any(spelling_redirect(value, entry["spelling"]) for value in other["senses"])
+    ]
+    if len(incoming) == 1:
+        other = incoming[0]
+        if (
+            entry["sounds"]
+            or entry["recordings"]
+            or not (other["sounds"] or other["recordings"])
+        ):
+            return other
+    if (
+        len(same_pos) == 1
+        and entry["etymology"]
+        and entry["etymology"] == same_pos[0]["etymology"]
+    ):
+        return same_pos[0]
+    return None
+
+
+def pronunciation_rows(entry, counterpart, variant_region):
+    regions = []
+    for region in ("UK", "US"):
+        if counterpart and region == variant_region:
+            spelling = counterpart["spelling"]
+            sources = (counterpart, entry)
+        else:
+            spelling = entry["spelling"]
+            sources = (entry, counterpart) if counterpart else (entry,)
+        # A recording and its transcription must come from the same lexical entry.
+        # When borrowing from a linked spelling, only use dialect-labeled data.
+        choices = []
+        for source in sources:
+            sounds = source["sounds"]
+            ipa = sounds.get(region, "")
+            same_spelling = source["spelling"] == spelling
+            if same_spelling and not ipa and not (sounds.get("UK") or sounds.get("US")):
+                ipa = sounds.get("", "")
+            recording = source.get("recordings", {}).get(region, "")
+            choices.append((ipa, recording))
+        ipa, recording = max(
+            choices, key=lambda choice: (bool(choice[1]), bool(choice[0]))
+        )
+        regions.append(
+            {"region": region, "spelling": spelling, "ipa": ipa, "recording": recording}
+        )
+    return regions
+
+
+# Only use external examples with a matched meaning. A shared headword alone
+# is insufficient (e.g. a financial bank versus the side of a river).
+STOP = {
+    "with",
+    "from",
+    "when",
+    "that",
+    "into",
+    "used",
+    "this",
+    "which",
+    "someone",
+    "something",
+    "person",
+    "people",
+    "being",
+    "what",
+    "having",
+    "about",
+    "other",
+    "your",
+    "some",
+    "especially",
+    "such",
+    "have",
+    "they",
+    "their",
+    "than",
+    "where",
+    "thing",
+    "very",
+    "also",
+    "often",
+    "usually",
+    "another",
+    "more",
+    "like",
+}
+
+
+def keywords(text, word):
+    return (
+        set(re.findall(r"[a-z]{4,}", text.casefold()))
+        - STOP
+        - {word, word + "s", word + "ed", word + "ing"}
+    )
+
+
+# Short readings for a few ambiguous entries, guarded by the source gloss.
+# Each tuple identifies the corresponding first Simple English sense as well.
+READINGS = {
+    ("affection", "noun"): (
+        "A feeling of love or strong attachment",
+        "A feeling of fondness or love.",
+    ),
+    ("decision", "noun"): (
+        "A choice or judgement",
+        "A choice made after thinking about the possibilities.",
+    ),
+    ("effect", "noun"): ("The result or outcome", ""),
+    ("actually", "adv"): ("In act or in fact", "In fact or in reality."),
+    ("borrow", "verb"): (
+        "To receive (something) from somebody temporarily",
+        "To take and use something with the intention of returning it.",
+    ),
+    ("subtle", "adj"): (
+        "Of an action or movement",
+        "So slight or delicate that it is hard to notice.",
+    ),
+    ("in spite of", "phrase"): (
+        "If x happens in spite of y",
+        "Despite something that might have prevented it.",
+    ),
+    ("kick the bucket", "verb"): ("Pass from physical life", "To die (informal)."),
+    ("fair", "adj"): ("Just.", "Treating people equally and without favouritism."),
+    ("right", "adj"): (
+        "Complying with justice",
+        "Correct or in accordance with the facts.",
+    ),
+    ("charge", "verb"): (
+        "To require payment",
+        "To ask someone to pay a particular price.",
+    ),
+    ("run", "verb"): (
+        "To move forward quickly upon two feet",
+        "To move quickly on foot, with both feet briefly off the ground between steps.",
+    ),
+    ("bank", "noun"): (
+        "An institution where",
+        "An institution where people keep and borrow money.",
+    ),
+    ("light", "noun"): (
+        "Electromagnetic radiation in the wavelength range visible",
+        "The form of energy that makes things visible.",
+    ),
+    ("lead", "verb"): (
+        "To guide or conduct in",
+        "To guide someone or show them the way.",
+    ),
+    ("ephemeral", "adj"): ("Lasting for a short period", ""),
+    ("anxious", "adj"): ("Nervous and worried", ""),
+    ("nice", "adj"): ("Pleasant, satisfactory", ""),
+    ("serendipity", "noun"): (
+        "The phenomenon of making an unplanned",
+        "The chance discovery of something valuable or pleasant.",
+    ),
+}
+
+# Exact WordNet sense guards for meanings whose glosses use different vocabulary.
+WN_READINGS = {
+    ("bank", "noun"): "a financial institution that accepts deposits",
+    ("charge", "verb"): "set or ask for a certain price",
+    ("borrow", "verb"): "get temporarily",
+}
+
+
+def supplement(db, word):
+    if db.execute("PRAGMA user_version").fetchone()[0] != 2:
+        return [], [], None, []
+    row = db.execute("SELECT data FROM supplements WHERE key=?", (word,)).fetchone()
+    combos = db.execute(
+        "SELECT words FROM combinations WHERE key=?", (word,)
+    ).fetchone()
+    items, corpus, note = json.loads(zlib.decompress(row[0])) if row else ([], [], None)
+    return items, corpus, note, json.loads(combos[0]) if combos else []
+
+
+def rank_senses(word, pos, senses, items, corpus, single):
+    start, summary = READINGS.get((word, pos), (None, None))
+    candidates = [
+        (src, g, ex, syn, fam, keywords(g, word))
+        for src, p, g, ex, syn, fam in items
+        if p == pos
+    ]
+    simple = next((g for src, g, *_ in candidates if src == "simple"), None)
+
+    for index, (sense, entry) in enumerate(senses):
+        text = sense["definition"]
+        reviewed = bool(start and text.startswith(start))
+        if reviewed and summary:
+            sense["summary"] = summary
+        extra = []
+        sense["exampleSources"] = {}
+        sense["source"] = entry["provider"]
+        terms = keywords(text, word)
+        priority = 0
+        for src, gloss, examples, synonyms, family, tokens in candidates:
+            overlap = len(tokens & terms)
+            same = text.lower().rstrip(".") == gloss.lower().rstrip(".")
+            linked = bool(set(synonyms).intersection(sense["synonyms"]))
+            strong = (
+                same
+                or (overlap >= 2 and overlap * 2 >= max(len(terms), len(tokens)))
+                or (linked and overlap >= 1)
+            )
+            matched = reviewed and (
+                (src == "simple" and gloss == simple)
+                or (
+                    src == "wn"
+                    and (word, pos) in WN_READINGS
+                    and gloss.startswith(WN_READINGS[word, pos])
+                )
+            )
+            if not (strong or matched):
+                continue
+            if (
+                src == "simple"
+                and gloss == simple
+                and strong
+                and index < 6
+                and not text.startswith(("Of ", "In ", "For ", "Used ", "Clipping "))
+                and not set(sense["tags"])
+                - {"transitive", "intransitive", "countable", "uncountable"}
+                and (same or linked)
+                and not senses[0][0].get("examples")
+            ):
+                priority = 1
+            for line in examples:
+                if not re.search(
+                    r"(?<!\w)" + re.escape(word) + r"(?:s|ed|ing|d|es)?(?!\w)",
+                    line.casefold(),
+                ):
+                    continue
+                if (
+                    len(line) > 145
+                    or "—" in line
+                    or line.startswith(("Mayfly are ", "A person sees two roads."))
+                ):
+                    continue
+                if src == "wn":
+                    if not matched and (
+                        len(line.split()) < 5
+                        or not re.search(
+                            r"\b(is|are|was|were|had|he|she|it|they|we|you)\b",
+                            line,
+                            re.IGNORECASE,
+                        )
+                    ):
+                        continue
+                    line = (
+                        line[0].upper() + line[1:].rstrip(".") + "."
+                        if not line.endswith(("!", "?", "."))
+                        else line
+                    )
+                extra.append(line)
+                sense["exampleSources"].setdefault(line, src)
+            if (
+                not sense.get("summary")
+                and overlap >= 3
+                and len(text) > 115
+                and 24 <= len(gloss) < min(110, len(text) * 0.72)
+                and not re.search(r"\b[xy]\b|[\[\]{}]", gloss)
+                and not gloss.startswith("(")
+            ):
+                sense["summary"] = gloss[0].upper() + gloss[1:].rstrip(".") + "."
+        if reviewed and word == "decision":
+            extra.extend(
+                x
+                for x in corpus
+                if any(
+                    t in x
+                    for t in ("best decision", "decision to be made", "Tom's decision")
+                )
+            )
+        if reviewed and word in ("serendipity", "affection", "borrow"):
+            extra.extend(corpus[:2])
+        if (
+            single
+            and not sense.get("inflection")
+            and not LOW_PRIORITY.intersection(sense["tags"])
+        ):
+            extra.extend(corpus[:3])
+        for (term, fragment), lines in EXAMPLES.items():
+            if word == term and fragment in text:
+                extra.extend(lines)
+                sense["exampleSources"].update(dict.fromkeys(lines, "editorial"))
+        for line in extra:
+            if line not in sense["examples"]:
+                sense["exampleSources"].setdefault(line, "tatoeba")
+        sense["examples"].extend(extra)
+        normalize_examples(sense, word)
+        normalize_relations(sense)
+        sense["_priority"] = (
+            bool(sense.get("inflection")),
+            bool(LOW_PRIORITY.intersection(sense["tags"])),
+            not reviewed,
+            -priority,
+        )
+
+
+def group_expression(groups):
+    """Combine overlapping expression labels and identical glosses across sources."""
+    main = next(
+        (p for p in ("idiom", "phrasal", "phrase", "collocation") if p in groups), None
+    )
+    if not main:
+        return
+    merged = []
+    seen = {}
+    for pos in (main, *list(groups)):
+        if pos not in groups or pos not in {
+            main,
+            "phrase",
+            "collocation",
+            "verb",
+            "adj",
+            "adv",
+            "noun",
+        }:
+            continue
+        if main == "phrasal" and pos in {"noun", "adj", "adv"}:
+            continue
+        for sense, entry in groups.pop(pos):
+            gloss = sense["definition"].casefold().removeprefix("to ").rstrip(".")
+            if gloss in seen:
+                previous = seen[gloss]
+                for field in ("examples", "synonyms", "antonyms", "tags"):
+                    previous[field] = list(
+                        dict.fromkeys(previous[field] + sense[field])
+                    )
+            else:
+                seen[gloss] = sense
+                merged.append((sense, entry))
+    groups[main] = merged
+
+
+def lookup(db, key, allow_correction=True, context="", exact=False):
+    query = key
+    key, strategy = (key, "exact") if exact else resolve(db, key)
+    rows = entry_rows(db, key)
+    source = key
+    preferred_pos = ""
+    original = decoded_entries(rows)
+    if (
+        not exact
+        and " " in source
+        and len(original) == 1
+        and len(original[0]["senses"]) == 1
+    ):
+        target = re.fullmatch(
+            r"(?:the )?(?:simple past|past tense|past participle|present participle|plural) of ([a-z '-]+)[.]?",
+            original[0]["senses"][0]["definition"],
+            re.IGNORECASE,
+        )
+        if target and (lemma := normalized(target[1])) and entry_rows(db, lemma):
+            source = lemma
+            rows = entry_rows(db, lemma)
+    modern_definition = any(
+        not sense.get("inflection") and not LOW_PRIORITY.intersection(sense["tags"])
+        for entry in original
+        for sense in entry["senses"]
+    )
+    # For high-frequency forms, prefer the ordinary reading over slang or abbreviations.
+    irregular = {
+        "mice": "mouse",
+        "teeth": "tooth",
+        "drank": "drink",
+        "ate": "eat",
+        "ran": "run",
+        "sat": "sit",
+        "women": "woman",
+        "men": "man",
+        "feet": "foot",
+        "dogs": "dog",
+        "bought": "buy",
+        "geese": "goose",
+    }
+    # Agreement between the local usage hint and WordNet is stronger than
+    # a secondary modern reading in a different part of speech.
+    if original and modern_definition:
+        hint = db.execute("select pos from usage_hints where key=?", (key,)).fetchone()
+        if hint and not any(
+            e["pos"] == hint[0]
+            and any(
+                not sense.get("inflection")
+                and not LOW_PRIORITY.intersection(sense["tags"])
+                for sense in e["senses"]
+            )
+            for e in original
+        ):
+            roots = [
+                row[0]
+                for row in db.execute(
+                    "select lemma from exceptions where form=? and pos=?",
+                    (key, hint[0]),
+                )
+            ]
+            if len(roots) == 1:
+                irregular.setdefault(key, roots[0])
+    if context and re.search(
+        r"\b(?:we|i|she|he|they|you) saw\b", context, re.IGNORECASE
+    ):
+        irregular["saw"] = "see"
+    if not exact and source == key and (not modern_definition or key in irregular):
+        preferred = [
+            (lemma, item["pos"])
+            for item in original
+            for lemma in item.get("commonLemmas", [])
+        ]
+        if key in irregular:
+            preferred = [item for item in preferred if item[0] == irregular[key]]
+        if not original:
+            preferred.extend((item["lemma"], "") for item in lemmas(db, key))
+        for lemma, pos in preferred[:12]:
+            alternatives = entry_rows(db, lemma)
+            if alternatives:
+                rows, source, preferred_pos = alternatives, lemma, pos
+                break
+    if not rows:
+        options = correct(db, key)
+        if " " in key:
+            options = [w for w in options if " " in w]
+        return {"query": key, **suggestions(db, options)}
+
+    own_entries = original if source == key else decoded_entries(rows)
+    if not exact and allow_correction and own_entries and own_entries[0]["senses"]:
+        first = own_entries[0]["senses"][0]
+        typo = re.fullmatch(
+            r"Misspelling of ([-'\w]+)\.?", first["definition"], re.IGNORECASE
+        )
+        if typo and normalized(typo[1]) and normalized(typo[1]) != key:
+            corrected = lookup(db, normalized(typo[1]), False, context)
+            if corrected.get("word"):
+                return dict(corrected, query=query, correction=True, match="correction")
+    groups, origins = {}, []
+    for entry in own_entries:
+        entry["provider"] = entry.get("provider") or (
+            "englishcue"
+            if entry["pos"] in ("idiom", "phrasal", "collocation") and " " in source
+            else ("simple/wn" if " " in source else "wiktionary")
+        )
+        groups.setdefault(entry["pos"], []).extend(
+            (sense, entry) for sense in entry["senses"]
+        )
+        if entry["etymology"] and entry["etymology"] not in origins:
+            origins.append(entry["etymology"])
+    if " " in source:
+        group_expression(groups)
+    supplements, corpus, note, combinations = supplement(db, source)
+    confused = usage_note(source) or note or {}
+    family = list(
+        dict.fromkeys(
+            w
+            for item in supplements
+            for w in item[5]
+            if w.isalpha()
+            and w.startswith(source[:2])
+            and w != source
+            and db.execute("SELECT 1 FROM entries WHERE key=?", (w,)).fetchone()
+        )
+    )
+    variant = next(
+        (
+            (partner, region)
+            for uk, us in REGIONAL.items()
+            for own, partner, region in ((uk, us, "US"), (us, uk, "UK"))
+            if own == source
+        ),
+        ("", ""),
+    )
+    partner, partner_region = variant
+    alternate_entries = decoded_entries(entry_rows(db, partner)) if partner else []
+    if alternate_entries:
+        alternate_groups = {}
+        for entry in alternate_entries:
+            entry.setdefault("provider", "wiktionary")
+            alternate_groups.setdefault(entry["pos"], []).extend(
+                (sense, entry)
+                for sense in entry["senses"]
+                if not spelling_redirect(sense, source)
+            )
+        for pos, senses in groups.items():
+            if all(
+                spelling_redirect(sense, partner) for sense, _ in senses
+            ) and alternate_groups.get(pos):
+                groups[pos] = alternate_groups[pos]
+
+    def sense_priority(sense):
+        return sense.get("inflection", False), bool(
+            LOW_PRIORITY.intersection(sense["tags"])
+        )
+
+    for pos, senses in groups.items():
+        rank_senses(
+            source,
+            pos,
+            senses,
+            supplements,
+            corpus,
+            len(groups) == 1
+            and len(senses) == 1
+            and sum(item[0] == "wn" for item in supplements) == 1
+            and sum(item[0] == "simple" for item in supplements) <= 1,
+        )
+        order(db, source, pos, senses, context)
+    if not preferred_pos:
+        hint = db.execute(
+            "SELECT pos FROM usage_hints WHERE key = ?", (source,)
+        ).fetchone()
+        preferred_pos = hint[0] if hint else ""
+    if " " in source and not preferred_pos and "phrase" in groups:
+        preferred_pos = "phrase"
+    if source == "better":
+        preferred_pos = "adj"
+    if source == "lead":
+        preferred_pos = "verb"
+
+    ordered = sorted(
+        groups.items(),
+        key=lambda group: (
+            -group[1][0][0].get("contextScore", 0),
+            *sense_priority(group[1][0][0]),
+            group[0] != preferred_pos if preferred_pos else False,
+            PART_OF_SPEECH_ORDER.get(group[0], 10),
+        ),
+    )
+
+    ipa_lookup = {}
+    for spelling in (source, partner):
+        if spelling:
+            ipa_lookup[spelling] = dict(
+                db.execute("select region,ipa from ipa where word=?", (spelling,))
+            )
+    ambiguous = (
+        len({tuple(sorted(e["sounds"].items())) for e in own_entries if e["sounds"]})
+        > 1
+    )
+    levels = dict(db.execute("select pos,level from levels where word=?", (source,)))
+    primary_regions = None
+    output_groups = []
+    for pos, items in ordered:
+        senses = []
+        group_regions = []
+        for sense, entry in items:
+            sense["tags"] = [
+                tag
+                for tag in sense["tags"]
+                if tag not in ("alt-of", "misspelling", "form-of")
+            ]
+            using_alternate = normalized(entry["spelling"]) == partner
+            counterpart = counterpart_entry(
+                entry, sense, own_entries if using_alternate else alternate_entries
+            )
+            region = (
+                ("UK" if partner_region == "US" else "US")
+                if using_alternate
+                else partner_region
+            )
+            regions = pronunciation_rows(entry, counterpart, region)
+            for row in regions:
+                extra = ipa_lookup.get(row["spelling"].casefold(), {}).get(
+                    row["region"], ""
+                )
+                if row["ipa"]:
+                    row["ipaSource"] = entry["provider"]
+                elif (
+                    source == "affect"
+                    and row["region"] == "UK"
+                    and pos in ("verb", "noun")
+                ):
+                    row.update(
+                        ipa="/əˈfekt/" if pos == "verb" else "/ˈæfekt/",
+                        ipaSource="reviewed",
+                    )
+                elif not ambiguous and extra and "," not in extra:
+                    row.update(ipa=extra, ipaSource="ipa-dict")
+                elif (
+                    source == "read"
+                    and "past" in sense["tags"]
+                    and row["region"] == "UK"
+                ):
+                    row.update(ipa="/ɹɛd/", ipaSource="reviewed")
+            has_pronunciation = any(row["ipa"] or row["recording"] for row in regions)
+            if not senses:
+                group_regions = regions
+            if primary_regions is None:
+                primary_regions = regions if has_pronunciation or counterpart else []
+            sense["regions"] = regions
+            if not senses:
+                gloss = sense["definition"]
+                if not sense.get("summary") and len(gloss) > 165:
+                    short_gloss = re.split(r"; |(?<=\.) ", gloss, maxsplit=1)[0]
+                    if 22 <= len(short_gloss) < len(gloss) and short_gloss.count(
+                        "("
+                    ) == short_gloss.count(")"):
+                        sense["summary"] = short_gloss.rstrip(".") + "."
+            senses.append(sense)
+        output_groups.append(
+            {
+                "id": identifier(source, pos),
+                "level": levels.get(pos),
+                "pos": pos,
+                "regions": group_regions,
+                "senses": senses,
+            }
+        )
+    # Phrases become links only when the dictionary can resolve them.
+    for group in output_groups:
+        for sense in group["senses"]:
+            targets = sense["relationTargets"]
+            for label, term in list(targets.items()):
+                if (
+                    " " in term
+                    and not db.execute(
+                        "SELECT 1 FROM entries WHERE key=?", (term,)
+                    ).fetchone()
+                ):
+                    del targets[label]
+    return {
+        "variant": partner,
+        "family": family,
+        "combinations": combinations,
+        "query": query,
+        "match": strategy if key == source else "lemma",
+        "word": rows[0][0],
+        "key": source,
+        "groups": output_groups,
+        "regions": primary_regions or [],
+        "origins": origins,
+        "confused": confused,
+    }

@@ -1,0 +1,77 @@
+import argparse
+import json
+import sqlite3
+import sys
+
+from . import VERSION, LexCore
+
+ACTIONS = ("lookup", "suggest", "analyze", "synonyms", "pronounce")
+
+
+def serve(engine):
+    for line in sys.stdin:
+        try:
+            job = json.loads(line)
+            if not isinstance(job, dict):
+                raise TypeError("Expected an object")
+            action = job.pop("action", "lookup")
+            if action not in ACTIONS:
+                raise ValueError("Unknown action")
+            result = getattr(engine, action)(**job)
+        except (ValueError, TypeError, sqlite3.Error, RecursionError) as e:
+            result = {"version": VERSION, "error": str(e)}
+        print(json.dumps(result), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="LexCore offline dictionary. Outputs JSON unless --speak is given."
+    )
+    parser.add_argument("--data")
+    subs = parser.add_subparsers(dest="action", required=True)
+    subs.add_parser("serve")
+    for action in ACTIONS:
+        cmd = subs.add_parser(action)
+        cmd.add_argument("query")
+        if action in ("lookup", "synonyms", "pronounce"):
+            cmd.add_argument("--context", default="")
+            cmd.add_argument("--pos")
+            cmd.add_argument("--exact", action="store_true")
+        if action in ("lookup", "suggest", "synonyms"):
+            cmd.add_argument("--limit", type=int, default=argparse.SUPPRESS)
+        if action == "lookup":
+            cmd.add_argument("--offset", type=int, default=0)
+            cmd.add_argument("--example-limit", type=int, default=3)
+            cmd.add_argument("--fields", type=lambda x: x.split(","))
+        if action == "pronounce":
+            cmd.add_argument("--region", choices=("UK", "US"))
+            cmd.add_argument(
+                "--speak", action="store_true", help="Use local synthesized speech"
+            )
+    args = vars(parser.parse_args())
+    try:
+        return run(args, parser)
+    except (ValueError, sqlite3.Error, OSError) as exc:
+        parser.error(str(exc))
+
+
+def run(args, parser):
+    directory = args.pop("data")
+    with LexCore(directory) as engine:
+        action = args.pop("action")
+        if action == "serve":
+            return serve(engine)
+        if args.pop("speak", False):
+            from .audio import speak
+
+            args["region"] = args["region"] or "UK"
+            rows = engine.pronounce(**args)["regions"]
+            if not rows:
+                parser.error("No pronunciation entry for this selection")
+            row = rows[0]
+            return int(not speak(row["spelling"], row["region"], row["ipa"], directory=directory))
+        print(json.dumps(getattr(engine, action)(**args), ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
