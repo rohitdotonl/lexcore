@@ -78,6 +78,14 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 
 `engine.study_words()` returns an ordered tuple of candidate words from example-bearing entries or the enriched proficiency and frequency indexes. `engine.example_forms(result)` returns attested spellings grouped by headword token for a successful unprojected lookup.
 
+## Quality checks
+
+[GitHub Actions](https://github.com/rohitdotonl/lexcore/actions) runs the compact build, engine tests, 4,000 sampled lookups and [content benchmark](builders/benchmark.py) on every push and pull request. To score your own installation, run `PYTHONPATH=engine python3 -m builders.benchmark` from this checkout.
+
+The benchmark checks the first definition and part of speech for everyday words, the first meaning in context, irregular forms and UK and US phonetic transcriptions. It reports each category separately. A single missed case fails the check. The compact profile has 33 cases and the full profile has 46. These are regression checks for selected words. They do not measure overall accuracy or the sound quality of recordings.
+
+Every Monday at 04:27 UTC, the [upstream workflow](https://github.com/rohitdotonl/lexcore/actions/workflows/upstream.yml) checks all 14 source downloads, reports changed and unavailable files separately and builds the full profile only if every checksum matches. It then runs the tests and full benchmark. You can also start it from Actions or run `python3 -m builders.monitor` locally to check downloads alone. The weekly checks run on GitHub and never update local installations or accept new checksums automatically.
+
 ## Privacy
 
 LexCore opens its dictionary indexes read-only. It keeps no lookup history, bookmarks or analytics. A normal lookup, including a context sentence, runs on the machine. The worker communicates over standard input and output. A calling app can store results independently. For example, [Dictionary maintains its own local library](https://github.com/rohitdotonl/dictionary#privacy).

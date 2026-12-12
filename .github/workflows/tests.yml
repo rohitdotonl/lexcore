@@ -1,0 +1,20 @@
+name: LexCore tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: ${{ github.workspace }}/engine
+      DICTIONARY_DATA: ${{ github.workspace }}/.test-data
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y espeak-ng
+      - run: python3 builders/public.py "$DICTIONARY_DATA"
+      - run: python3 -m unittest discover -s tests
+      - run: python3 builders/smoke.py
+      - run: python3 -m builders.benchmark

@@ -1,0 +1,23 @@
+name: Upstream data and full dictionary
+on:
+  schedule:
+    - cron: '27 4 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify upstream checksums
+        run: python3 -m builders.monitor --output "$RUNNER_TEMP/inputs"
+      - name: Build from verified sources
+        run: python3 install.py --full --inputs "$RUNNER_TEMP/inputs"
+      - run: sudo apt-get update -qq && sudo apt-get install -y espeak-ng
+      - run: python3 -m unittest discover -s tests
+      - run: python3 builders/smoke.py
+      - run: python3 -m builders.benchmark

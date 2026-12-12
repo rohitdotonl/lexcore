@@ -11,26 +11,34 @@ HERE = Path(__file__).resolve().parent
 ENGINE = HERE.parent / "engine"
 
 
-def prepare(directory, inputs):
+def sources_with_checksums():
     sources = json.loads((HERE / "sources.json").read_text())
     expected = {name: digest for file in ("SHA256SUMS", "METADATA.sha256")
                 for digest, name in (line.split() for line in (HERE / file).read_text().splitlines())}
-    for name, url in sources.items():
+    return [(name, url, expected[name]) for name, url in sources.items()]
+
+
+def fetch(directory, name, url, inputs=None):
+    path = directory / name
+    digest = hashlib.sha256()
+    request = Request(url, headers={"User-Agent": "LexCore (https://github.com/rohitdotonl/lexcore)"})
+    try:
+        source = (inputs / name).open("rb") if inputs else urlopen(request, timeout=120)
+    except OSError as error:
+        raise OSError(f"Could not open {name}. {error}") from error
+    with source, path.open("xb") as output:
+        while chunk := source.read(1024 * 1024):
+            if output.tell() + len(chunk) > 600_000_000:
+                raise ValueError(f"Oversized input: {name}")
+            digest.update(chunk)
+            output.write(chunk)
+    return digest.hexdigest()
+
+
+def prepare(directory, inputs):
+    for name, url, expected in sources_with_checksums():
         print("Checking", name, flush=True)
-        path = directory / name
-        digest = hashlib.sha256()
-        request = Request(url, headers={"User-Agent": "LexCore (https://github.com/rohitdotonl/lexcore)"})
-        try:
-            source = (inputs / name).open("rb") if inputs else urlopen(request, timeout=120)
-        except OSError as error:
-            raise OSError(f"Could not open {name}. {error}") from error
-        with source, path.open("xb") as output:
-            while chunk := source.read(1024 * 1024):
-                if output.tell() + len(chunk) > 600_000_000:
-                    raise ValueError(f"Oversized input: {name}")
-                digest.update(chunk)
-                output.write(chunk)
-        if digest.hexdigest() != expected[name]:
+        if fetch(directory, name, url, inputs) != expected:
             raise ValueError(f"Source changed: {name}. Use matching local inputs or the compact installer.")
 
 
