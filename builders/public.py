@@ -136,6 +136,12 @@ def metadata(db):
     """)
 
 
+def copy_notices(directory):
+    shutil.copyfile(ROOT / "PUBLIC-DATA.txt", directory / "PUBLIC-DATA.txt")
+    for notice in ("CC-BY-4.0.txt", "oewn-2026.txt"):
+        shutil.copyfile(ROOT / "docs/sources" / notice, directory / notice)
+
+
 def build(directory, archive=None):
     directory = Path(directory)
     if any((directory / name).exists() for name in ("lexicon.sqlite3", "metadata.sqlite3")):
@@ -165,9 +171,7 @@ def build(directory, archive=None):
             if not engine.lookup("dictionary").get("groups") or not engine.study_words():
                 raise ValueError("Empty dictionary")
             print(engine.db.execute("SELECT count(*) FROM usage_hints").fetchone()[0], "headwords")
-        shutil.copyfile(ROOT / "PUBLIC-DATA.txt", directory / "PUBLIC-DATA.txt")
-        for notice in ("CC-BY-4.0.txt", "wordnet.txt"):
-            shutil.copyfile(ROOT / "docs/sources" / notice, directory / notice)
+        copy_notices(directory)
         for name in ("lexicon.sqlite3", "metadata.sqlite3"):
             (stage / name).rename(directory / name)
 

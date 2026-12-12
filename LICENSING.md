@@ -4,7 +4,7 @@ The project dedicates its original software, tests and documentation to the publ
 
 ## Public build
 
-The installer downloads a single [Open English Wordnet](https://en-word.net/downloads) release. Its data requires attribution under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The builder installs [the credit and changes](PUBLIC-DATA.txt), the license and [Princeton's notice](docs/sources/wordnet.txt) with the indexes. Keep these with any distributed copies. The repository contains no database dump or recording.
+The installer downloads a single [Open English Wordnet](https://en-word.net/downloads) release. Its data requires attribution under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The builder installs [the credit and changes](PUBLIC-DATA.txt), the license and [Open English Wordnet and Princeton WordNet 3.1 notice](docs/sources/oewn-2026.txt) with the indexes. Keep these with any distributed copies. The repository contains no database dump or recording.
 
 ## Enriched profile
 
@@ -18,7 +18,7 @@ The following material is separate from the public download. The enriched databa
 | [wordfreq](https://github.com/rspeer/wordfreq#license) | Frequency data under CC BY-SA 4.0 with upstream notices. |
 | [Open Language Profiles](https://github.com/openlanguageprofiles/olp-en-cefrj#terms-of-use) | CEFR-J requires citation. Octanove C1/C2 uses CC BY-SA 4.0. Review redistribution separately. |
 | [ipa-dict](https://github.com/open-dict-data/ipa-dict) | English US and UK upstreams have different terms, including MIT and GPL 3.0. Exclude the combined IPA tables. |
-| [Princeton WordNet](https://wordnet.princeton.edu/license-and-commercial-use) | Retain its copyright, license and disclaimer. |
+| [Princeton WordNet](https://wordnet.princeton.edu/license-and-commercial-use) | The optional NLTK archive uses the separate [WordNet 3.0 notice](docs/sources/wordnet.txt). |
 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) | Check each file page before reuse. Cached files are excluded. |
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng#license-information) | GPL 3.0 or later. Install system packages separately. No binaries or linked dependencies are shipped. |
 

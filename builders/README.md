@@ -11,7 +11,7 @@ python3 -m unittest discover -s tests
 python3 builders/smoke.py
 ```
 
-For an installed build use `python3 install.py --public` instead. The installer records the generated checksums locally because SQLite layouts may vary by version. Keep PUBLIC-DATA.txt, CC-BY-4.0.txt and wordnet.txt with the databases. See [licensing](../LICENSING.md).
+For an installed build use `python3 install.py --public` instead. The installer records the generated checksums locally because SQLite layouts may vary by version. Keep PUBLIC-DATA.txt, CC-BY-4.0.txt and oewn-2026.txt with the databases. See [licensing](../LICENSING.md).
 
 ## Optional enriched profile
 

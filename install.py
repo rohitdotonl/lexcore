@@ -60,11 +60,16 @@ def install(stage=None, *, public=False, archive=None):
                     copy(stage / name, dest)
             if (stage / "tts").is_dir() and not (data / "tts").exists():
                 shutil.copytree(stage / "tts", data / "tts", symlinks=True)
-    for path in (ROOT / "docs/sources").glob("*"):
+    if not public:
+        # Refresh the public attribution on upgrades without rebuilding data.
+        from builders.public import copy_notices
+        copy_notices(data)
+    for path in (ROOT / "docs/sources").glob("*.txt"):
         if path.is_file():
             copy(path, data / "sources" / path.name)
     copy(ROOT / "SOURCES.txt", data / "SOURCES.txt")
     packages = Path(site.getusersitepackages())
+    copy(ROOT / "LICENSE", packages / "lexcore/LICENSE")
     for path in (ROOT / "engine").glob("*/*.py"):
         copy(path, packages / path.relative_to(ROOT / "engine"))
     command = Path.home() / ".local/bin/lexcore"

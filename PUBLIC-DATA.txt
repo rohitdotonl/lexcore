@@ -1,7 +1,10 @@
 LexCore public dictionary data
 
 Open English Wordnet 2026, Open English Wordnet Community.
+Copyright 2026 by the Open English Wordnet team.
 https://en-word.net/
+https://github.com/globalwordnet/english-wordnet#contributors
+https://github.com/globalwordnet/english-wordnet/blob/main/WNDB_License.txt
 https://github.com/globalwordnet/english-wordnet
 https://en-word.net/downloads/english-wordnet-2026.xml.gz
 Licensed under Creative Commons Attribution 4.0 International.
@@ -14,7 +17,12 @@ This adaptation is distributed under CC BY 4.0. Preserve the credit, license
 link, modification notice and the accompanying Princeton WordNet notice.
 The source project does not endorse this software.
 
-Derived from Princeton WordNet. See wordnet.txt.
+Derived from Princeton WordNet 3.1. See oewn-2026.txt.
 John P. McCrae, Alexandre Rademaker, Francis Bond, Ewa Rudnicka and
 Christiane Fellbaum (2019). English WordNet 2019 – An Open-Source WordNet
 for English. https://aclanthology.org/2019.gwc-1.31/
+
+Additional works acknowledged by the project
+Christiane Fellbaum (editor), WordNet: An Electronic Lexical Database, 1998.
+Merrick Choo Yeu Herng and Francis Bond, Taboo Wordnet, 2021.
+https://github.com/globalwordnet/english-wordnet#references
