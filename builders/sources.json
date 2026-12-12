@@ -1,0 +1,16 @@
+{
+  "english.gz": "https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl.gz",
+  "simple.jsonl": "https://kaikki.org/simplewiktionary/English/kaikki.org-dictionary-English.jsonl",
+  "wn.gz": "https://en-word.net/downloads/english-wordnet-2026.xml.gz",
+  "cc0.bz2": "https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences_CC0.tsv.bz2",
+  "pairs.json": "https://englishcue.app/datasets/commonly-confused-english-words.json",
+  "idioms.json": "https://englishcue.app/datasets/english-idioms.json",
+  "phrasal-verbs.json": "https://englishcue.app/datasets/english-phrasal-verbs.json",
+  "collocations.json": "https://englishcue.app/datasets/english-collocations.json",
+  "cefrj-vocabulary-profile-1.5.csv": "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/master/cefrj-vocabulary-profile-1.5.csv",
+  "octanove-vocabulary-profile-c1c2-1.0.csv": "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/master/octanove-vocabulary-profile-c1c2-1.0.csv",
+  "en_UK.txt": "https://raw.githubusercontent.com/open-dict-data/ipa-dict/master/data/en_UK.txt",
+  "en_US.txt": "https://raw.githubusercontent.com/open-dict-data/ipa-dict/master/data/en_US.txt",
+  "wordnet.zip": "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip",
+  "large_en.msgpack.gz": "https://raw.githubusercontent.com/rspeer/wordfreq/master/wordfreq/data/large_en.msgpack.gz"
+}

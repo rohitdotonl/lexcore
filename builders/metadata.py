@@ -7,13 +7,47 @@ import sqlite3
 import sys
 import zipfile
 from collections import defaultdict
+from contextlib import closing
+from io import BytesIO
 from pathlib import Path
 
-import msgpack
 from lexcore.spelling import deletions, grams, phonetic
 
 
-def build(base, inputs, target):
+def frequency_bins(path):
+    """Read only the array and string encodings in the pinned wordfreq file."""
+    stream = BytesIO(gzip.decompress(path.read_bytes()))
+    header = b"\xdc\x03!\x82\xa6format\xa2cB\xa7version\x01"
+    if stream.read(len(header)) != header:
+        raise ValueError("Unsupported frequency format")
+
+    def length(start, stop, sizes):
+        code = stream.read(1)[0]
+        if start <= code < stop:
+            return code - start
+        return int.from_bytes(stream.read(sizes[code]), "big")
+
+    for _ in range(800):
+        count = length(0x90, 0xa0, {0xdc: 2, 0xdd: 4})
+        yield [stream.read(length(0xa0, 0xc0, {0xd9: 1, 0xda: 2, 0xdb: 4})).decode()
+               for _ in range(count)]
+    if stream.read(1):
+        raise ValueError("Unexpected frequency data")
+
+
+def add_hints(base, metadata):
+    """Fill unranked single words from usage counts and learner levels, then apply overrides."""
+    with closing(sqlite3.connect(base)) as lex, lex:
+        lex.executemany("insert or ignore into usage_hints values(?,?)",
+                        metadata.execute("select word,pos from counts where instr(word,' ')=0 group by word,pos order by sum(count) desc, pos"))
+        lex.executemany("insert or ignore into usage_hints values(?,?)",
+                        metadata.execute("select word,pos from levels where instr(word,' ')=0 order by level,pos"))
+        lex.executemany("insert or replace into usage_hints values(?,?)",
+                        [("affect","verb"), ("effect","noun"), ("charge","verb"), ("fair","adj"),
+                         ("bank","noun"), ("run","verb"), ("live","verb"), ("read","verb")])
+
+
+def build(base, inputs, target, *, populate_hints=False):
     if target.exists():
         raise FileExistsError(target)
     db = sqlite3.connect(target, uri=True)
@@ -33,11 +67,7 @@ def build(base, inputs, target):
     create table exceptions(form text,lemma text,pos text,primary key(form,lemma,pos)) without rowid;
     create table provenance(name text primary key,checksum text) without rowid;
     """)
-    with gzip.open(inputs / "large_en.msgpack.gz") as f:
-        buckets = msgpack.unpack(f)
-    assert buckets[0] == {"format": "cB", "version": 1}
-    # The header occupies index zero, the centibel bins begin at one.
-    for cb, words in enumerate(buckets[1:]):
+    for cb, words in enumerate(frequency_bins(inputs / "large_en.msgpack.gz")):
         db.executemany(
             "insert or ignore into frequency values(?,?)",
             ((w, 900 - cb) for w in words),
@@ -45,7 +75,6 @@ def build(base, inputs, target):
     assert db.execute("select zipf from frequency where word='the'").fetchone() == (
         773,
     )
-    del buckets
     names = {
         "adjective": "adj",
         "adverb": "adv",
@@ -101,6 +130,9 @@ def build(base, inputs, target):
                         "insert into counts values(?,?,?,?)",
                         (word, p, gloss.strip(), n),
                     )
+    if populate_hints:
+        db.commit()
+        add_hints(base, db)
     db.execute("create index by_word on counts(word,pos)")
     db.execute(
         "insert into joined select replace(replace(key,' ',''),'-',''),key from lex.entries where instr(key,' ') or instr(key,'-') group by key order by key"
@@ -122,10 +154,12 @@ def build(base, inputs, target):
         "create index by_phone on vocab(phone);create index by_gram on grams(gram,id);create index by_edit on edits(short,id);"
     )
     for f in sorted(inputs.iterdir()):
-        if f.name.endswith((".zip", ".gz", ".csv", ".txt")):
+        if f.name.endswith((".zip", ".gz", ".csv", ".txt", ".json", ".bz2", ".jsonl")):
+            with f.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
             db.execute(
                 "insert into provenance values(?,?)",
-                (f.name, hashlib.sha256(f.read_bytes()).hexdigest()),
+                (f.name, digest),
             )
     db.execute("pragma user_version=1")
     db.execute("analyze main")

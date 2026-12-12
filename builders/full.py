@@ -1,0 +1,57 @@
+"""Build the enriched indexes in a disposable directory from verified inputs."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from urllib.request import Request, urlopen
+
+HERE = Path(__file__).resolve().parent
+ENGINE = HERE.parent / "engine"
+
+
+def prepare(directory, inputs):
+    sources = json.loads((HERE / "sources.json").read_text())
+    expected = {name: digest for file in ("SHA256SUMS", "METADATA.sha256")
+                for digest, name in (line.split() for line in (HERE / file).read_text().splitlines())}
+    for name, url in sources.items():
+        print("Checking", name, flush=True)
+        path = directory / name
+        digest = hashlib.sha256()
+        request = Request(url, headers={"User-Agent": "LexCore (https://github.com/rohitdotonl/lexcore)"})
+        try:
+            source = (inputs / name).open("rb") if inputs else urlopen(request, timeout=120)
+        except OSError as error:
+            raise OSError(f"Could not open {name}. {error}") from error
+        with source, path.open("xb") as output:
+            while chunk := source.read(1024 * 1024):
+                if output.tell() + len(chunk) > 600_000_000:
+                    raise ValueError(f"Oversized input: {name}")
+                digest.update(chunk)
+                output.write(chunk)
+        if digest.hexdigest() != expected[name]:
+            raise ValueError(f"Source changed: {name}. Use matching local inputs or the compact installer.")
+
+
+def build(directory, inputs=None):
+    sys.path.insert(0, str(ENGINE))
+    from builders import metadata, wiktionary
+    from lexcore import LexCore
+
+    prepare(directory, inputs)
+    base = directory / "lexicon.sqlite3"
+    meta = directory / "metadata.sqlite3"
+    wiktionary.build(directory / "english.gz", base)
+    for script in ("supplement.py", "phrases.py"):
+        subprocess.run([sys.executable, "-B", HERE / script, base], cwd=directory,
+                       env=dict(os.environ, PYTHONPATH=str(ENGINE)), check=True)
+    metadata.build(base, directory, meta, populate_hints=True)
+    if base.stat().st_size + meta.stat().st_size > 960_000_000:
+        raise ValueError("Indexes exceed the installed size budget")
+    with LexCore(directory) as engine:
+        for schema in ("main", "meta"):
+            if engine.db.execute(f"PRAGMA {schema}.integrity_check").fetchall() != [("ok",)]:
+                raise ValueError(f"Invalid index: {schema}")
+        if not engine.lookup("dictionary").get("groups") or not engine.lookup("affect").get("zipf"):
+            raise ValueError("Enriched lookup failed")

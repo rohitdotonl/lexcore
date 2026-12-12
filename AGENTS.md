@@ -14,4 +14,4 @@ PYTHONPATH=engine python3 builders/smoke.py
 
 For changes to public behavior, run the sibling Dictionary suite with PYTHONPATH pointing to this engine directory. For a code update run `python3 install.py` using system Python. This verifies both installed databases. Check both CLI names and a JSON worker request afterward. A running client may retain old code until its worker exits.
 
-For a fresh build use `python3 install.py --public` in an empty user data directory. Keep enriched inputs local. Test both profiles when available. Retain PUBLIC-DATA.txt and all upstream notices.
+For a fresh build use `python3 install.py --auto` in an empty user data directory. Use --compact for the smaller profile. Keep enriched inputs local. Test both profiles when available. Retain PUBLIC-DATA.txt and all upstream notices.

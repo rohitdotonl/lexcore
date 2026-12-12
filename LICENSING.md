@@ -2,13 +2,13 @@
 
 The project dedicates its original software, tests and documentation to the public domain under [CC0 1.0](LICENSE). Reuse, modification and commercial use require no credit to the project. CC0 applies only to rights the authors hold. It does not grant patent or trademark rights. See the [CC0 legal text](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en).
 
-## Public build
+## Compact build
 
-The installer downloads a single [Open English Wordnet](https://en-word.net/downloads) release. Its data requires attribution under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The builder installs [the credit and changes](PUBLIC-DATA.txt), the license and [Open English Wordnet and Princeton WordNet 3.1 notice](docs/sources/oewn-2026.txt) with the indexes. Keep these with any distributed copies. The repository contains no database dump or recording.
+The compact installer downloads a single [Open English Wordnet](https://en-word.net/downloads) release. Its data requires attribution under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The builder installs [the credit and changes](PUBLIC-DATA.txt), the license and [Open English Wordnet and Princeton WordNet 3.1 notice](docs/sources/oewn-2026.txt) with the indexes. Keep these with any distributed copies. The repository contains no database dump or recording.
 
 ## Enriched profile
 
-The following material is separate from the public download. The enriched databases, input archives, generated browser snapshots, recordings and native speech packages stay local. Keep the [full source credits](SOURCES.txt). Treat third-party gloss fragments used as matching keys and fixtures as third-party text under the respective source terms.
+The default installer downloads these data sources directly and verifies them before indexing. The enriched databases, input archives, generated browser snapshots, recordings and native speech packages stay local. Keep the [full source credits](SOURCES.txt). Treat third-party gloss fragments used as matching keys and fixtures as third-party text under the respective source terms.
 
 | Source | Terms and release handling |
 | --- | --- |
@@ -17,9 +17,9 @@ The following material is separate from the public download. The enriched databa
 | [Tatoeba](https://tatoeba.org/en/downloads) | Only the English CC0 sentence export is used. |
 | [wordfreq](https://github.com/rspeer/wordfreq#license) | Frequency data under CC BY-SA 4.0 with upstream notices. |
 | [Open Language Profiles](https://github.com/openlanguageprofiles/olp-en-cefrj#terms-of-use) | CEFR-J requires citation. Octanove C1/C2 uses CC BY-SA 4.0. Review redistribution separately. |
-| [ipa-dict](https://github.com/open-dict-data/ipa-dict) | English US and UK upstreams have different terms, including MIT and GPL 3.0. Exclude the combined IPA tables. |
+| [ipa-dict](https://github.com/open-dict-data/ipa-dict) | English US and UK upstreams have different terms, including MIT and GPL 3.0. Keep combined IPA tables out of redistributed builds. |
 | [Princeton WordNet](https://wordnet.princeton.edu/license-and-commercial-use) | The optional NLTK archive uses the separate [WordNet 3.0 notice](docs/sources/wordnet.txt). |
 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) | Check each file page before reuse. Cached files are excluded. |
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng#license-information) | GPL 3.0 or later. Install system packages separately. No binaries or linked dependencies are shipped. |
 
-The public build excludes the mixed database. This review does not establish redistribution rights for the combined enriched build.
+The repository excludes the mixed database. This review does not establish redistribution rights for the combined enriched build.

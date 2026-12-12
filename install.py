@@ -25,21 +25,36 @@ def checksum(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def install(stage=None, *, public=False, archive=None):
+def publish(directory, data, files):
+    """Keep the old pair available for rollback until all replacements succeed."""
+    backups = {}
+    try:
+        for name in files:
+            dest = data / name
+            backup = directory / (name + ".old")
+            if dest.exists():
+                os.link(dest, backup)
+            os.replace(directory / name, dest)
+            backups[dest] = backup
+    except BaseException:
+        for dest, backup in backups.items():
+            if backup.exists():
+                os.replace(backup, dest)
+            else:
+                dest.unlink(missing_ok=True)
+        raise
+
+
+def install(stage=None, *, public=False, archive=None, full=False, inputs=None):
     if not site.ENABLE_USER_SITE:
         raise SystemExit("Use the system Python with user packages enabled.")
     data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "dictionary"
     manifest = data / "public.sha256"
     names = ("lexicon.sqlite3", "metadata.sqlite3")
-    if public:
-        if any((data / name).exists() for name in names):
-            raise SystemExit("Existing dictionary detected. Use a fresh XDG_DATA_HOME for a separate build.")
-        from builders.public import build
-        build(data, archive)
-        manifest.write_text("".join(f"{checksum(data / n)}  {n}\n" for n in names))
-    else:
-        # The enriched build uses pinned release hashes. Public builds can vary
-        # across SQLite versions, so verify against the local build receipt.
+    existing = any((data / n).exists() for n in (*names, manifest.name))
+    if public and existing:
+        raise SystemExit("Existing dictionary detected. Use a fresh XDG_DATA_HOME for a separate build.")
+    if existing or stage or not (public or full):
         reference = manifest if stage is None and manifest.exists() else ROOT / "builders/DATABASES.sha256"
         expected = {name: digest for digest, name in
                     (line.split() for line in reference.read_text().splitlines())}
@@ -48,7 +63,7 @@ def install(stage=None, *, public=False, archive=None):
         for name in names:
             path = (stage or data) / name
             if not path.is_file():
-                raise SystemExit("Missing database. Run python3 install.py --public for a new install.")
+                raise SystemExit("Missing database. Run python3 install.py --auto for a new install.")
             if checksum(path) != expected[name]:
                 raise SystemExit(f"Checksum mismatch for {path}")
         if stage:
@@ -60,10 +75,24 @@ def install(stage=None, *, public=False, archive=None):
                     copy(stage / name, dest)
             if (stage / "tts").is_dir() and not (data / "tts").exists():
                 shutil.copytree(stage / "tts", data / "tts", symlinks=True)
-    if not public:
-        # Refresh the public attribution on upgrades without rebuilding data.
-        from builders.public import copy_notices
-        copy_notices(data)
+    from builders.public import copy_notices
+    if full and existing:
+        from lexcore import LexCore
+        with LexCore(data) as engine:
+            full = engine.data_profile == "oewn"
+    if full or public:
+        from builders import full as enriched, public as compact
+        data.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=data) as folder:
+            candidate = Path(folder)
+            if full:
+                enriched.build(candidate, inputs)
+            else:
+                compact.build(candidate, archive)
+            receipt = candidate / manifest.name
+            receipt.write_text("".join(f"{checksum(candidate / n)}  {n}\n" for n in names))
+            publish(candidate, data, (*names, manifest.name))
+    copy_notices(data)
     for path in (ROOT / "docs/sources").glob("*.txt"):
         if path.is_file():
             copy(path, data / "sources" / path.name)
@@ -87,17 +116,23 @@ def install(stage=None, *, public=False, archive=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", type=Path, nargs="?", help="Directory of verified release databases")
-    parser.add_argument("--public", action="store_true", help="Build from Open English Wordnet 2026")
-    parser.add_argument("--archive", type=Path, help="Local OEWN .xml.gz for --public")
-    parser.add_argument("--auto", action="store_true", help="Build only on first installation")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--public", "--compact", action="store_true", help="Build only Open English Wordnet")
+    mode.add_argument("--full", action="store_true", help="Build enriched data or upgrade compact data")
+    mode.add_argument("--auto", action="store_true", help="Build enriched data on first installation")
+    parser.add_argument("--archive", type=Path, help="Local OEWN .xml.gz for --compact")
+    parser.add_argument("--inputs", type=Path, help="Local source directory for --full")
     args = parser.parse_args()
+    if args.stage and (args.auto or args.public or args.full):
+        parser.error("Use one data source at a time")
+    if (args.archive and not args.public) or (args.inputs and not args.full):
+        parser.error("Use --archive with --compact or --inputs with --full")
     if args.auto:
-        if args.stage or args.public or args.archive:
-            parser.error("--auto cannot be combined with an explicit data source")
         data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "dictionary"
-        args.public = not any((data / n).exists() for n in (
+        args.full = not any((data / n).exists() for n in (
             "lexicon.sqlite3", "metadata.sqlite3", "public.sha256"
         ))
-    if (args.public and args.stage) or (args.archive and not args.public):
-        parser.error("Use --public [--archive FILE] or a verified release directory.")
-    install(args.stage, public=args.public, archive=args.archive)
+    try:
+        install(args.stage, public=args.public, archive=args.archive, full=args.full, inputs=args.inputs)
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"Installation stopped. {error}") from error

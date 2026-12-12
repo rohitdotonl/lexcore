@@ -14,7 +14,11 @@ On Linux, run the following as your regular user. You’ll need Bash, curl, Git 
 curl -fsSL https://raw.githubusercontent.com/rohitdotonl/lexcore/main/install.sh | bash
 ```
 
-The [shell installer](install.sh) fetches the source from GitHub. On a fresh install, the [Python installer](install.py) downloads Open English Wordnet, checks the archive against a pinned SHA-256 digest and builds two SQLite indexes. Run the same command again to verify existing data and update the code. A partial installation or a checksum mismatch stops the installer.
+The [installer](install.sh) downloads LexCore from GitHub and builds the indexes on your computer.
+
+A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The finished indexes use about 768 MB. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
+
+Run the same command to update the code and verify your existing indexes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 124 MiB).
 
 Try your first lookup with `/usr/bin/python3 -m lexcore lookup dictionary --limit 1`. Add `$HOME/.local/bin` to PATH for the shorter `lexcore` command.
 
@@ -24,14 +28,14 @@ Run `python3 install.py --auto` to install or update without the shell wrapper. 
 
 ## Data and coverage
 
-| | Public build | Existing enriched installations |
+| | Compact | Full (default) |
 | --- | --- | --- |
-| Headwords in the tested indexes | 126,570 | 1,084,245 |
-| Approximate local footprint | 124 MiB | 491 MiB including bundled voices |
+| Distinct words and expressions | 126,570 | 1,374,256 |
+| Approximate local footprint | 124 MiB | 732 MiB |
 | Definitions, synonyms, examples, spelling suggestions and IPA | Where available | Where available |
 | Additional idioms, CEFR levels, word frequencies and recorded pronunciation links | Unavailable | Where available |
 
-The public build uses [Open English Wordnet](https://en-word.net/). It runs offline after setup. Install eSpeak NG and mpv separately for optional local speech. The enriched build draws from several additional datasets with different redistribution terms. Those databases are excluded from this repository. The same engine can read either build.
+The compact build uses [Open English Wordnet](https://en-word.net/). It runs offline after setup. Install eSpeak NG and mpv separately for optional local speech. The enriched build draws from several additional datasets with different redistribution terms. Those databases are excluded from this repository. The same engine can read either build.
 
 ## Command line
 
@@ -78,7 +82,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 
 LexCore opens its dictionary indexes read-only. It keeps no lookup history, bookmarks or analytics. A normal lookup, including a context sentence, runs on the machine. The worker communicates over standard input and output. A calling app can store results independently. For example, [Dictionary maintains its own local library](https://github.com/rohitdotonl/dictionary#privacy).
 
-- Installation and updates contact GitHub. A fresh public build downloads the archive from en-word.net. An offline build uses the file you provide.
+- Installation and updates contact GitHub. The full build also contacts Kaikki, en-word.net, Tatoeba, EnglishCue and GitHub’s raw file service. The compact build only needs en-word.net for its data. Offline builds use your local files.
 - Pronunciation lookups return available phonetic text and recording metadata. They do not download audio. The `--speak` option uses local speech synthesis.
 - An application that explicitly calls the recording player can fetch an audio file from upload.wikimedia.org. The file name can identify the word. The cache is limited to 32 MiB in `$XDG_CACHE_HOME/dictionary/audio` or `~/.cache/dictionary/audio`.
 - Commands typed into a terminal may be saved by your shell. To keep a sentence out of command arguments, pass it through the Python API or a worker’s standard input.
@@ -91,4 +95,4 @@ From a checkout with data installed, run `PYTHONPATH=engine python3 -m unittest 
 
 ## Credits and reuse
 
-Original software is dedicated under [CC0](LICENSE). The public data comes from the Open English Wordnet Community under CC BY 4.0 and derives from Princeton WordNet. Keep the [data credits](PUBLIC-DATA.txt) and [upstream notices](LICENSING.md) with redistributed indexes. The [complete source list](SOURCES.txt) also covers the enriched profile.
+Original software is dedicated under [CC0](LICENSE). Both profiles include data from the Open English Wordnet Community under CC BY 4.0 and derives from Princeton WordNet. Keep the [data credits](PUBLIC-DATA.txt) and [upstream notices](LICENSING.md) with redistributed indexes. See the [complete source list](SOURCES.txt) before reusing enriched data. The combined database is built locally and has separate terms for its components.
