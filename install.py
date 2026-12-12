@@ -89,7 +89,15 @@ if __name__ == "__main__":
     parser.add_argument("stage", type=Path, nargs="?", help="Directory of verified release databases")
     parser.add_argument("--public", action="store_true", help="Build from Open English Wordnet 2026")
     parser.add_argument("--archive", type=Path, help="Local OEWN .xml.gz for --public")
+    parser.add_argument("--auto", action="store_true", help="Build only on first installation")
     args = parser.parse_args()
+    if args.auto:
+        if args.stage or args.public or args.archive:
+            parser.error("--auto cannot be combined with an explicit data source")
+        data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "dictionary"
+        args.public = not any((data / n).exists() for n in (
+            "lexicon.sqlite3", "metadata.sqlite3", "public.sha256"
+        ))
     if (args.public and args.stage) or (args.archive and not args.public):
         parser.error("Use --public [--archive FILE] or a verified release directory.")
     install(args.stage, public=args.public, archive=args.archive)

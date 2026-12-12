@@ -69,7 +69,7 @@ def fetch(url):
         request = Request(
             url,
             headers={
-                "User-Agent": "OmarchyDictionary/3.0 (Wiktionary pronunciation player)"
+                "User-Agent": "OmarchyDictionary (https://github.com/rohitdotonl/dictionary)"
             },
         )
         with opener.open(request, timeout=3) as response:

@@ -1,24 +1,39 @@
 # LexCore
 
-Read-only English dictionary engine with a Python API and JSON CLI. Lookup requires the verified local databases. It records no history and does not require the Dictionary plugin.
+An offline English dictionary engine by [Rohit Kumar](https://github.com/rohitdotonl).
 
-## Quick start
+Give LexCore the word *bank* and a sentence about a river, and it can bring the waterside meaning to the top. Give it a sentence about depositing cash, and it can lead with the financial institution. Your application gets structured definitions, examples, pronunciations and related words it can display in its own way.
 
-On Linux with Python 3.11 or newer, run these commands from the repository root with the system Python. The first command downloads a checksum-pinned Open English Wordnet 2026 archive and builds both databases. Subsequent lookups are offline. The tested build contains 126,570 normalized headwords and uses about 124 MiB for the indexes.
+Use LexCore as a Python library, a command-line tool or a JSON worker. It powers [Dictionary for Omarchy](https://github.com/rohitdotonl/dictionary) and works independently of the desktop. If you want the Omarchy panel, its installer sets up both projects for you.
 
-```sh
-python3 install.py --public
-python3 -m lexcore lookup dictionary --limit 1
-python3 -m unittest discover -s tests
+## Install or update
+
+On Linux, run the following as your regular user. You’ll need Bash, curl, Git and system Python 3.11 or newer with user packages enabled.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rohitdotonl/lexcore/main/install.sh | bash
 ```
 
-Add `$HOME/.local/bin` to PATH to use the short command. To build from an already downloaded archive, use `python3 install.py --public --archive wordnet.xml.gz`. An existing installation is protected from replacement. Use `python3 install.py` for code updates.
+The [shell installer](install.sh) fetches the source from GitHub. On a fresh install, the [Python installer](install.py) downloads Open English Wordnet, checks the archive against a pinned SHA-256 digest and builds two SQLite indexes. Run the same command again to verify existing data and update the code. A partial installation or a checksum mismatch stops the installer.
 
-The public profile provides definitions, examples, forms, synonyms, contextual ordering, spelling suggestions and available IPA. It has fewer entries and examples than the enriched profile. CEFR levels, Zipf frequencies, supplementary idioms, recorded audio and some contextual cues require additional sources. For optional synthetic speech install eSpeak NG and mpv. See [build notes](builders/README.md).
+Try your first lookup with `/usr/bin/python3 -m lexcore lookup dictionary --limit 1`. Add `$HOME/.local/bin` to PATH for the shorter `lexcore` command.
 
-Original code is [CC0](LICENSE). Third-party content retains [separate terms](LICENSING.md).
+### From a checkout
 
-## Use the engine independently
+Run `python3 install.py --auto` to install or update without the shell wrapper. To build offline from the [original archive](https://en-word.net/downloads/english-wordnet-2026.xml.gz), use `python3 install.py --public --archive wordnet.xml.gz` in a fresh data directory. See the [build guide](builders/README.md) for an isolated build that leaves your installation alone.
+
+## Data and coverage
+
+| | Public build | Existing enriched installations |
+| --- | --- | --- |
+| Headwords in the tested indexes | 126,570 | 1,084,245 |
+| Approximate local footprint | 124 MiB | 491 MiB including bundled voices |
+| Definitions, synonyms, examples, spelling suggestions and IPA | Where available | Where available |
+| Additional idioms, CEFR levels, word frequencies and recorded pronunciation links | Unavailable | Where available |
+
+The public build uses [Open English Wordnet](https://en-word.net/). It runs offline after setup. Install eSpeak NG and mpv separately for optional local speech. The enriched build draws from several additional datasets with different redistribution terms. Those databases are excluded from this repository. The same engine can read either build.
+
+## Command line
 
 ```sh
 lexcore lookup bank --context 'We sat on the river bank.' --limit 1 --fields definition,examples
@@ -31,7 +46,9 @@ lexcore pronounce lead --pos noun --region US --speak
 echo '{"action":"lookup","query":"affect","limit":1}' | lexcore serve
 ```
 
-The CLI prints JSON. The worker reads one request per line and closes on EOF.
+The CLI prints JSON. For a long-running application, use `lexcore serve` to keep the indexes open. The worker reads one JSON object per line, writes a response for each request and closes on EOF. A malformed request returns an error so the next request can still run.
+
+## Python API
 
 ```python
 from lexcore import LexCore
@@ -44,7 +61,7 @@ with LexCore() as engine:
 
 Use one LexCore per thread. The default directory is ~/.local/share/dictionary under XDG_DATA_HOME. Override it with LexCore(path), DICTIONARY_DATA or the global --data CLI option. The Python package is in the current Python user site and the executable is ~/.local/bin/lexcore. The original dictionary command and Python imports remain available for compatibility. In a virtual environment or after upgrading Python, put this project's engine directory on PYTHONPATH.
 
-## Response version 1
+## Reading a result
 
 - A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters.
 - Match reports exact, lemma, phrase, spacing, correction or missing. Confidence describes the headword match. Context scores represent lexical evidence, with no probability interpretation. The engine uses definition, example and synonym overlap, neighboring words and a small set of reviewed cues. Short or ambiguous sentences can give the wrong sense. Explicit pos filters the results. Exact mode keeps the original spelling and bypasses redirection.
@@ -56,3 +73,22 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 ## Vocabulary helpers
 
 `engine.study_words()` returns an ordered tuple of candidate words from example-bearing entries or the enriched proficiency and frequency indexes. `engine.example_forms(result)` returns attested spellings grouped by headword token for a successful unprojected lookup.
+
+## Privacy
+
+LexCore opens its dictionary indexes read-only. It keeps no lookup history, bookmarks or analytics. A normal lookup, including a context sentence, runs on the machine. The worker communicates over standard input and output. A calling app can store results independently. For example, [Dictionary maintains its own local library](https://github.com/rohitdotonl/dictionary#privacy).
+
+- Installation and updates contact GitHub. A fresh public build downloads the archive from en-word.net. An offline build uses the file you provide.
+- Pronunciation lookups return available phonetic text and recording metadata. They do not download audio. The `--speak` option uses local speech synthesis.
+- An application that explicitly calls the recording player can fetch an audio file from upload.wikimedia.org. The file name can identify the word. The cache is limited to 32 MiB in `$XDG_CACHE_HOME/dictionary/audio` or `~/.cache/dictionary/audio`.
+- Commands typed into a terminal may be saved by your shell. To keep a sentence out of command arguments, pass it through the Python API or a worker’s standard input.
+
+## Troubleshooting and tests
+
+If the command is missing, check that you’re using the same Python installation that ran the installer. After a Python upgrade, run the install command again to refresh the user package. If the data path is wrong, check `DICTIONARY_DATA` and `XDG_DATA_HOME`. The installer targets the standard XDG location. A custom `DICTIONARY_DATA` value overrides that location at lookup time.
+
+From a checkout with data installed, run `PYTHONPATH=engine python3 -m unittest discover -s tests` and `PYTHONPATH=engine python3 builders/smoke.py`. The latter samples 4,000 entries. See [maintenance notes](AGENTS.md) for more detail.
+
+## Credits and reuse
+
+Original software is dedicated under [CC0](LICENSE). The public data comes from the Open English Wordnet Community under CC BY 4.0 and derives from Princeton WordNet. Keep the [data credits](PUBLIC-DATA.txt) and [upstream notices](LICENSING.md) with redistributed indexes. The [complete source list](SOURCES.txt) also covers the enriched profile.
