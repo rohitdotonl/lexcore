@@ -17,6 +17,8 @@ def measure(engine):
             counts["Observed patterns"] += bool(card["patterns"])
             prompt = card["prompt"]
             counts["Sentence question"] += bool(prompt)
+            if card["recall"] and (plain := card["sense"].get("explanation")):
+                counts["Plain recall clue"] += card["recall"]["text"] == plain["text"]
             counts["Definition question"] += bool(card["recall"])
             counts["Either practice mode"] += bool(prompt or card["recall"])
             if prompt:

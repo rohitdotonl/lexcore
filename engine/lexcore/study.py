@@ -1,6 +1,7 @@
-"""Portable, stateless vocabulary material. All prompts come from attested examples."""
+"""Portable, stateless vocabulary material. Sentence prompts use attested examples."""
 import re
 
+from .explanations import circular
 from .ranking import tokens
 from .vocabulary import example_forms
 
@@ -82,12 +83,17 @@ def recall(word, sense, forms):
     reading = sense.get("reference", sense)
     terms = [re.escape(t) for t in [word, *forms, reading.get("word"), sense.get("sourceSpelling")] if t]
     pattern = re.compile(r"(?<!\w)(?:" + "|".join(terms) + r")(?!\w)", re.I)
-    text = pattern.sub("____", reading["definition"])
+    text, source = reading["definition"], reading["source"]
+    aid = sense.get("explanation")
+    if (aid and reading is sense and circular(word, text)
+            and not circular(word, aid["text"]) and not pattern.search(aid["text"])):
+        text, source = aid["text"], aid["source"]
+    text = pattern.sub("____", text)
     informative = tokens(text) - {"one", "work", "act", "form", "the", "who", "which"}
     if not informative or sense.get("inflection") or re.search(
             r"^(?:alternative|obsolete|archaic|misspelling|synonym of)", text, re.I):
         return None
-    return dict(text=text, answer=word, source=reading["source"])
+    return dict(text=text, answer=word, source=source)
 
 
 def material(engine, result, group, sense):

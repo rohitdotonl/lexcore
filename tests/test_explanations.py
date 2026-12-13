@@ -1,6 +1,6 @@
 import unittest
 from lexcore import LexCore
-from lexcore.explanations import ORIGINAL, explanation, simplify
+from lexcore.explanations import PARAPHRASES, explanation, simplify
 from builders.explanations import useful
 
 
@@ -31,17 +31,30 @@ class ExplanationTest(unittest.TestCase):
     def test_every_original_is_attached_once(self):
         engine = self.enriched()
         found = []
-        for word in ("pragmatic nostalgia obfuscate ambiguous meticulous benevolent tenacious "
-                     "ubiquitous resilient ambivalent apprehensive impartial frugal plausible "
-                     "candid concise profound diligent assertive eloquent futile transient").split():
+        for word in sorted({word for word, _ in PARAPHRASES.values()}):
             for group in engine.lookup(word)["groups"]:
                 for sense in group["senses"]:
                     aid = sense.get("explanation", {})
                     if aid.get("source") == "lexcore-ai":
                         found.append(sense["id"])
+                        self.assertEqual(PARAPHRASES[sense["id"]], (word, aid["text"]))
+                        self.assertTrue(aid["text"].endswith("."))
+                        self.assertLessEqual(len(aid["text"].split()), 24)
+                        self.assertIsNone(explanation(dict(sense, id="edited", definition="New."), group["pos"]))
                         self.assertNotEqual(aid["text"], sense["definition"])
                         self.assertNotIn(word, aid["text"].lower().split())
-        self.assertCountEqual(found, list(ORIGINAL))
+        self.assertCountEqual(found, list(PARAPHRASES))
+
+    def test_circular_recall_cue_credits_its_actual_source(self):
+        engine = self.enriched()
+        card = engine.study("collaboration")["card"]
+        self.assertIn("collaborating", card["sense"]["definition"])
+        self.assertEqual(card["recall"], {
+            "text": "Working together on something.",
+            "answer": "collaboration",
+            "source": "lexcore-ai",
+        })
+        self.assertNotEqual(card["sense"]["source"], card["recall"]["source"])
 
     def test_same_word_different_readings(self):
         engine = self.enriched()
@@ -63,3 +76,14 @@ class ExplanationTest(unittest.TestCase):
             self.assertIsNone(explanation(dict(sense, **edit), "noun"))
         waist = engine.lookup("waist")["groups"][0]["senses"][0]
         self.assertNotIn("explanation", waist)
+
+
+class CircularReviewTest(unittest.TestCase):
+    def test_related_forms_are_candidates_only(self):
+        from builders.circular_audit import circular
+        self.assertTrue(circular("cooperation", "The act of cooperating."))
+        self.assertTrue(circular("obedience", "Being obedient."))
+        self.assertTrue(circular("patiently", "In a patient manner."))
+        self.assertFalse(circular("cooperation", "Working together to achieve a shared goal."))
+        self.assertFalse(circular("act", "The act of being."))
+        self.assertFalse(circular("book", "A book of printed maps."))

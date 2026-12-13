@@ -106,7 +106,7 @@ Use `engine.study("depend")["card"]` to prepare one reading. Pass `context` or `
 - `grammar` explains supported usage labels. `patterns` shows prepositions from the actual examples. A pattern can be incidental. `combinations` contains curated collocations, and `phrases` lists linked expressions from the dictionary.
 - `family` includes parts of speech and marks derivations linked to the selected sense. `inflections` lists attested forms. Enriched data supports filtering by part of speech and usage labels. Compact data has fewer form annotations.
 - `alternatives` gives up to three related readings with definitions, labels and available examples. Comparison relies on shared content or reciprocal links. Similar words can differ in tone and usage.
-- `recall` gives a definition clue with the answer masked where it occurs, plus the expected headword and source. A spelling or synonym reference may supply the underlying meaning. The original sense keeps the reference and its source. A clue can have several reasonable answers.
+- `recall` gives a definition clue with the answer masked where it occurs, plus the expected headword and source. When a short definition mostly repeats the word family, a sense-specific plain explanation can supply the clue instead. The clue credits its actual source. A spelling or synonym reference may supply the underlying meaning. The original sense keeps the reference and its source. A clue can have several reasonable answers.
 - When a suitable example exists, `prompt` contains a sentence with blanks, an ordered list of the exact missing forms, the complete sentence and its source. An unsuitable or missing example leaves the prompt null.
 
 The [JavaScript client](clients/lexcore.mjs) accepts an asynchronous function that takes a JSON object and returns one response. A desktop host can use the line-based worker, and a mobile or web host can supply a native bridge. The client includes no transport or Python runtime. See [the worker test](tests/client.test.mjs) for a working Node example.
@@ -162,10 +162,12 @@ The enriched installation with optional local vectors produced these results on 
 | Reserved words with several parts of speech, grammatical category | 2,994 / 3,397 (88.1%) | Previously 2,544 (74.9%). A correct part of speech can still have the wrong meaning. |
 | Reserved words with a single part of speech, exact meaning | 1,176 / 1,987 (59.2%) | Previously 1,143 (57.5%). The change corrected 89 cases and lost 56. |
 | Raw learner matches | 605 / 2,637 | First study meanings with a Simple English candidate |
-| Explain simply | 92 / 2,637 (3.5%) | First study meanings with a displayable explanation, including 47 Simple English, 34 rules and 11 original paraphrases |
-| Whole-gloss rewrites | 20,227 senses across 19,951 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
+| Explain simply | 219 / 2,637 (8.3%) | First study meanings with a displayable explanation, including 47 Simple English, 16 rules and 156 original paraphrases |
+| Whole-gloss rewrites | 20,209 senses across 19,934 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
 
 Reproduce the last row with `PYTHONPATH=engine python3 -m builders.frame_audit`. For a review queue, run `PYTHONPATH=engine python3 -m builders.explanations` or add `--all` to scan supplemented entries. The queue checks length, overlap, uncommon words and qualifications. It never approves a pair. Compare both meanings, grammar, scope and examples before accepting a fingerprint.
+
+Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local review list. It flags definitions with one or two content words that share a long prefix with the headword. On the enriched study list, it flagged 150 first definitions. Of those, 99 now have a plain recall clue, six have an explanation with similar wording and 45 have no explanation. For example, *collaboration* gives the clue “Working together on something.” Shared letters can be coincidental, and the test can miss related words with different spellings. No independent reviewer has assessed comprehension.
 
 ### How the sentence ranker works
 

@@ -2,35 +2,7 @@
 import re
 
 from .ranking import identifier
-
-# Original AI paraphrases, compared against the specific reading. A change to
-# the headword, POS or normalized definition invalidates the sense ID.
-ORIGINAL = {
-    "d55f7082d9c2b9d801a342e0": "Making choices based on what works in real life, even if a different idea looks better on paper.",
-    "b96cacb3ad9def27a04d1165": "A mix of happiness and sadness when you miss something from the past.",
-    "4ae92e6cf68b8b27ee9477c4": "To make something harder to understand on purpose so people will miss the truth.",
-    "87e9eab87cb5d5717f0288dc": "To change how a program is written so it still works the same way but is harder to understand.",
-    "7abc6b39adc305d933e0f546": "Having more than one possible meaning.",
-    "edebd1e79e1c657cfdb934be": "Taking great care to get even the smallest details right.",
-    "3e7836f040989be0e7b5cd3c": "Wanting to do good for others.",
-    "fd62a0ef6287136a262f8202": "Keeping at something even when it gets difficult.",
-    "198ff8f5768abdd711164add": "Found everywhere at the same time.",
-    "246d8a491a644068b0e45cff": "Quickly springing back into shape after being bent or pressed.",
-    "83481c9116cb0d4e072b4b9a": "Able to get back to normal quickly after something bad happens.",
-    "e746d4e1105658402c06c8ca": "Having or showing opposite feelings or views about the same thing at the same time.",
-    "02ea6ca01bd9a6fd0b2302a3": "Worried or unsure about what might happen.",
-    "9a480b251a2b5a0c46fae0f6": "Treating everyone fairly without taking sides.",
-    "4831cf7130f84d470f73426a": "Careful about spending money and avoiding waste.",
-    "b177e40578ce4c95ffc279cd": "Seeming reasonable enough to be true.",
-    "d6f1badfc9343a8bc9db3f1c": "Saying what you really think, even if others might dislike it.",
-    "a938885b954d314857605f89": "Using few words while still making every important point.",
-    "708ba4f87faa2ebdb03ccd5c": "Felt very strongly.",
-    "ba5ba6060f9c3d46ead9c4fd": "Working hard and paying close attention to the task.",
-    "7ef9b1da686e32e8774ec953": "Showing confidence without trying to push others around.",
-    "01853d24a811609c8d750297": "Expressing ideas clearly and in a way that wins people over.",
-    "f60a734377f1f5721457929f": "Unable to achieve anything, however hard you try.",
-    "7ce9ed2b934a0a8fe5fab44e": "Going away as time passes.",
-}
+from .paraphrases import PARAPHRASES
 
 # A new or edited source pair must be checked again, even for the same word.
 SIMPLE_PAIRS = {
@@ -135,11 +107,34 @@ def simplify(pos, gloss):
 def explanation(sense, pos):
     if sense.get("inflection") or sense.get("reference"):
         return None
-    if text := ORIGINAL.get(sense["id"]):
-        return {"text": text, "source": "lexcore-ai"}
+    if item := PARAPHRASES.get(sense["id"]):
+        return {"text": item[1], "source": "lexcore-ai"}
     plain = sense.get("learnerDefinition")
     if plain and identifier(sense["id"], plain) in SIMPLE_PAIRS:
         return {"text": plain, "source": "simple"}
     if text := simplify(pos, sense["definition"]):
         return {"text": text, "source": "lexcore-rule"}
     return None
+
+
+FILLER = set("""
+a an the of to or and that who which one someone something person thing in way manner
+being state condition quality act process instance action fact result practice
+having related relating pertaining connected with by is as for means
+""".split())
+
+
+def circular(word, definition):
+    """A wording heuristic. Shared spelling does not establish meaning."""
+    parts = set(re.findall("[a-z]+", definition.casefold())) - FILLER
+    if not 1 <= len(parts) <= 2:
+        return False
+    for term in parts:
+        shared = 0
+        for left, right in zip(word.casefold(), term):
+            if left != right:
+                break
+            shared += 1
+        if shared < 4 or shared * 2 < max(len(word), len(term)):
+            return False
+    return True
