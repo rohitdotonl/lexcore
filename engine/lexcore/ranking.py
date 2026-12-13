@@ -257,6 +257,7 @@ def order(db, word, pos, pairs, context, model=None):
         scores.append(
             (
                 (
+                    sense["definition"] != context,
                     -score,
                     *priority,
                     i != frequent,

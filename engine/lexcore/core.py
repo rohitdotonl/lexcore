@@ -926,6 +926,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None):
     ordered = sorted(
         groups.items(),
         key=lambda group: (
+            group[1][0][0]["definition"] != context,
             -group[1][0][0].get("contextScore", 0),
             *sense_priority(group[1][0][0]),
             group[0] != preferred_pos if preferred_pos else False,

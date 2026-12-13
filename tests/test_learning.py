@@ -69,6 +69,16 @@ class StudyTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.engine.reverse("b" * 513)
 
+    def test_selected_definition_precedes_context_inference(self):
+        for word in ("wanderlust", "bank"):
+            with self.subTest(word=word):
+                groups = self.engine.lookup(word)["groups"]
+                for group in groups:
+                    for sense in group["senses"][:2]:
+                        definition = sense["definition"]
+                        result = self.engine.lookup(word, context=definition)
+                        self.assertEqual(result["groups"][0]["senses"][0]["definition"], definition)
+
     def test_reverse_intent(self):
         if not self.engine.reverse("")["available"]:
             self.skipTest("No discovery index")

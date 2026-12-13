@@ -80,7 +80,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 
 ## Find a word by meaning
 
-Try `lexcore reverse "person who collects stamps"` or `engine.reverse("study of birds")`. The response has an `available` flag and a ranked list of `results` with a word, part of speech, definition and source. Send up to 512 characters. The engine uses the first 12 distinct content words and returns up to eight results by default. Set `limit` between 1 and 50.
+Try `lexcore reverse "person who collects stamps"` or `engine.reverse("study of birds")`. The response has an `available` flag and a ranked list of `results` with a word, part of speech, definition and source. Pass a result’s definition as the lookup context to put the matching definition first when present. Send up to 512 characters. The engine uses the first 12 distinct content words and returns up to eight results by default. Set `limit` between 1 and 50.
 
 The local SQLite FTS5 index searches selected English Wiktionary, Simple English Wiktionary and Wordnet definitions where available. Compact installations use Wordnet alone. The engine tries all of the literal concepts first, then uses related terms, inflections and clues about the kind of answer you want. It can fall back to partial matches. Use `--literal` or `semantic=False` to turn off expansion. If installed, the optional vector model helps rank meanings in context and find close definitions when the full description has no direct match. The `vectors` flag reports whether the search has model support. LexCore compares compact sign codes before rescoring a shortlist with full vectors. A result can still be wrong, especially with negation, rare meanings and abstract descriptions. No hosted model or account is required.
 
