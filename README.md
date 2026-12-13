@@ -197,6 +197,12 @@ A sense can include `baseWord` when its unqualified noun or verb form definition
 
 Run `PYTHONPATH=engine python3 -m builders.inflection_audit --surface` with enriched data and vectors. It searches the form in each of the same 2,401 sentences and hides matching examples during scoring. The first result directly recovered the source meaning in 635 cases. In 343 cases it was an inflection note. All 343 supplied the expected base word. These links do not count as exact meaning matches. The examples come from the same dictionary and the sample requires a recorded form.
 
+### Pronouncing the entered form
+
+When a query such as *went* opens *go*, `lookup` keeps the headword’s pronunciation in `regions`. A group may additionally include `formRegions` if a single entry links the typed form to that headword and part of speech. For example, *axes* from *axis* sounds different from *axes* from *axe*. The `pronounce` API uses the form tied to the resolved meaning. It preserves the typed spelling for local speech even when no reliable transcription or recording can be supplied.
+
+Run `PYTHONPATH=engine python3 -m builders.form_audio_audit` to compare this path with the previous first-entry fallback. It checks single-word forms from the exception index and study inflections that resolve to a base entry. On 7,344 enriched lookups, the API returned the wrong spelling in 326 cases before and zero after. UK transcriptions for the entered spelling increased from 908 to 3,469, US transcriptions from 974 to 2,829. Recording links remained available on 313 forms. In 332 cases the engine could not identify a unique entry with the appropriate grammatical link. The compact profile preserved the requested spelling on all 1,449 tested queries and supplied no form transcriptions. These checks cover spelling and availability. They do not judge transcription quality, playback or whether the right lemma was selected.
+
 ### Comparing definitions within a part of speech
 
 With grammar and vectors enabled, a final comparison scores the sentence against each definition alone. This gives the definition a separate vote even when a synonym or example dominates the earlier similarity score. It adds up to eight points within each grammatical category and preserves the order of categories. Repeated targets, selected glosses and short contexts with strong grammatical cues bypass the extra comparison.

@@ -178,6 +178,25 @@ class EngineTest(unittest.TestCase):
             self.d.pronounce("eloquent", "US")["regions"][0]["ipaSource"], "ipa-dict"
         )
 
+    def test_pronounce_the_requested_form(self):
+        result = self.d.lookup("went")
+        self.assertEqual(result["key"], "go")
+        rows = self.d.pronounce("went")["regions"]
+        self.assertEqual([r["spelling"] for r in rows], ["went", "went"])
+        if self.d.data_profile == "oewn":
+            self.assertTrue(all(not r["ipa"] and not r["recording"] for r in rows))
+            return
+        self.assertEqual(rows, result["groups"][0]["formRegions"])
+        self.assertTrue(all(r["ipaSource"] == "wiktionary" for r in rows))
+        self.assertNotEqual(rows, result["regions"])
+        axes = self.d.lookup("axes")
+        self.assertEqual(axes["key"], "axis")
+        self.assertIn("i", self.d.pronounce("axes", "US")["regions"][0]["ipa"])
+        row, = self.d.pronounce("organises", "UK")["regions"]
+        self.assertEqual(row["ipaSource"], "ipa-dict")
+        self.assertTrue(row["ipa"])
+        self.assertEqual(row["spelling"], "organises")
+
     def test_quality(self):
         if self.d.data_profile == "oewn":
             result = self.d.lookup("bank", limit=3, example_limit=1)

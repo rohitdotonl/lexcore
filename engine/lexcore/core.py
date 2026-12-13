@@ -548,6 +548,30 @@ def pronunciation_rows(entry, counterpart, variant_region):
     return regions
 
 
+def form_regions(db, form, lemma, groups):
+    """Keep pronunciation of the inflection separate from that of its lemma."""
+    entries = decoded_entries(entry_rows(db, form))
+    extra = dict(db.execute("select region,ipa from ipa where word=?", (form,)))
+    ambiguous = len({tuple(sorted(e["sounds"].items())) for e in entries if e["sounds"]}) > 1
+    for group in groups:
+        if not group["senses"]:
+            continue
+        sources = [entry for entry in entries if entry["pos"] == group["pos"]
+                   and lemma in entry.get("commonLemmas", ())]
+        if len(sources) != 1:
+            continue
+        source = sources[0]
+        regions = pronunciation_rows(source, None, "")
+        for row in regions:
+            if row["ipa"]:
+                row["ipaSource"] = source.get("provider") or "wiktionary"
+            elif not ambiguous and (variants := regional_variants(extra.get(row["region"], ""))):
+                row.update(ipa=variants[0], ipaSource="ipa-dict")
+                if len(variants) > 1:
+                    row["ipaAlternatives"] = variants[1:]
+        group["formRegions"] = regions
+
+
 # Only use external examples with a matched meaning. A shared headword alone
 # is insufficient (e.g. a financial bank versus the side of a river).
 STOP = {

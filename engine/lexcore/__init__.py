@@ -256,6 +256,8 @@ class LexCore:
                 if fields is not None:
                     for k in set(sense) - fields:
                         del sense[k]
+        if result["match"] == "lemma":
+            core.form_regions(self.db, key, word, groups)
         result.update(
             groups=groups,
             regions=next((g["regions"] for g in groups if g["senses"]), []),
@@ -355,11 +357,13 @@ class LexCore:
         result = self.lookup(query, **options)
         rows = result.get("regions", [])
         if rows and result.get("match") == "lemma":
-            entries = core.decoded_entries(core.entry_rows(self.db, normalized(query)))
-            pos = result["groups"][0]["pos"]
-            source = next((entry for entry in entries if entry["pos"] == pos), None)
-            if source:
-                rows = core.pronunciation_rows(source, None, "")
+            selected = next(g for g in result["groups"] if g["senses"])
+            rows = selected.get("formRegions", [])
+            if not rows:
+                # Speech synthesis can still read the requested form. Do not
+                # substitute a different word's transcription or recording.
+                rows = [dict(region=r, spelling=normalized(query), ipa="", recording="")
+                        for r in ("UK", "US")]
         return {
             "version": VERSION,
             "query": query,
