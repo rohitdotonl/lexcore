@@ -765,6 +765,26 @@ def group_expression(groups):
     groups[main] = merged
 
 
+def sentence_form(db, word, text):
+    """Anchor local evidence at a single attested occurrence of the headword."""
+    if not text or not word.isalpha():
+        return text
+    matches = list(re.finditer(r"\b[^\W\d_]+\b", text))
+    terms = {m[0].casefold() for m in matches}
+    if word in terms or not 3 <= len(matches) <= 100:
+        return text
+    slots = ",".join("?" for _ in terms)
+    args = (word, *terms)
+    forms = {form for form, in db.execute(
+        f"select form from forms where lemma=? and form in ({slots}) "
+        f"union select form from exceptions where lemma=? and form in ({slots})", args + args)}
+    hits = [m for m in matches if m[0].casefold() in forms]
+    if len(hits) != 1:
+        return text
+    hit = hits[0]
+    return text[:hit.start()] + word + text[hit.end():]
+
+
 def select_supplement(groups, supplements, context, source):
     # Reverse search can return a Wordnet or Simple English gloss. A verified
     # match supplies the part of speech even if the primary wording differs.
@@ -959,6 +979,14 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             if hint and hint[0] in inherited:
                 preferred_pos = hint[0]
 
+    evidence = context
+    # Only normalize a copy for sentence scoring. Reverse lookup can supply
+    # an exact gloss, and the original text must still identify that reading.
+    if (grammar_weights and context
+            and not any(s["definition"] == context for pairs in groups.values() for s, _ in pairs)
+            and not any(row[2] == context for row in supplements)):
+        evidence = sentence_form(db, source, context)
+
     def sense_priority(sense):
         return sense.get("inflection", False), bool(
             LOW_PRIORITY.intersection(sense["tags"])
@@ -976,7 +1004,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             and sum(item[0] == "wn" for item in supplements) == 1
             and sum(item[0] == "simple" for item in supplements) <= 1,
         )
-        order(db, source, pos, senses, context, model)
+        order(db, source, pos, senses, evidence, model)
     if not preferred_pos:
         hint = db.execute(
             "SELECT pos FROM usage_hints WHERE key = ?", (source,)
@@ -993,7 +1021,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         for pairs in groups.values():
             pairs.sort(key=lambda pair: "separable" not in pair[0]["tags"])
     selected_pos = select_supplement(groups, supplements, context, source) if context else None
-    grammar_scores = adjustments(db, grammar_weights, source, context, groups)
+    grammar_scores = adjustments(db, grammar_weights, source, evidence, groups)
     ordered = sorted(
         groups.items(),
         key=lambda group: (

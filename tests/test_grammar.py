@@ -65,3 +65,36 @@ class GrammarTest(unittest.TestCase):
             with patch("lexcore.core.adjustments", return_value={result["groups"][-1]["pos"]: -8}):
                 match = engine.lookup("bank", context=target["definition"])
             self.assertEqual(target["id"], match["groups"][0]["senses"][0]["id"])
+
+
+class SentenceFormsTest(unittest.TestCase):
+    def test_one_attested_form_only(self):
+        from lexcore.core import sentence_form
+        with LexCore() as engine:
+            def anchor(line):
+                return sentence_form(engine.db, "go", line)
+
+            self.assertEqual(anchor("He went home."), "He go home.")
+            for text in ("Went home.", "He went and went.", "Go where I went.",
+                         "They walked home.", "They gozxed home.", "We wentworth home."):
+                self.assertEqual(anchor(text), text)
+
+    def test_attested_does_not_imply_standard(self):
+        with LexCore() as engine:
+            if engine.data_profile != "enriched":
+                self.skipTest("Requires Wiktionary usage labels")
+            result = engine.lookup("goed", exact=True, context="He goed home.")
+            self.assertIn("nonstandard", result["groups"][0]["senses"][0]["tags"])
+
+    def test_inflection_in_context(self):
+        with LexCore() as engine:
+            if not engine.grammar_weights or not engine._vectors():
+                self.skipTest("Requires enriched data with local vectors")
+            for word, sentence, fragment in (
+                ("book", "They booked a table for dinner.", "reserve"),
+                ("break", "He broke the glass.", "fracture"),
+            ):
+                with self.subTest(word=word):
+                    group = engine.lookup(word, context=sentence)["groups"][0]
+                    self.assertEqual(group["pos"], "verb")
+                    self.assertIn(fragment, group["senses"][0]["definition"])

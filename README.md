@@ -157,7 +157,7 @@ The enriched installation with optional local vectors produced these results on 
 
 | Check | Result | Interpretation |
 |---|---:|---|
-| Context audit | 1,109 / 2,500 (44.4%) | The previous ranker got 967 (38.7%). The default reading got 645 (25.8%). The first 1,250 cases informed development. |
+| Context audit | 1,109 / 2,500 (44.4%) | The previous ranker got 967 (38.7%). The default reading got 644 (25.8%). The first 1,250 cases informed development. |
 | Reserved words with several parts of speech, exact meaning | 1,736 / 3,397 (51.1%) | The previous ranker got 1,436 (42.3%). The change corrected 396 cases and lost 96. |
 | Reserved words with several parts of speech, grammatical category | 2,994 / 3,397 (88.1%) | Previously 2,544 (74.9%). A correct part of speech can still have the wrong meaning. |
 | Reserved words with a single part of speech, exact meaning | 1,164 / 1,987 (58.6%) | Previously 1,143 (57.5%). The change corrected 77 cases and lost 56. |
@@ -170,6 +170,12 @@ Reproduce the last row with `PYTHONPATH=engine python3 -m builders.frame_audit`.
 ### How the sentence ranker works
 
 Enriched installation fits a small classifier from local dictionary examples once. It adds about 70 KB in `grammar.json`. It examines two words on either side of a single occurrence of the headword and estimates the part of speech from those neighbours. It only compares noun, verb, adjective and adverb readings. An exact selected definition stays first. A missing or invalid file falls back to the earlier ranking. No user searches, history or private examples enter training. The compact installation keeps its existing ranker.
+
+If the headword is absent from a sentence of 3 to 100 words, LexCore looks for one recorded inflection. For example, *break* in “He broke the glass” can use the words around *broke*. Only a temporary copy for scoring changes. Two occurrences, competing forms or an exact selected definition bypass this step. A recorded form may be nonstandard.
+
+Run `PYTHONPATH=engine python3 -m builders.inflection_audit` on enriched data to compare both approaches on the first eligible example for each meaning of an ambiguous study word. It withholds the sentence from the examples used in scoring. With vectors, exact recovery rose from 673 to 836 of 2,401 (28.0% to 34.8%), with 379 gains and 216 losses. Correct parts of speech rose from 1,581 to 1,674. Without vectors, exact recovery rose from 577 to 641. In a separate experiment, changing only grammatical evidence reached 728 with vectors.
+
+The broader change improved exact recovery but reduced external WiC agreement from 842 to 835 of 1,400. Same-meaning answers rose to 302 and different-meaning answers fell to 533. The grammar-only alternative preserved the previous WiC result. The study examples informed the choice to prioritise retrieving the correct definition. Inflections can still be ambiguous and the general context audit was unchanged.
 
 The optional semantic model compares each of up to three examples separately with the sentence. A close match can then contribute even when the other examples cover different situations. With grammar alone, the enriched context audit scored 975 / 2,500. The aggregate gains coexist with errors, especially for multiple meanings of the same part of speech.
 
