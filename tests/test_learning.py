@@ -79,6 +79,27 @@ class StudyTest(unittest.TestCase):
                         result = self.engine.lookup(word, context=definition)
                         self.assertEqual(result["groups"][0]["senses"][0]["definition"], definition)
 
+    def test_reverse_context_matching(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Requires supplemental definitions")
+        for word, gloss, clue in (("watch", "a small portable timepiece", "timepiece"),
+                                  ("itch", "a strong restless desire", "desire"),
+                                  ("yore", "time long past", "past")):
+            with self.subTest(word=word):
+                group = self.engine.lookup(word, context=gloss)["groups"][0]
+                self.assertEqual(group["pos"], "noun")
+                self.assertIn(clue, group["senses"][0]["definition"].lower())
+
+    def test_unknown_description_without_index_evidence(self):
+        self.assertEqual(self.engine.reverse("xyzqwrb zrfzzzz")["results"], [])
+
+    def test_supplemental_match_requires_a_unique_part_of_speech(self):
+        rows = [(src, pos, "ambiguous", [], [], []) for src, pos in
+                (("simple", "noun"), ("wn", "verb"))]
+        groups = {"noun": [], "verb": []}
+        self.assertIsNone(core.select_supplement(groups, rows, "ambiguous", "test"))
+        self.assertIsNone(core.select_supplement(groups, rows, "unrelated", "test"))
+
     def test_reverse_intent(self):
         if not self.engine.reverse("")["available"]:
             self.skipTest("No discovery index")

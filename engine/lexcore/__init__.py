@@ -312,7 +312,8 @@ class LexCore:
             raise ValueError("Expected a description of up to 512 characters")
         self._discovery()
         model = self._vectors() if semantic else None
-        hits = discovery.retrieve(self._index, query, limit, semantic, model) if self._index else []
+        hits = discovery.retrieve(self._index, query, limit, semantic, model,
+                                  lambda term: frequency(self.db, term)) if self._index else []
         return dict(version=VERSION, available=self._index is not None,
                     vectors=model is not None, results=hits)
 

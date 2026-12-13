@@ -743,6 +743,22 @@ def group_expression(groups):
     groups[main] = merged
 
 
+def select_supplement(groups, supplements, context, source):
+    # Reverse search can return a Wordnet or Simple English gloss. A verified
+    # match supplies the part of speech even if the primary wording differs.
+    matches = [row for row in supplements if row[2] == context and row[1] in groups]
+    selected_pos = matches[0][1] if len({row[1] for row in matches}) == 1 else None
+    if selected_pos:
+        pairs = groups[selected_pos]
+        if pairs[0][0]["definition"] != context:
+            candidates = [(src, text, ex, peers, family, keywords(text, source))
+                          for src, _, text, ex, peers, family in matches]
+            links = set(align(pairs, candidates, keywords, source).values())
+            if len(links) == 1:
+                pairs.insert(0, pairs.pop(links.pop()))
+    return selected_pos
+
+
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None):
     query = key
@@ -925,11 +941,13 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
     if source == "lead":
         preferred_pos = "verb"
 
+    selected_pos = select_supplement(groups, supplements, context, source) if context else None
     grammar_scores = adjustments(db, grammar_weights, source, context, groups)
     ordered = sorted(
         groups.items(),
         key=lambda group: (
             group[1][0][0]["definition"] != context,
+            group[0] != selected_pos,
             -(group[1][0][0].get("contextScore", 0) + grammar_scores.get(group[0], 0)),
             *sense_priority(group[1][0][0]),
             group[0] != preferred_pos if preferred_pos else False,

@@ -84,6 +84,8 @@ Try `lexcore reverse "person who collects stamps"` or `engine.reverse("study of 
 
 The local SQLite FTS5 index searches selected English Wiktionary, Simple English Wiktionary and Wordnet definitions where available. Compact installations use Wordnet alone. The engine tries all of the literal concepts first, then uses related terms, inflections and clues about the kind of answer you want. It can fall back to partial matches. Use `--literal` or `semantic=False` to turn off expansion. If installed, the optional vector model helps rank meanings in context and find close definitions when the full description has no direct match. The `vectors` flag reports whether the search has model support. LexCore compares compact sign codes before rescoring a shortlist with full vectors. A result can still be wrong, especially with negation, rare meanings and abstract descriptions. No hosted model or account is required.
 
+The default search weighs the kind of answer requested, where that subject appears in a definition and how common the headword is. For example, a search for a field of study can prefer the discipline to a person working in it. When a result comes from a supplemental dictionary, passing its definition back as context can identify the intended part of speech and, when the evidence is unambiguous, the corresponding primary meaning.
+
 ## Two layers for one meaning
 
 Read `definition` first. When present, `explanation.text` gives a simpler way to read that same sense. The two share one ID, pronunciation and set of examples. A client can request just these fields with `engine.lookup("meticulous", fields=["definition", "explanation"])`. Study cards expose the same fields. If the explanation is absent, keep the dictionary wording. The older `learnerDefinition` field is a raw match and may point to a different meaning.
@@ -156,6 +158,19 @@ Enriched installation fits a small classifier from local dictionary examples onc
 The optional semantic model compares each of up to three examples separately with the sentence. A close match can then contribute even when the other examples cover different situations. With grammar alone, the enriched context audit scored 975 / 2,500. The aggregate gains coexist with errors, especially for multiple meanings of the same part of speech.
 
 Run `PYTHONPATH=engine python3 -m builders.grammar_audit` against an enriched installation to compare with the previous ranker on the same examples. Results depend on whether optional vectors are installed. The local run above used 1,593 headwords with multiple parts of speech. The training split excludes study headwords and reserves two of ten hash buckets. This comparison uses bucket zero, excludes duplicate sentences and sentences repeated verbatim in training, and withholds the tested example from sense scoring. It uses one example per eligible meaning. The labels come from the dictionary itself. These results do not establish accuracy on independently annotated prose.
+
+### Reverse search evaluation
+
+Run `PYTHONPATH=engine python3 -m builders.reverse_audit`. The [prompt and answer lists](builders/reverse_audit.py) are fixed. The report prints misses and counts an answer if it matches one of the listed words. Results below compare the previous ranking with the subject-aware ranking on the same data.
+
+| Profile and prompts | First before → after | Top five before → after |
+|---|---:|---:|
+| Enriched with vectors, 60 development prompts | 31 → 43 | 46 → 53 |
+| Enriched with vectors, 30 additional prompts | 16 → 17 | 20 → 22 |
+| Compact, 60 development prompts | 16 → 17 | 24 → 26 |
+| Compact, 30 additional prompts | 8 → 8 | 10 → 13 |
+
+The additional prompts were written after the initial tuning. These are small, AI-authored diagnostics. A valid synonym can be absent from the answer list. Verifying the part of speech is a separate check. Of 206 previews returned for the first 60 prompts, 205 opened to that part of speech with the enriched database. This does not establish that all 205 opened to the intended sense.
 
 Priorities for the next evaluation cycle
 
