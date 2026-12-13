@@ -510,4 +510,133 @@ PARAPHRASES = {
     "4933926a0033e388d9e71d45": (
         "vocational", "Connected with a particular job or type of work."
     ),
+    "a43490869248a1e1853ad370": (
+        "acutely", "Very strongly or with a keen awareness of something."
+    ),
+    "205d49eb14a988a73d8c4a6e": (
+        "adjustment", "Changing something to make it fit or work better."
+    ),
+    "2fae6b8c49df0e2e7b525332": (
+        "adoption", "Taking someone or something into your care or accepting it as your own."
+    ),
+    "40ca0cb1528a0c5c07914501": (
+        "assimilation", "Taking something in and making it part of a larger whole, or becoming part of that whole."
+    ),
+    "c7cd42b8cce961cea7afba62": (
+        "blooming", "The opening of flowers or, more broadly, the start of a period of growth."
+    ),
+    "1a49f40e8024d110e32b07f4": (
+        "brilliantly", "With great brightness or exceptional skill."
+    ),
+    "bc958d2299542ce379547662": (
+        "casually", "In a relaxed or informal way, without much effort or concern."
+    ),
+    "ddca5bdbf994e17fb279efc6": (
+        "colonial", "Relating to a place settled or governed by people from another country."
+    ),
+    "ed1a83410672572a0c709945": (
+        "concession", "Accepting a point or giving up something that you had been unwilling to give up."
+    ),
+    "decc5ea9f510c4379f673d0f": (
+        "condensation", "Making something more compact by fitting it into less space."
+    ),
+    "27eb5badc1fd9f701e3fe33b": (
+        "counter", "Someone who says numbers in order or works out how many things there are."
+    ),
+    "2ea355699a3c0cbc722fd6c3": (
+        "dedication", "Giving your time and effort to someone or something you care about."
+    ),
+    "e27acf4ef301cce7045c8ed4": (
+        "delicacy", "The quality of needing gentle handling or special care."
+    ),
+    "189563f8cbdf1e936291b00e": (
+        "dissection", "Cutting something apart to study its parts."
+    ),
+    "b369205b1a7b4726a52ca210": (
+        "distortion", "Changing the shape, sound or meaning of something so it no longer matches the original."
+    ),
+    "841d5b1d636f631a12357026": (
+        "domestically", "Within a country or in the home, depending on the context."
+    ),
+    "abf90f2c948a0f7aa580da11": (
+        "dramatically", "In a striking way or in a way suited to the stage."
+    ),
+    "06d2469fedda1048a57a0a7d": (
+        "embodiment", "Giving an idea or quality a form that people can see or experience."
+    ),
+    "42e83792da58777ee7e22700": (
+        "fantastically", "In an extraordinary way, sometimes like something from a dream."
+    ),
+    "46007d39a1918e14831914bc": (
+        "genomic", "Relating to the complete set of genetic information in a living thing."
+    ),
+    "24f50c696581c9c90d35e15d": (
+        "geographic", "Relating to places, their features or where things are on Earth."
+    ),
+    "41f5b9d5f1e65573d452baad": (
+        "greatness", "The quality of being outstanding in size, importance or ability."
+    ),
+    "9e678820da236298f2ba4339": (
+        "indulgence", "Allowing yourself or someone else to enjoy something they want."
+    ),
+    "83b85aa32e96eb5f59357e5b": (
+        "infected", "Having harmful germs growing or multiplying in the body or part of it."
+    ),
+    "1773c712cb3b1420327fc099": (
+        "injection", "Putting something into something else, often a liquid through a needle, or the substance put in."
+    ),
+    "e8eb056872b8f1c0f5afd16d": (
+        "loosely", "With room to move or vary."
+    ),
+    "95ae5e4b1401b89c29f4226e": (
+        "manipulation", "Handling or controlling something or someone, or being controlled in this way."
+    ),
+    "51639e2d6f32fdad4cab3d94": (
+        "motorbike", "A two-wheeled motor vehicle that you ride on a seat between the wheels."
+    ),
+    "254bda702dac934addfc6d66": (
+        "mover", "A person or thing that changes position or makes something else change position."
+    ),
+    "918f0c43fafc63696b44a86f": (
+        "muscular", "Relating to the parts of the body that tighten and relax to produce movement or force."
+    ),
+    "b055a1c4233980fd8f05f48b": (
+        "nostalgic", "Feeling or expressing a fond longing for the past."
+    ),
+    "797bd8d78f34af849a741d47": (
+        "politically", "In a way that takes account of who has power and how to gain support."
+    ),
+    "49a8b0a2e99724e42dc63a55": (
+        "presidential", "Relating to the head of a republic or the leader of an organisation, or to that office."
+    ),
+    "a308e0b1e3d8d2baeec9bfb7": (
+        "psychiatric", "Relating to the medical study and treatment of mental illness."
+    ),
+    "61b14dad6aece942a133ba24": (
+        "redundancy", "The condition of being unnecessary because something is no longer needed or is already provided."
+    ),
+    "bba45518902ba07d2fd8b4cc": (
+        "rental", "Something you pay to use for a limited time."
+    ),
+    "c91431e88cd3016d7989c3cf": (
+        "repression", "Holding something back or keeping it under control, sometimes by force."
+    ),
+    "48f728a6155f7ad9bc03fa17": (
+        "resignation", "Formally giving up a job or position."
+    ),
+    "9dd1f65018dcdd62cb906ed8": (
+        "sponsorship", "Supporting a person, project or event, often by providing money."
+    ),
+    "5a6d257596e118de6edc04c2": (
+        "stretching", "Pulling or extending something so it becomes longer or reaches further."
+    ),
+    "469c16a14758ec3b8342c676": (
+        "structural", "Relating to how the parts of something fit together or support one another."
+    ),
+    "5b8eec77bd2ed223940a7bbe": (
+        "suspension", "Hanging something from above or being held up in this way."
+    ),
+    "06e9b1b0579e1f29c6266b12": (
+        "tenderness", "The quality of being soft or gentle."
+    ),
 }

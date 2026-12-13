@@ -166,12 +166,12 @@ The enriched installation with optional local vectors produced this baseline bef
 | Reserved words with several parts of speech, grammatical category | 2,994 / 3,397 (88.1%) | Previously 2,544 (74.9%). A correct part of speech can still have the wrong meaning. |
 | Reserved words with a single part of speech, exact meaning | 1,176 / 1,987 (59.2%) | Previously 1,143 (57.5%). The change corrected 89 cases and lost 56. |
 | Raw learner matches | 605 / 2,637 | First study meanings with a Simple English candidate |
-| Explain simply | 219 / 2,637 (8.3%) | First study meanings with a displayable explanation, including 47 Simple English, 16 rules and 156 original paraphrases |
+| Explain simply | 258 / 2,637 (9.8%) | First study meanings with a displayable explanation, including 47 Simple English, 12 rules and 199 original paraphrases |
 | Whole-gloss rewrites | 20,209 senses across 19,934 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
 
 Reproduce the last row with `PYTHONPATH=engine python3 -m builders.frame_audit`. For a review queue, run `PYTHONPATH=engine python3 -m builders.explanations` or add `--all` to scan supplemented entries. The queue checks length, overlap, uncommon words and qualifications. It never approves a pair. Compare both meanings, grammar, scope and examples before accepting a fingerprint.
 
-Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local review list. It flags definitions with one or two content words that share a long prefix with the headword. On the enriched study list, it flagged 150 first definitions. Of those, 99 now have a plain recall clue, six have an explanation with similar wording and 45 have no explanation. For example, *collaboration* gives the clue “Working together on something.” Shared letters can be coincidental, and the test can miss related words with different spellings. No independent reviewer has assessed comprehension.
+Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local review list. It flags definitions with one or two content words that share a long prefix with the headword. On the enriched study list, it flagged 150 first definitions. Of those, 142 now have a plain recall clue, two have an explanation with similar wording and six have no explanation. The latest 43 AI-written clues replace four similar-word explanations and fill 39 gaps. They were compared with the source wording and nearby meanings using AI. Broad definitions can still lose nuance. For example, *collaboration* gives the clue “Working together on something.” Shared letters can be coincidental, and the test can miss related words with different spellings. No independent reviewer has assessed comprehension.
 
 ### How the sentence ranker works
 
