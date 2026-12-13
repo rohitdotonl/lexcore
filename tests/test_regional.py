@@ -76,3 +76,21 @@ class RegionalTest(unittest.TestCase):
         for key in ("conceptualise", "vectorize"):
             regions = self.engine.lookup(key, exact=True)["regions"]
             self.assertEqual({r["region"] for r in regions if r["ipa"]}, {"UK", "US"})
+
+    def test_supplement_needs_exact_sound_and_stress(self):
+        raw = "/ɹiˈsaɪn/, /ɹiˈzaɪn/, /ɹɪˈzaɪn/"
+        self.assertEqual(core.attested_ipa(raw, {"UK": "/ɹɪ.ˈzaɪn/"}), "/ɹɪˈzaɪn/")
+        self.assertFalse(core.attested_ipa(raw, {"UK": "/ˈɹɪzaɪn/"}))
+        self.assertFalse(core.attested_ipa(raw, {"UK": "/ɹiˈsaɪn/", "": "/ɹiˈzaɪn/"}))
+        self.assertFalse(core.attested_ipa(raw, {"UK": "/ɹɪˈsaɪn/"}))
+        self.assertEqual(self.engine.pronounce("resign", "US")["regions"][0]["ipa"], "/ɹɪˈzaɪn/")
+
+    def test_offence_stress_tracks_reading(self):
+        for word in ("offence", "offense"):
+            senses = self.engine.lookup(word, pos="noun")["groups"][0]["senses"]
+            sport = next(s for s in senses if "team dedicated to scoring" in s["definition"])
+            rows = self.engine.pronounce(word, context=sport["definition"])["regions"]
+            self.assertEqual([r["ipa"] for r in rows], ["/ˈɒfɛns/", "/ˈɑːfɛns/"])
+            self.assertFalse(any(r["recording"] for r in rows))
+            default = self.engine.pronounce(word)["regions"]
+            self.assertEqual([r["ipa"] for r in default], ["/əˈfɛns/", "/əˈfɛns/"])

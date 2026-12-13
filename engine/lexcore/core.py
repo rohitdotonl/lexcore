@@ -499,6 +499,26 @@ def regional_variants(raw):
     return variants if len(skeletons) == 1 else []
 
 
+def attested_ipa(raw, sounds):
+    """Resolve an ambiguous supplement only by agreement with this reading."""
+    known = {ipa.replace(".", "").replace("͡", "") for ipa in sounds.values()}
+    matches = {ipa for ipa in raw.split(", ") if re.fullmatch(r"/[^/,]+/", ipa)
+               and ipa.replace(".", "").replace("͡", "") in known}
+    return matches.pop() if len(matches) == 1 else ""
+
+
+def offence_stress(gloss, row):
+    # Cambridge's offence pronunciation page distinguishes scoring from
+    # wrongdoing. The generic recording is not labelled for the sports senses.
+    if gloss.startswith(("A strategy and tactics employed when in position to score",
+                         "The portion of a team dedicated to scoring")):
+        row.update(ipa="/ˈɒfɛns/" if row["region"] == "UK" else "/ˈɑːfɛns/",
+                   recording="", ipaSource="reviewed")
+    elif not row["ipa"] and gloss.startswith(("A crime or sin.", "An affront, injury",
+                                              "The state of being offended")):
+        row.update(ipa="/əˈfɛns/", ipaSource="reviewed")
+
+
 def pronunciation_rows(entry, counterpart, variant_region):
     regions = []
     for region in ("UK", "US"):
@@ -1179,6 +1199,11 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                     and row["region"] == "UK"
                 ):
                     row.update(ipa="/ɹɛd/", ipaSource="reviewed")
+                elif (extra and not row["recording"] and row["spelling"] == entry["spelling"]
+                      and (matched := attested_ipa(extra, entry["sounds"]))):
+                    row.update(ipa=matched, ipaSource="ipa-dict")
+                if source in ("offense", "offence") and pos == "noun":
+                    offence_stress(sense["definition"], row)
             has_pronunciation = any(row["ipa"] or row["recording"] for row in regions)
             if not senses:
                 group_regions = regions

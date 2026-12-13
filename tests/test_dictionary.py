@@ -295,3 +295,6 @@ class EngineTest(unittest.TestCase):
         )
         for region in ["UK", "US"]:
             self.assertTrue(audio.synthesize("hello", region).startswith(b"RIFF"))
+            sport = "/ˈɒfɛns/" if region == "UK" else "/ˈɑːfɛns/"
+            self.assertNotEqual(audio.synthesize("offence", region, sport),
+                                audio.synthesize("offence", region, "/əˈfɛns/"))

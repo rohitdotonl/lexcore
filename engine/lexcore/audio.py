@@ -142,7 +142,10 @@ def play_recording(url):
 
 # eSpeak otherwise pronounces both senses of "bass" like "base".
 # Only these constants, never user-supplied phonemes, enter eSpeak markup.
+OFFENCE = [("ˈɒ", "'0fEns"), ("ˈɑ", "'A:fEns"), ("əˈ", "@f'Ens")]
 READINGS = {
+    "offence": OFFENCE,
+    "offense": OFFENCE,
     "read": [("ɛ", "r'Ed"), ("i", "r'i:d")],
     "lead": [("ɛ", "l'Ed"), ("i", "l'i:d")],
     "bass": [("æ", "b'as"), ("eɪ", "b'eIs")],
