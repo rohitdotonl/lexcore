@@ -45,7 +45,7 @@ def publish(directory, data, files):
         raise
 
 
-def install(stage=None, *, public=False, archive=None, full=False, inputs=None):
+def install(stage=None, *, public=False, archive=None, full=False, inputs=None, semantic=False):
     if not site.ENABLE_USER_SITE:
         raise SystemExit("Use the system Python with user packages enabled.")
     data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "dictionary"
@@ -96,6 +96,9 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None):
             publish(candidate, data, (*names, "discovery.sqlite3", manifest.name))
     else:
         discovery.build(data)
+    if semantic or (data / "semantic/signature").is_file():
+        from builders.semantic import build as build_semantic
+        build_semantic(data, inputs if semantic else None)
     copy_notices(data)
     for path in (ROOT / "docs/sources").glob("*.txt"):
         if path.is_file():
@@ -125,18 +128,19 @@ if __name__ == "__main__":
     mode.add_argument("--full", action="store_true", help="Build enriched data or upgrade compact data")
     mode.add_argument("--auto", action="store_true", help="Build enriched data on first installation")
     parser.add_argument("--archive", type=Path, help="Local OEWN .xml.gz for --compact")
-    parser.add_argument("--inputs", type=Path, help="Local source directory for --full")
+    parser.add_argument("--semantic", action="store_true", help="Install offline English vectors")
+    parser.add_argument("--inputs", type=Path, help="Local source directory for --full or --semantic")
     args = parser.parse_args()
     if args.stage and (args.auto or args.public or args.full):
         parser.error("Use one data source at a time")
-    if (args.archive and not args.public) or (args.inputs and not args.full):
-        parser.error("Use --archive with --compact or --inputs with --full")
+    if (args.archive and not args.public) or (args.inputs and not (args.full or args.semantic)):
+        parser.error("Use --archive with --compact or --inputs with --full or --semantic")
     if args.auto:
         data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "dictionary"
         args.full = not any((data / n).exists() for n in (
             "lexicon.sqlite3", "metadata.sqlite3", "public.sha256"
         ))
     try:
-        install(args.stage, public=args.public, archive=args.archive, full=args.full, inputs=args.inputs)
+        install(args.stage, public=args.public, archive=args.archive, full=args.full, inputs=args.inputs, semantic=args.semantic)
     except (OSError, ValueError) as error:
         raise SystemExit(f"Installation stopped. {error}") from error

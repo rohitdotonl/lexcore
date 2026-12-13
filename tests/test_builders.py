@@ -26,6 +26,20 @@ class BuilderTest(unittest.TestCase):
                 full.prepare(candidate, source)
             self.assertFalse((candidate / "lexicon.sqlite3").exists())
 
+    def test_invalid_embedding_input_keeps_the_index(self):
+        from builders import semantic
+        from lexcore import data_path
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("lexicon.sqlite3", "metadata.sqlite3", "discovery.sqlite3"):
+                if not (data_path() / name).exists():
+                    self.skipTest("No discovery index")
+                (root / name).symlink_to((data_path() / name).resolve())
+            (root / "model.safetensors").write_bytes(b"not verified")
+            with self.assertRaisesRegex(ValueError, "Unexpected semantic data"):
+                semantic.build(root, inputs=root)
+            self.assertFalse((root / "semantic/signature").exists())
+
     def test_failed_upgrade_restores_both_indexes(self):
         with tempfile.TemporaryDirectory() as folder:
             data = Path(folder)

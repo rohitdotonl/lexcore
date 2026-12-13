@@ -35,3 +35,9 @@ Upstream exports change. A digest mismatch stops installation. Keep matching inp
 Use `install.py --compact` in an empty data directory for Open English Wordnet alone. Add `--archive /path/to/wordnet.xml.gz` for offline use. Use `--full` to upgrade a verified compact installation. Normal updates verify and reuse both profiles. Legacy enriched installations are verified against DATABASES.sha256 and retain their existing indexes and voices.
 
 The repository ships code and notices. Review [source credits](../SOURCES.txt) and [licensing](../LICENSING.md) before sharing any generated data. Install eSpeak NG and mpv separately for local synthesized speech.
+
+## Optional semantic ranking
+
+Run `python3 install.py --auto --semantic` to install with local vectors. For an offline full build, add `model.safetensors` and `vocab.txt` from the revision pinned in [semantic.py](semantic.py) to the verified inputs directory and use `--full --inputs /path/to/files --semantic`. The additional files are checked against their own SHA-256 digests. The 14-file base manifest stays unchanged.
+
+For a scratch profile, build the discovery index first. Then run `PYTHONPATH=engine python3 -m builders.semantic "$DICTIONARY_DATA"` and rerun the content benchmark and context audit. Set `--inputs /path/to/files` to avoid downloading the weights. The local search codes depend on the discovery index. Rebuild them if you replace it. The engine ignores stale codes and can look up words without model files.

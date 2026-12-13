@@ -9,6 +9,22 @@ def measure(engine):
     counts = Counter()
     for word in engine.study_words():
         counts["Study words"] += 1
+        card = engine.study(word)["card"]
+        if card:
+            counts["Grammar notes"] += bool(card["grammar"])
+            counts["Word family"] += bool(card["family"])
+            counts["Synonym comparisons"] += bool(card["alternatives"])
+            counts["Observed patterns"] += bool(card["patterns"])
+            prompt = card["prompt"]
+            counts["Sentence question"] += bool(prompt)
+            counts["Definition question"] += bool(card["recall"])
+            counts["Either practice mode"] += bool(prompt or card["recall"])
+            if prompt:
+                restored = prompt["text"]
+                for answer in prompt["answers"]:
+                    restored = restored.replace("____", answer, 1)
+                if restored != prompt["sentence"] or not prompt["source"]:
+                    raise ValueError(f"Invalid practice question for {word}")
         result = engine.lookup(word, limit=1, example_limit=3)
         groups = result.get("groups")
         if not groups or not groups[0]["senses"]:

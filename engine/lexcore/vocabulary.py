@@ -57,3 +57,33 @@ def focus_examples(db, result):
     match = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, forms)) + r")(?![\w-])", re.I)
     for sense in pending:
         sense["examples"] = [x for x in sense["examples"] if match.search(x)]
+
+
+REFERENCE = re.compile(
+    r"(?:alternative (?:spelling|form)|synonym|(?:american|british) standard spelling)"
+    r" of ([a-z'-]+(?: [a-z'-]+)*?)(?: in its various senses)?\.", re.I
+)
+
+
+def reference(db, word, pos, sense):
+    """Resolve one explicit reference, keeping the source gloss and part of speech."""
+    from . import core
+    match = REFERENCE.fullmatch(sense["definition"])
+    if not match:
+        return None
+    target = core.normalized(match[1])
+    if not target or target == word or not db.execute(
+            "select 1 from entries where key=? limit 1", (target,)).fetchone():
+        return None
+    # core.lookup does not expand references, so cycles cannot recurse.
+    groups = core.lookup(db, target, exact=True).get("groups", [])
+    for group in groups:
+        if group["pos"] != pos:
+            continue
+        other = group["senses"][0]
+        if (other.get("inflection") or REFERENCE.fullmatch(other["definition"])
+                or core.LOW_PRIORITY.intersection(other["tags"])):
+            return None
+        return dict(word=target, id=other["id"], definition=other["definition"],
+                    source=other["source"])
+    return None

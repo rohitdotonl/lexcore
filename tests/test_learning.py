@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import patch
 from lexcore import LexCore, core, discovery
 from lexcore.alignment import align
 
@@ -38,6 +39,13 @@ class StudyTest(unittest.TestCase):
         self.assertIn("transitive", [g["label"] for g in self.engine.study("affect")["card"]["grammar"]])
         self.assertTrue(self.engine.study("quick")["card"]["alternatives"])
 
+    def test_missing_synonym_does_not_run_spelling_search(self):
+        from lexcore.study import alternatives
+        sense = {"definition": "A printed work.", "synonyms": ["zzzxzzzx"],
+                 "relationTargets": {}}
+        with patch.object(core, "correct", side_effect=AssertionError):
+            self.assertEqual(alternatives(self.engine, "book", "noun", sense), [])
+
     def test_alignment_rejects_ties(self):
         pairs = [({"definition": t, "synonyms": []}, {}) for t in
                  ("A covered railway station.", "A central railway station.")]
@@ -60,6 +68,28 @@ class StudyTest(unittest.TestCase):
                 self.engine.reverse("bird", **kwargs)
         with self.assertRaises(ValueError):
             self.engine.reverse("b" * 513)
+
+    def test_reverse_intent(self):
+        if not self.engine.reverse("")["available"]:
+            self.skipTest("No discovery index")
+        for description, expected in (
+            ("a person who cannot see", "blind"),
+            ("study of birds", "ornithology"),
+            ("government by the people", "democracy"),
+            ("a person who makes bread", "baker"),
+        ):
+            with self.subTest(description=description):
+                self.assertEqual(self.engine.reverse(description)["results"][0]["word"], expected)
+
+    def test_semantic_fallback(self):
+        if not self.engine.reverse("")["vectors"]:
+            self.skipTest("Optional model is not installed")
+        self.assertFalse(self.engine.reverse("weather", semantic=False)["vectors"])
+        results = self.engine.reverse("strong desire to travel")["results"]
+        self.assertIn("wanderlust", [row["word"] for row in results[:3]])
+        if self.engine.data_profile == "enriched":
+            query = "a large grey animal with a trunk"
+            self.assertEqual(self.engine.reverse(query)["results"][0]["word"], "elephant")
 
     def test_linked_forms(self):
         if not self.engine.reverse("")["available"]:
@@ -88,6 +118,23 @@ class StudyTest(unittest.TestCase):
                 reply = self.engine.lookup(word, context="He banked on a quick recovery.")
                 self.assertEqual(reply["expression"]["word"], "bank on")
                 self.assertIn("rely", reply["expression"]["definition"])
+
+    def test_reference_keeps_headword_and_credit(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Needs Wiktionary spelling references")
+        card = self.engine.study("shortlist")["card"]
+        self.assertEqual(card["word"], "shortlist")
+        self.assertEqual(card["sense"]["reference"]["word"], "short list")
+        self.assertIn("candidates", card["recall"]["text"])
+        self.assertIn("Alternative", card["sense"]["definition"])
+        self.assertEqual(card["recall"]["source"], card["sense"]["reference"]["source"])
+
+    def test_search_result_order_is_stable(self):
+        if not self.engine.reverse("")["available"]:
+            self.skipTest("No discovery index")
+        for query in ("government by the people", "fear of heights", "someone who repairs shoes"):
+            first = self.engine.reverse(query, limit=1)["results"]
+            self.assertEqual(first, self.engine.reverse(query)["results"][:1])
 
     def test_stale_index(self):
         self.assertIsNone(discovery.open_index(self.engine.directory / "discovery.sqlite3", "obsolete"))

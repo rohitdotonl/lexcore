@@ -143,7 +143,7 @@ def frequent_reading(pairs, evidence, counts, shared):
     return possible[0] if len(possible) == 1 else None
 
 
-def order(db, word, pos, pairs, context):
+def order(db, word, pos, pairs, context, model=None):
     seen = {}
     for sense, entry in pairs:
         gloss = " ".join(sense["definition"].casefold().split()).rstrip(".")
@@ -214,6 +214,9 @@ def order(db, word, pos, pairs, context):
         )
     shared = Counter(w for words, _, _ in evidence for w in words)
     frequent = frequent_reading(pairs, evidence, counts, shared)
+    # With a strong grammatical cue, one or two topic words are often incidental.
+    use_model = model and query and (grammar_weight != 15 or len(query) >= 3)
+    vector = model.embed(context, word) if use_model else None
     scores = []
     for i, ((sense, entry), (words, syn, examples)) in enumerate(zip(pairs, evidence)):
         score = 0
@@ -245,6 +248,9 @@ def order(db, word, pos, pairs, context):
             )
             if score < 1.5:
                 score = 0
+            if vector:
+                similarity = model.affinity(vector, word, sense)
+                score += max(0, similarity - 0.11) * 12
             sense["contextScore"] = round(score, 3)
         # Preserve reviewed readings and demote archaic senses.
         priority = sense.pop("_priority")

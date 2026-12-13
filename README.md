@@ -16,7 +16,9 @@ curl -fsSL https://raw.githubusercontent.com/rohitdotonl/lexcore/main/install.sh
 
 The [installer](install.sh) downloads LexCore from GitHub and builds the indexes on your computer.
 
-A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The three finished indexes use about 842 MB, including the offline search index. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
+A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The three finished indexes use about 872 MB, including the offline search index. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
+
+For optional offline semantic ranking, replace `| bash` in the install command with `| bash -s -- --semantic`. This downloads about 31 MB of pinned [MinishLab English embeddings](https://huggingface.co/minishlab/potion-base-8M) and builds a local search index. Allow about 42 MiB of additional disk space for the full edition or 35 MiB for compact. Once installed, ordinary updates reuse the model. No account, hosted inference or API key is required.
 
 Run the same command to update the code and verify your existing indexes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 160 MiB).
 
@@ -31,7 +33,7 @@ Run `python3 install.py --auto` to install or update without the shell wrapper. 
 | | Compact | Full (default) |
 | --- | --- | --- |
 | Distinct words and expressions | 126,570 | 1,374,256 |
-| Approximate local footprint | 160 MiB | 803 MiB |
+| Approximate local footprint | 160 MiB | 831 MiB |
 | Definitions, synonyms, examples, spelling suggestions and IPA | Where available | Where available |
 | Additional idioms, CEFR levels, word frequencies and recorded pronunciation links | Unavailable | Where available |
 
@@ -80,7 +82,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 
 Try `lexcore reverse "person who collects stamps"` or `engine.reverse("study of birds")`. The response has an `available` flag and a ranked list of `results` with a word, part of speech, definition and source. Send up to 512 characters. The engine uses the first 12 distinct content words and returns up to eight results by default. Set `limit` between 1 and 50.
 
-The local SQLite FTS5 index searches Simple English Wiktionary and Wordnet definitions where available. Compact installations use Wordnet alone. The engine tries all of the literal concepts first, then uses related terms, inflections and clues about the kind of answer you want. It can fall back to partial matches. Use `--literal` or `semantic=False` to turn off expansion. This is lexical search. Ambiguous terms, paraphrases and gaps in the indexed sources can produce poor results. No hosted model or account is required.
+The local SQLite FTS5 index searches selected English Wiktionary, Simple English Wiktionary and Wordnet definitions where available. Compact installations use Wordnet alone. The engine tries all of the literal concepts first, then uses related terms, inflections and clues about the kind of answer you want. It can fall back to partial matches. Use `--literal` or `semantic=False` to turn off expansion. If installed, the optional vector model helps rank meanings in context and find close definitions when the full description has no direct match. The `vectors` flag reports whether the search has model support. LexCore compares compact sign codes before rescoring a shortlist with full vectors. A result can still be wrong, especially with negation, rare meanings and abstract descriptions. No hosted model or account is required.
 
 ## Study cards and app integration
 
@@ -90,6 +92,7 @@ Use `engine.study("depend")["card"]` to prepare one reading. Pass `context` or `
 - `grammar` explains supported usage labels. `patterns` shows prepositions from the actual examples. A pattern can be incidental. `combinations` contains curated collocations, and `phrases` lists linked expressions from the dictionary.
 - `family` includes parts of speech and marks derivations linked to the selected sense. `inflections` lists attested forms. Enriched data supports filtering by part of speech and usage labels. Compact data has fewer form annotations.
 - `alternatives` gives up to three related readings with definitions, labels and available examples. Comparison relies on shared content or reciprocal links. Similar words can differ in tone and usage.
+- `recall` gives a definition clue with the answer masked where it occurs, plus the expected headword and source. A spelling or synonym reference may supply the underlying meaning. The original sense keeps the reference and its source. A clue can have several reasonable answers.
 - When a suitable example exists, `prompt` contains a sentence with blanks, an ordered list of the exact missing forms, the complete sentence and its source. An unsuitable or missing example leaves the prompt null.
 
 The [JavaScript client](clients/lexcore.mjs) accepts an asynchronous function that takes a JSON object and returns one response. A desktop host can use the line-based worker, and a mobile or web host can supply a native bridge. The client includes no transport or Python runtime. See [the worker test](tests/client.test.mjs) for a working Node example.
@@ -115,7 +118,7 @@ For a sentence containing an expression, look at `expression` before the single-
 
 The benchmark checks the first definition and part of speech for everyday words, the first meaning in context, irregular forms and UK and US phonetic transcriptions. It reports each category separately. A single missed case fails the check. The compact profile has 49 cases and the full profile has 143. Paired sentences check changes in meaning and pronunciation, such as *She wound the clock* and *The wound healed quickly*. The full benchmark also checks 38 British and American spelling pairs in both directions. These are regression checks for selected words. They do not measure overall accuracy or the sound quality of recordings.
 
-The [study coverage report](builders/coverage.py) counts first definitions, examples and regional transcriptions across each profile’s study list. Run `PYTHONPATH=engine python3 -m builders.coverage` to find coverage gaps locally. Each profile has its own list, and the report measures availability only. Both workflows include it in their summaries.
+The [study coverage report](builders/coverage.py) counts first definitions, examples, regional transcriptions and card features across each profile’s study list. It also restores every blanked sentence from its answers and checks its source credit. Run `PYTHONPATH=engine python3 -m builders.coverage` to find coverage gaps locally. Each profile has its own list, and the report measures availability only. Both workflows include it in their summaries.
 
 [The context audit](builders/context_audit.py) takes up to 2,500 examples from ambiguous study words per profile and withholds the exact sentence from the example-overlap score. Run `PYTHONPATH=engine python3 -m builders.context_audit` to compare the result against choosing the default sense. This is a diagnostic on dictionary data. Related examples, duplicate meanings and ranking choices can affect it. It is not an independent estimate of accuracy in everyday reading.
 
@@ -125,7 +128,7 @@ Every Monday at 04:27 UTC, the [upstream workflow](https://github.com/rohitdoton
 
 LexCore opens its dictionary indexes read-only. It keeps no lookup history, bookmarks or analytics. A normal lookup, including a context sentence, runs on the machine. The worker communicates over standard input and output. A calling app can store results independently. For example, [Lemma maintains its own local library](https://github.com/rohitdotonl/lemma#privacy).
 
-- Installation and updates contact GitHub. The full build also contacts Kaikki, en-word.net, Tatoeba, EnglishCue and GitHub’s raw file service. The compact build only needs en-word.net for its data. Offline builds use your local files.
+- Installation and updates contact GitHub. The full build also contacts Kaikki, en-word.net, Tatoeba, EnglishCue and GitHub’s raw file service. The base compact build needs en-word.net for its data. The optional semantic installer also contacts Hugging Face for model files. Searches and context sentences remain on this device. Offline builds use your local files.
 - Pronunciation lookups return available phonetic text and recording metadata. They do not download audio. The `--speak` option uses local speech synthesis.
 - An application that explicitly calls the recording player can fetch an audio file from upload.wikimedia.org. The file name can identify the word. The cache is limited to 32 MiB in `$XDG_CACHE_HOME/dictionary/audio` or `~/.cache/dictionary/audio`.
 - Commands typed into a terminal may be saved by your shell. To keep a sentence out of command arguments, pass it through the Python API or a worker’s standard input.
@@ -138,4 +141,4 @@ From a checkout with data installed, run `PYTHONPATH=engine python3 -m unittest 
 
 ## Credits and reuse
 
-Original software is dedicated under [CC0](LICENSE). Both profiles include data from the Open English Wordnet Community under CC BY 4.0 and derives from Princeton WordNet. Keep the [data credits](PUBLIC-DATA.txt) and [upstream notices](LICENSING.md) with redistributed indexes. See the [complete source list](SOURCES.txt) before reusing enriched data. The combined database is built locally and has separate terms for its components.
+Original software is dedicated under [CC0](LICENSE). Both profiles include data from the Open English Wordnet Community under CC BY 4.0 derived from Princeton WordNet. Keep the [data credits](PUBLIC-DATA.txt) and [upstream notices](LICENSING.md) with redistributed indexes. See the [complete source list](SOURCES.txt) before reusing enriched data. The combined database is built locally and has separate terms for its components.

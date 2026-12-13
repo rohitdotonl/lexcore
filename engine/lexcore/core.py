@@ -742,7 +742,7 @@ def group_expression(groups):
     groups[main] = merged
 
 
-def lookup(db, key, allow_correction=True, context="", exact=False):
+def lookup(db, key, allow_correction=True, context="", exact=False, model=None):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     rows = entry_rows(db, key)
@@ -837,7 +837,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False):
             r"Misspelling of ([-'\w]+)\.?", first["definition"], re.IGNORECASE
         )
         if typo and normalized(typo[1]) and normalized(typo[1]) != key:
-            corrected = lookup(db, normalized(typo[1]), False, context)
+            corrected = lookup(db, normalized(typo[1]), False, context, model=model)
             if corrected.get("word"):
                 return dict(corrected, query=query, correction=True, match="correction")
     groups, origins = {}, []
@@ -910,7 +910,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False):
             and sum(item[0] == "wn" for item in supplements) == 1
             and sum(item[0] == "simple" for item in supplements) <= 1,
         )
-        order(db, source, pos, senses, context)
+        order(db, source, pos, senses, context, model)
     if not preferred_pos:
         hint = db.execute(
             "SELECT pos FROM usage_hints WHERE key = ?", (source,)

@@ -23,3 +23,7 @@ The default installer downloads these data sources directly and verifies them be
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng#license-information) | GPL 3.0 or later. Install system packages separately. No binaries or linked dependencies are shipped. |
 
 The repository excludes the mixed database. This review does not establish redistribution rights for the combined enriched build.
+
+## Optional model
+
+The [MinishLab potion-base-8M model card](https://huggingface.co/minishlab/potion-base-8M) lists the MIT license. The installer downloads the pinned vocabulary and tensor data separately. [The Model2Vec project notice](docs/sources/model2vec.txt) is installed alongside the source credits. The generated search codes are derived from dictionary text and stay out of Git.

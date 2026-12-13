@@ -31,6 +31,7 @@ class LexCore:
         directory = Path(path or data_path()).resolve()
         self.directory = directory
         self._index = None
+        self._model = None
         self._signature = discovery.signature(directory / "lexicon.sqlite3")
         self.db = sqlite3.connect(
             (directory / "lexicon.sqlite3").as_uri() + "?mode=ro", uri=True
@@ -58,6 +59,9 @@ class LexCore:
         self.close()
 
     def close(self):
+        if self._model is not None:
+            self._model.close()
+            self._model = None
         if self._index is not None:
             self._index.close()
         self.db.close()
@@ -164,7 +168,8 @@ class LexCore:
         key = normalized(query)
         if not key:
             return {"version": VERSION, "invalid": True, "query": ""}
-        result = core.lookup(self.db, key, context=context, exact=exact)
+        result = core.lookup(self.db, key, context=context, exact=exact,
+                             model=self._vectors() if context else None)
         result.update(version=VERSION)
         if not result.get("word"):
             return dict(result, match="missing", confidence="none")
@@ -216,6 +221,10 @@ class LexCore:
             group["senses"] = page
             group["regions"] = page[0]["regions"] if page else []
             for sense in page:
+                if linked := vocabulary.reference(self.db, word, group["pos"], sense):
+                    sense["reference"] = linked
+                    sense["summary"] = linked["definition"]
+                    sense["summarySource"] = linked["source"]
                 sense["examples"] = sense["examples"][:example_limit]
                 sense["exampleSources"] = {
                     e: sense["exampleSources"][e] for e in sense["examples"]
@@ -239,6 +248,18 @@ class LexCore:
                 if sense_id is None or sense["id"] == sense_id:
                     return dict(version=VERSION, card=study.material(self, result, group, sense))
         return dict(version=VERSION, card=None)
+
+    def _vectors(self):
+        directory = self.directory / "semantic"
+        if self._model is None and (directory / "signature").is_file() and self._discovery():
+            from .semantic import Vectors
+            try:
+                if ((directory / "signature").read_text() == discovery.signature(self.directory / "discovery.sqlite3")
+                        and (directory / "glosses.bin").is_file()):
+                    self._model = Vectors(directory)
+            except (OSError, ValueError):
+                return None
+        return self._model
 
     def _discovery(self):
         if self._index is None:
@@ -280,8 +301,10 @@ class LexCore:
         if not isinstance(query, str) or len(query) > 512:
             raise ValueError("Expected a description of up to 512 characters")
         self._discovery()
-        hits = discovery.retrieve(self._index, query, limit, semantic) if self._index else []
-        return dict(version=VERSION, available=self._index is not None, results=hits)
+        model = self._vectors() if semantic else None
+        hits = discovery.retrieve(self._index, query, limit, semantic, model) if self._index else []
+        return dict(version=VERSION, available=self._index is not None,
+                    vectors=model is not None, results=hits)
 
     def synonyms(self, query, **options):
         # Projecting away synonyms would silently erase all matches.

@@ -10,19 +10,19 @@ from lexcore.ranking import order
 
 def predict(engine, word, sentence):
     # Do not let the sentence being tested vote for itself in the ranking.
-    def without_sentence(db, key, pos, pairs, context):
+    def without_sentence(db, key, pos, pairs, context, model=None):
         for s, _ in pairs:
             s["examples"] = [e for e in s["examples"] if e.casefold() != sentence.casefold()]
-        order(db, key, pos, pairs, context)
+        order(db, key, pos, pairs, context, model)
 
     with patch.object(core, "order", without_sentence):
         groups = engine.lookup(word, context=sentence, limit=1)["groups"]
     return groups[0]["senses"][0]["id"]
 
 
-def audit(engine, maximum=2500):
+def audit(engine, maximum=2500, words=None):
     counts = Counter()
-    for word in engine.study_words():
+    for word in engine.study_words() if words is None else words:
         result = engine.lookup(word, example_limit=None)
         if result.get("key") != word:
             continue

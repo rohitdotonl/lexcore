@@ -2,7 +2,7 @@
 import re
 import sqlite3
 
-SCHEMA = 3
+SCHEMA = 4
 STOP = frozenset("""
 a an the that those this who which what how where when for to in of on and is are was
 be being or with from it by as at into its you your i my if has have having someone
@@ -41,13 +41,19 @@ def signature(path):
     return f"{stat.st_size}:{stat.st_mtime_ns}"
 
 
-def retrieve(db, text, limit, semantic):
+def retrieve(db, text, limit, semantic, model=None):
     terms = concepts(text)
     if not terms:
         return []
     # FTS grammar is built exclusively from ASCII words, never from raw input.
     person = bool(re.search(r"\b(?:person|somebody|someone|one) who\b", text, re.I))
     field = bool(re.search(r"\bstudy of\b", text, re.I))
+    negative = re.search(r"\b(?:cannot|unable to|can.t|not able to)\s+([a-z]+)", text, re.I)
+    negative_term = negative[1].casefold() if negative else None
+    if negative:
+        negative = re.compile(r"\b(?:cannot|unable to|can.t|not able to)\s+" +
+                              re.escape(negative[1]) + r"\b", re.I)
+    phrase = re.sub(r"^(?:a|an|the) ", "", " ".join(re.findall(r"[a-z]+", text.casefold())))
     groups = []
     for term in terms:
         choices = [term]
@@ -67,24 +73,60 @@ def retrieve(db, text, limit, semantic):
         groups.append("(" + " OR ".join('"' + x + '"' for x in choices) + ")")
     literal = ['"' + t + '"' for t in terms]
     complete = [" AND ".join(literal), " AND ".join(groups)]
+    if semantic and negative_term and negative_term == terms[-1]:
+        prefix = " OR ".join(f'"{phrase} {negative_term}"' for phrase in
+                             ("cannot", "unable to", "not able to", "can t"))
+        modifiers = [item for item, term in zip(literal, terms)
+                     if term not in {"cannot", "unable", "not", "able", negative_term}]
+        complete.insert(0, " AND ".join(["(" + prefix + ")", *modifiers]))
+    if len(terms) >= 2 and len(phrase.split()) <= 12:
+        complete.insert(0, '"' + phrase + '"')
     queries = list(dict.fromkeys(complete))
     hits = {}
-    if len(groups) > 1:
-        queries.append(" OR ".join(literal))
-    for query in queries:
-        partial = query not in complete
-        if partial and hits:
+    vector = model.embed(text) if model else None
+
+    def search(query, count):
+        return db.execute("""select word, pos, gloss, source from meanings
+            where meanings match ? order by rank limit ?""", (query, count))
+
+    def add(word, pos, gloss, source, tier, rank):
+        role = person and pos == "noun" and re.search(
+            r"\b(?:person|somebody|someone|one who|[a-z]+(?:er|or|ist) (?:who|of|and))\b", gloss, re.I)
+        subject = field and pos == "noun" and re.search(
+            r"\b(?:study of|science of|branch of)\b", gloss, re.I)
+        if subject and re.search(r"[’']s?\s+[a-z]", gloss, re.I):
+            subject = False
+        intent = bool(negative.search(gloss)) if negative else bool(role or subject)
+        score = 1 / (rank + 2)
+        if vector and tier >= len(complete):
+            from .semantic import DOT
+            words = set(concepts(gloss))
+            coverage = len(set(terms) & words) / len(terms)
+            score = (DOT(vector, model.embed(gloss)) + 0.4 * coverage
+                     + 0.2 * (terms[-1] in words) + 0.12 * score)
+        verbatim = len(terms) >= 2 and phrase in gloss.casefold()
+        priority = (not intent, tier, not verbatim, -score)
+        if word not in hits or priority < hits[word][0]:
+            hits[word] = priority, dict(word=word, pos=pos, definition=gloss, source=source)
+
+    for tier, query in enumerate(queries):
+        for rank, row in enumerate(search(query, 100)):
+            add(*row, tier, rank)
+        if hits and (not (person or field or negative) or any(not p[0] for p, _ in hits.values())):
             break
-        rows = db.execute("""select word, pos, gloss, source from meanings
-            where meanings match ? order by rank limit ?""", (query, max(40, limit * 6)))
-        for rank, (word, pos, gloss, source) in enumerate(rows):
-            role = person and pos == "noun" and re.search(
-                r"\b(?:person|somebody|someone|one who|[a-z]+(?:er|or|ist) (?:of|and))\b", gloss, re.I)
-            subject = field and pos == "noun" and re.search(
-                r"\b(?:study of|science of|branch of)\b", gloss, re.I)
-            priority = (not bool(role or subject), query != complete[0], rank)
-            if word not in hits or priority < hits[word][0]:
-                hits[word] = priority, dict(word=word, pos=pos, definition=gloss, source=source)
-        if hits and (not (person or field) or any(not priority[0] for priority, _ in hits.values())):
-            break
+    # A description often ends in its most discriminating noun. Preserve it in
+    # a second retrieval pass rather than matching just the generic opening.
+    if person and semantic and not any(not p[0] for p, _ in hits.values()):
+        for rank, row in enumerate(search(literal[-1] + ' AND ("who" OR "person" OR "someone")', 40)):
+            add(*row, len(complete), rank)
+    if not hits and len(terms) > 1:
+        partial = [" OR ".join(literal)]
+        if len(terms) > 2:
+            partial.append(literal[-1] + " AND (" + " OR ".join(literal[:-1]) + ")")
+        for query in partial:
+            for rank, row in enumerate(search(query, 80)):
+                add(*row, len(complete), rank)
+        if model:
+            for rank, hit in enumerate(model.nearest(db, text, 32)):
+                add(hit["word"], hit["pos"], hit["definition"], hit["source"], len(complete), rank)
     return [hit for _, hit in sorted(hits.values(), key=lambda item: item[0])[:limit]]

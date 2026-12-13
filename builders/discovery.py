@@ -7,7 +7,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 import zlib
 
-from lexcore import LexCore, data_path, discovery
+from lexcore import LexCore, core, data_path, discovery
 
 
 def rows(engine):
@@ -20,6 +20,23 @@ def rows(engine):
         for word, raw in engine.db.execute("select key,data from supplements order by key"):
             for src, pos, gloss, _, synonyms, _ in json.loads(zlib.decompress(raw))[0]:
                 yield word, pos, gloss, src, synonyms
+        # Add primary dictionary definitions for common and Wordnet-backed words.
+        # Keep source meanings distinct and never index inflection redirects as clues.
+        stream = engine.db.execute("""select key,entry from entries where key=word
+            and instr(key, ' ')=0 and key in (
+                select key from supplements union select word from frequency where zipf>=200
+            ) order by rowid""")
+        for word, raw in stream:
+            entry = json.loads(zlib.decompress(raw))
+            if entry["pos"] not in {"adj", "adv", "noun", "verb"}:
+                continue
+            for sense in entry["senses"]:
+                gloss = sense["definition"]
+                if (sense.get("inflection") or not 8 <= len(gloss) <= 220
+                        or core.LOW_PRIORITY.intersection(sense["tags"])
+                        or gloss.startswith(("Alternative ", "Synonym of ", "Misspelling of "))):
+                    continue
+                yield word, entry["pos"], gloss, "wiktionary", sense["synonyms"]
 
 
 def add_language_links(db, engine):

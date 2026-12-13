@@ -1,0 +1,91 @@
+"""Optional offline English embeddings. No inference server or external runtime."""
+from functools import lru_cache
+import heapq
+import math
+import mmap
+import struct
+
+from .ranking import tokens
+
+DOT = getattr(math, "sumprod", lambda x, y: sum(a * b for a, b in zip(x, y)))
+ROW = struct.Struct("<256f")
+ZERO = (0.0,) * 256
+
+
+class Vectors:
+    def __init__(self, directory):
+        self.directory = directory
+        self.vocab = {term: i for i, term in enumerate(
+            (directory / "vocab.txt").read_text().splitlines())}
+        with (directory / "model.safetensors").open("rb") as file:
+            self.data = mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ)
+        # The builder verifies the exact pinned tensor and vocabulary by digest.
+        if len(self.data) != 88 + 29528 * ROW.size or len(self.vocab) != 29528:
+            self.data.close()
+            raise ValueError("Invalid embedding files")
+        data = self.data
+        self.row = lru_cache(2048)(lambda i: ROW.unpack_from(data, 88 + i * ROW.size))
+        self.codes = None
+
+    def close(self):
+        self.data.close()
+        self.row.cache_clear()
+        self.codes = None
+
+    def pieces(self, term):
+        if len(term) > 40:
+            return []
+        out = []
+        while term:
+            for n in range(len(term), 0, -1):
+                if term[:n] in self.vocab:
+                    out.append(self.vocab[term[:n]])
+                    term = "##" + term[n:] if n < len(term) else ""
+                    break
+            else:
+                return []
+        return out
+
+    def embed(self, text, exclude=""):
+        terms = sorted(tokens(text) - tokens(exclude))[:32]
+        pieces = [self.row(i) for t in terms for i in self.pieces(t)]
+        if not pieces:
+            return ZERO
+        values = tuple(map(sum, zip(*pieces)))
+        magnitude = math.hypot(*values) or 1
+        return tuple(t / magnitude for t in values)
+
+    def affinity(self, query, word, sense):
+        text = " ".join([sense["definition"], *sense["synonyms"][:4], sense.get("learnerDefinition", "")])
+        examples = " ".join(sense["examples"][:3])
+        return max(DOT(query, self.embed(text, word)), 0.8 * DOT(query, self.embed(examples, word)))
+
+    @staticmethod
+    def code(vector):
+        return sum(1 << i for i, value in enumerate(vector) if value > 0)
+
+    def nearest(self, db, text, limit):
+        """Shortlist by sign agreement, then rescore candidates with float vectors."""
+        query = self.embed(text)
+        if query == ZERO:
+            return []
+        if self.codes is None:
+            raw = (self.directory / "glosses.bin").read_bytes()
+            if len(raw) % 32 or not raw:
+                return []
+            self.codes = [int.from_bytes(chunk, "little") for chunk, in struct.iter_unpack("32s", raw)]
+        code = self.code(query)
+        shortlist = heapq.nsmallest(160, range(len(self.codes)),
+                                    key=lambda i: (code ^ self.codes[i]).bit_count())
+        slots = ",".join("?" for _ in shortlist)
+        rows = db.execute(f"select word,pos,gloss,source from meanings where rowid in ({slots})",
+                          [i + 1 for i in shortlist])
+        scores = []
+        for word, pos, gloss, source in rows:
+            score = DOT(query, self.embed(gloss))
+            if score >= 0.35:
+                scores.append((score, word, pos, gloss, source))
+        hits = {}
+        for score, word, pos, gloss, source in sorted(scores, reverse=True):
+            hits.setdefault(word, dict(word=word, pos=pos, definition=gloss, source=source))
+        return list(hits.values())[:limit]

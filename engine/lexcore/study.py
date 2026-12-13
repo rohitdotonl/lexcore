@@ -53,6 +53,9 @@ def alternatives(engine, word, pos, sense):
         if term in seen or term == word:
             continue
         seen.add(term)
+        # A missing comparison is not a spelling request. Avoid the fuzzy index.
+        if not engine.db.execute("select 1 from entries where key=? limit 1", (term,)).fetchone():
+            continue
         other = engine.lookup(term, pos=pos, exact=True, example_limit=1)
         if other.get("key") != term:
             continue
@@ -74,6 +77,19 @@ def alternatives(engine, word, pos, sense):
     return found
 
 
+def recall(word, sense, forms):
+    """A definition cue stays tied to the selected sense even without an example."""
+    reading = sense.get("reference", sense)
+    terms = [re.escape(t) for t in [word, *forms, reading.get("word")] if t]
+    pattern = re.compile(r"(?<!\w)(?:" + "|".join(terms) + r")(?!\w)", re.I)
+    text = pattern.sub("____", reading["definition"])
+    informative = tokens(text) - {"one", "work", "act", "form", "the", "who", "which"}
+    if not informative or sense.get("inflection") or re.search(
+            r"^(?:alternative|obsolete|archaic|misspelling|synonym of)", text, re.I):
+        return None
+    return dict(text=text, answer=word, source=reading["source"])
+
+
 def material(engine, result, group, sense):
     word = result["key"]
     forms = result.get("inflections", [])
@@ -90,6 +106,7 @@ def material(engine, result, group, sense):
         if len(family) == 12:
             break
     return dict(word=word, pos=group["pos"], level=group.get("level"), sense=sense,
+                recall=recall(word, sense, forms),
                 grammar=[dict(label=t, explanation=LABELS[t]) for t in sense["tags"] if t in LABELS],
                 patterns=patterns, combinations=result["combinations"], family=family,
                 expressions=result.get("expressions", []), expression=result.get("expression"), prompt=prompt,
