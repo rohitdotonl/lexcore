@@ -84,6 +84,18 @@ Try `lexcore reverse "person who collects stamps"` or `engine.reverse("study of 
 
 The local SQLite FTS5 index searches selected English Wiktionary, Simple English Wiktionary and Wordnet definitions where available. Compact installations use Wordnet alone. The engine tries all of the literal concepts first, then uses related terms, inflections and clues about the kind of answer you want. It can fall back to partial matches. Use `--literal` or `semantic=False` to turn off expansion. If installed, the optional vector model helps rank meanings in context and find close definitions when the full description has no direct match. The `vectors` flag reports whether the search has model support. LexCore compares compact sign codes before rescoring a shortlist with full vectors. A result can still be wrong, especially with negation, rare meanings and abstract descriptions. No hosted model or account is required.
 
+## Two layers for one meaning
+
+Read `definition` first. When present, `explanation.text` gives a simpler way to read that same sense. The two share one ID, pronunciation and set of examples. A client can request just these fields with `engine.lookup("meticulous", fields=["definition", "explanation"])`. Study cards expose the same fields. If the explanation is absent, keep the dictionary wording. The older `learnerDefinition` field is a raw match and may point to a different meaning.
+
+| Explanation source | How it works |
+|---|---|
+| `lexcore-rule` | A complete definition matches a restricted pattern. For example, “Of or relating to language.” becomes “Connected with language.” The subject stays intact. |
+| `simple` | A selected Simple English Wiktionary explanation matches both the sense ID and the exact alternative text. Changing either invalidates the match. |
+| `lexcore-ai` | A prewritten AI paraphrase is tied to a specific sense ID. For example, a material that springs back into shape and a person recovering from adversity have separate explanations for *resilient*. |
+
+All three work offline. Selection and review were AI-assisted. There has been no independent editorial review. Shorter wording can lose detail. Rule matches can still include unfamiliar words. No text is generated during lookup.
+
 ## Study cards and app integration
 
 Use `engine.study("depend")["card"]` to prepare one reading. Pass `context` or `pos` to narrow the choice. To revisit exactly the reading you saved, pass its `sense_id` or the CLI option `--sense-id`. A missing reading gives a null card. Clients own scheduling, storage and synchronization.
@@ -121,6 +133,26 @@ The benchmark checks the first definition and part of speech for everyday words,
 The [study coverage report](builders/coverage.py) counts first definitions, examples, regional transcriptions and card features across each profile’s study list. It also restores every blanked sentence from its answers and checks its source credit. Run `PYTHONPATH=engine python3 -m builders.coverage` to find coverage gaps locally. Each profile has its own list, and the report measures availability only. Both workflows include it in their summaries.
 
 [The context audit](builders/context_audit.py) takes up to 2,500 examples from ambiguous study words per profile and withholds the exact sentence from the example-overlap score. Run `PYTHONPATH=engine python3 -m builders.context_audit` to compare the result against choosing the default sense. This is a diagnostic on dictionary data. Related examples, duplicate meanings and ranking choices can affect it. It is not an independent estimate of accuracy in everyday reading.
+
+### Measured baseline and next steps
+
+The enriched installation with optional local vectors produced these results on 14 December 2026. The compact profile uses different data.
+
+| Check | Result | Interpretation |
+|---|---:|---|
+| Context audit | 967 / 2,500 (38.7%) | Exact sense matches with context, compared with 645 / 2,500 (25.8%) for default ordering. The explanation layer leaves ranking unchanged. |
+| Raw learner matches | 604 / 2,637 | First study meanings with a Simple English candidate |
+| Explain simply | 92 / 2,637 (3.5%) | First study meanings with a displayable explanation, including 47 Simple English, 34 rules and 11 original paraphrases |
+| Whole-gloss rewrites | 20,227 senses across 19,951 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
+
+Reproduce the last row with `PYTHONPATH=engine python3 -m builders.frame_audit`. For a review queue, run `PYTHONPATH=engine python3 -m builders.explanations` or add `--all` to scan supplemented entries. The queue checks length, overlap, uncommon words and qualifications. It never approves a pair. Compare both meanings, grammar, scope and examples before accepting a fingerprint.
+
+Priorities for the next evaluation cycle
+
+1. Collect independent, rights-cleared test sentences, split by headword before tuning and report British and American results separately.
+2. Measure wrong-sense explanations and lost qualifications on a blind sample alongside coverage. Expand paraphrases where the study list has gaps.
+3. Compare sense alignment, phrase recognition, ranking and confidence against the frozen baseline. Report top-five reverse search recall, exact sense accuracy, runtime and size separately.
+4. Extend audits to register, collocations, synonym distinctions and example relevance. Keep everyday lookups offline and the installed data under 2 GB.
 
 Every Monday at 04:27 UTC, the [upstream workflow](https://github.com/rohitdotonl/lexcore/actions/workflows/upstream.yml) checks all 14 source downloads, reports changed and unavailable files separately and builds the full profile only if every checksum matches. It then runs the tests and full benchmark. You can also start it from Actions or run `python3 -m builders.monitor` locally to check downloads alone. The weekly checks run on GitHub and never update local installations or accept new checksums automatically.
 

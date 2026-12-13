@@ -8,6 +8,7 @@ from pathlib import Path
 from . import core, discovery, study, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
+from .explanations import explanation
 from .spelling import expressions, frequency, lemmas
 
 VERSION = 1
@@ -225,6 +226,9 @@ class LexCore:
                     sense["reference"] = linked
                     sense["summary"] = linked["definition"]
                     sense["summarySource"] = linked["source"]
+                if fields is None or "explanation" in fields:
+                    if aid := explanation(sense, group["pos"]):
+                        sense["explanation"] = aid
                 sense["examples"] = sense["examples"][:example_limit]
                 sense["exampleSources"] = {
                     e: sense["exampleSources"][e] for e in sense["examples"]

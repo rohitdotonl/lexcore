@@ -31,6 +31,10 @@ def measure(engine):
             continue
         sense = groups[0]["senses"][0]
         counts["First definition"] += bool(sense["definition"].strip())
+        aid = sense.get("explanation")
+        counts["Explain simply"] += bool(aid)
+        for source in ("simple", "lexcore-ai", "lexcore-rule"):
+            counts[f"Explanation from {source}"] += bool(aid and aid["source"] == source)
         counts["Learner definition"] += bool(sense.get("learnerDefinition"))
         counts["Linked expressions"] += bool(result.get("phrases") or result.get("combinations"))
         counts["Inflected forms"] += bool(result.get("inflections"))
