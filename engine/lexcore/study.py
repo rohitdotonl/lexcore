@@ -80,7 +80,7 @@ def alternatives(engine, word, pos, sense):
 def recall(word, sense, forms):
     """A definition cue stays tied to the selected sense even without an example."""
     reading = sense.get("reference", sense)
-    terms = [re.escape(t) for t in [word, *forms, reading.get("word")] if t]
+    terms = [re.escape(t) for t in [word, *forms, reading.get("word"), sense.get("sourceSpelling")] if t]
     pattern = re.compile(r"(?<!\w)(?:" + "|".join(terms) + r")(?!\w)", re.I)
     text = pattern.sub("____", reading["definition"])
     informative = tokens(text) - {"one", "work", "act", "form", "the", "who", "which"}

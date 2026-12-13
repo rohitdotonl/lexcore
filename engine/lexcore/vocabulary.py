@@ -14,6 +14,16 @@ def example_forms(db, result):
         for token in re.findall(r"[^\W\d_]+(?:['-][^\W\d_]+)*", example.casefold().replace("’", "'"))
     }
     matches = {word: [word] for word in terms}
+    # Only use variants explicitly supplied by an inherited reading. A general
+    # spelling pair can also contain unrelated meanings, e.g. check and cheque.
+    if len(head) == 1:
+        variants = {s["sourceSpelling"] for g in result["groups"] for s in g["senses"]
+                    if s.get("sourceSpelling")}
+        for other in sorted(variants - terms):
+            matches[other] = matches[head[0]]
+            if other in tokens:
+                matches[other].append(other)
+        terms.update(variants)
     candidates = sorted(tokens - terms)
     for start in range(0, len(candidates), 300):
         chunk = candidates[start:start + 300]
@@ -26,7 +36,7 @@ def example_forms(db, result):
         for form, lemma in rows:
             if lemma in terms:
                 matches[lemma].append(form)
-    return [matches[word] for word in head]
+    return [list(dict.fromkeys(matches[word])) for word in head]
 
 
 def study_words(db):
@@ -53,10 +63,14 @@ def focus_examples(db, result):
     pending = [s for s in senses if any(not spelling.search(x) for x in s["examples"])]
     if not pending:
         return
-    forms = example_forms(db, {"key": key, "groups": [{"senses": pending}]})[0]
-    match = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, forms)) + r")(?![\w-])", re.I)
-    for sense in pending:
-        sense["examples"] = [x for x in sense["examples"] if match.search(x)]
+    for source in {s.get("sourceSpelling") for s in pending}:
+        selected = [s for s in pending if s.get("sourceSpelling") == source]
+        forms = example_forms(db, {"key": key, "groups": [{"senses": selected}]})[0]
+        match = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, forms)) + r")(?![\w-])", re.I)
+        for sense in selected:
+            sense["examples"] = [x for x in sense["examples"] if match.search(x)]
+            if source:
+                sense["examples"].sort(key=lambda line: not spelling.search(line))
 
 
 REFERENCE = re.compile(

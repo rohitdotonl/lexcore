@@ -145,9 +145,10 @@ The enriched installation with optional local vectors produced these results on 
 | Check | Result | Interpretation |
 |---|---:|---|
 | Context audit | 1,109 / 2,500 (44.4%) | The previous ranker got 967 (38.7%). The default reading got 645 (25.8%). The first 1,250 cases informed development. |
-| Reserved words, exact meaning | 1,736 / 3,397 (51.1%) | The previous ranker got 1,436 (42.3%). The change corrected 396 cases and lost 96. |
-| Reserved words, part of speech | 2,994 / 3,397 (88.1%) | Previously 2,544 (74.9%). A correct part of speech can still have the wrong meaning. |
-| Raw learner matches | 604 / 2,637 | First study meanings with a Simple English candidate |
+| Reserved words with several parts of speech, exact meaning | 1,736 / 3,397 (51.1%) | The previous ranker got 1,436 (42.3%). The change corrected 396 cases and lost 96. |
+| Reserved words with several parts of speech, grammatical category | 2,994 / 3,397 (88.1%) | Previously 2,544 (74.9%). A correct part of speech can still have the wrong meaning. |
+| Reserved words with a single part of speech, exact meaning | 1,164 / 1,987 (58.6%) | Previously 1,143 (57.5%). The change corrected 77 cases and lost 56. |
+| Raw learner matches | 605 / 2,637 | First study meanings with a Simple English candidate |
 | Explain simply | 92 / 2,637 (3.5%) | First study meanings with a displayable explanation, including 47 Simple English, 34 rules and 11 original paraphrases |
 | Whole-gloss rewrites | 20,227 senses across 19,951 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
 
@@ -159,7 +160,7 @@ Enriched installation fits a small classifier from local dictionary examples onc
 
 The optional semantic model compares each of up to three examples separately with the sentence. A close match can then contribute even when the other examples cover different situations. With grammar alone, the enriched context audit scored 975 / 2,500. The aggregate gains coexist with errors, especially for multiple meanings of the same part of speech.
 
-Run `PYTHONPATH=engine python3 -m builders.grammar_audit` against an enriched installation to compare with the previous ranker on the same examples. Results depend on whether optional vectors are installed. The local run above used 1,593 headwords with multiple parts of speech. The training split excludes study headwords and reserves two of ten hash buckets. This comparison uses bucket zero, excludes duplicate sentences and sentences repeated verbatim in training, and withholds the tested example from sense scoring. It uses one example per eligible meaning. The labels come from the dictionary itself. These results do not establish accuracy on independently annotated prose.
+Run `PYTHONPATH=engine python3 -m builders.grammar_audit` against an enriched installation to compare with the previous ranker on the same examples. Results depend on whether optional vectors are installed. The local run above used 1,593 headwords with multiple parts of speech and 1,423 additional headwords with multiple meanings in one part of speech. In the second group, choosing a grammatical category cannot improve the result. The small gain there is weaker evidence for generalisation. The training split excludes study headwords and reserves two of ten hash buckets. This comparison uses bucket zero, excludes duplicate sentences and sentences repeated verbatim in training, and withholds the tested example from sense scoring. It uses one example per eligible meaning. The labels come from the dictionary itself. These results do not establish accuracy on independently annotated prose.
 
 ### Reverse search evaluation
 
@@ -173,6 +174,14 @@ Run `PYTHONPATH=engine python3 -m builders.reverse_audit`. The [prompt and answe
 | Compact, 30 additional prompts | 8 → 8 | 10 → 13 |
 
 The additional prompts were written after the initial tuning. These are small, AI-authored diagnostics. A valid synonym can be absent from the answer list. Verifying the part of speech is a separate check. Of 206 previews returned for the first 60 prompts, 205 opened to that part of speech with the enriched database. This does not establish that all 205 opened to the intended sense.
+
+### British and American readings
+
+On 65 spelling pairs (130 lookups), first readings with at least one example rose from 77 to 113. Those with three examples rose from 22 to 41. Five first readings previously gave a spelling pointer and now open with a definition. The opposite region’s label appeared on 26 first readings before the change and none afterwards. Both transcriptions were present for 128 of 130 lookups. The local data lacks British IPA for *offence* and its paired spelling *offense*.
+
+Run `PYTHONPATH=engine python3 -m builders.regional_audit` with enriched data. These checks cover a fixed set of spelling pairs. They cannot establish equal quality across the whole dictionary. The first part of speech now matches for 64 pairs. *Cheque* and *check* retain distinct defaults.
+
+An inherited meaning exposes `sourceSpelling` and, when a spelling label has been suppressed, `sourceTags`. Examples retain their original text and credits. Examples with the requested spelling come first when available. Practice prompts mask the spelling actually used. The engine can preserve local readings alongside an inherited definition, such as the regional cinema meaning of *theatre*.
 
 ### Separated expressions
 

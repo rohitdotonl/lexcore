@@ -27,11 +27,17 @@ def compare(engine, baseline):
         baseline._model.sentence_ranking = False
     if not engine.grammar_weights:
         raise ValueError("Build grammar weights first")
-    counts = Counter()
+    multiple, single = Counter(), Counter()
     for word, rows in groupby(reserved(samples(engine)), key=lambda row: row[0]):
         result = engine.lookup(word, example_limit=None)
-        if result.get("key") != word or len(result["groups"]) < 2:
+        if result.get("key") != word or not result.get("groups"):
             continue
+        if len(result["groups"]) == 1:
+            if len(result["groups"][0]["senses"]) < 2:
+                continue
+            counts = single
+        else:
+            counts = multiple
         labels = {}
         for group in result["groups"]:
             for sense in group["senses"]:
@@ -53,16 +59,16 @@ def compare(engine, baseline):
             counts["new_exact"] += new == target
             counts["gains"] += old != target == new
             counts["losses"] += old == target != new
-    return counts
+    return {"multiple parts of speech": multiple, "single part of speech": single}
 
 
 if __name__ == "__main__":
     with LexCore() as engine, LexCore() as baseline:
-        result = compare(engine, baseline)
-        if not result["cases"]:
-            raise ValueError("No evaluation cases")
-        report = "Reserved grammar comparison — " + ", ".join(f"{k} {v}" for k, v in result.items())
-        print(report)
-        if path := os.getenv("GITHUB_STEP_SUMMARY"):
-            with open(path, "a") as output:
-                print(report, file=output)
+        for label, result in compare(engine, baseline).items():
+            if not result["cases"]:
+                raise ValueError("No evaluation cases")
+            report = f"Reserved {label} — " + ", ".join(f"{k} {v}" for k, v in result.items())
+            print(report)
+            if path := os.getenv("GITHUB_STEP_SUMMARY"):
+                with open(path, "a") as output:
+                    print(report, file=output)

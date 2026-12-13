@@ -349,6 +349,26 @@ def spelling_redirect(sense, spelling):
     )
 
 
+def qualified_readings(senses, alternatives, partner):
+    """A pointer with a gloss should not import unrelated homographs."""
+    selected = []
+    for sense, _ in senses:
+        if not spelling_redirect(sense, partner):
+            continue
+        tail = re.split(r"\b" + re.escape(partner) + r"\b", sense["definition"], flags=re.I)[-1]
+        if tail.strip() in {"", "."}:
+            return alternatives
+        terms = keywords(tail, partner)
+        scores = [len(terms & keywords(other["definition"], partner)) for other, _ in alternatives]
+        best = max(scores, default=0)
+        if not best or scores.count(best) != 1:
+            return []
+        pair = alternatives[scores.index(best)]
+        if pair not in selected:
+            selected.append(pair)
+    return selected
+
+
 def counterpart_entry(entry, sense, entries):
     same_pos = [other for other in entries if other["pos"] == entry["pos"]]
     if not same_pos:
@@ -910,11 +930,30 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 for sense in entry["senses"]
                 if not spelling_redirect(sense, source)
             )
+        inherited = set()
         for pos, senses in groups.items():
-            if all(
-                spelling_redirect(sense, partner) for sense, _ in senses
-            ) and alternate_groups.get(pos):
-                groups[pos] = alternate_groups[pos]
+            if not alternate_groups.get(pos):
+                continue
+            local = [(s, e) for s, e in senses if not spelling_redirect(s, partner)]
+            if len(local) == len(senses):
+                continue
+            # A spelling pointer can coexist with an independent local sense.
+            # Keep both meanings, but do not expand a qualified reference into
+            # every sense of an unrelated homograph.
+            if local and not spelling_redirect(senses[0][0], partner):
+                continue
+            alternatives = alternate_groups[pos]
+            if local:
+                alternatives = qualified_readings(senses, alternatives, partner)
+                if not alternatives:
+                    continue
+            groups[pos] = alternatives + local
+            if not local:
+                inherited.add(pos)
+        if not preferred_pos and inherited == set(groups):
+            hint = db.execute("select pos from usage_hints where key=?", (partner,)).fetchone()
+            if hint and hint[0] in inherited:
+                preferred_pos = hint[0]
 
     def sense_priority(sense):
         return sense.get("inflection", False), bool(
@@ -986,6 +1025,15 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 if tag not in ("alt-of", "misspelling", "form-of")
             ]
             using_alternate = normalized(entry["spelling"]) == partner
+            if using_alternate:
+                sense["sourceSpelling"] = partner
+                # Preserve source metadata without labelling the user's local
+                # spelling as belonging to the other region.
+                spelling_labels = {"US", "American"} if partner_region == "US" else {"UK", "British", "Commonwealth"}
+                if spelling_labels.intersection(sense["tags"]):
+                    spelling_labels.update({"Ireland", "Canada", "alternative", "standard"})
+                    sense["sourceTags"] = sense["tags"]
+                    sense["tags"] = [t for t in sense["tags"] if t not in spelling_labels]
             counterpart = counterpart_entry(
                 entry, sense, own_entries if using_alternate else alternate_entries
             )
