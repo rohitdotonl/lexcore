@@ -1,6 +1,6 @@
 # LexCore maintenance
 
-This repository owns the read-only engine. Keep UI state, user history and Omarchy integration in the separate dictionary repository.
+This repository owns the read-only engine. Keep UI state, user history and Omarchy integration in the separate Lemma repository.
 
 - Review README.md with each change. Update it in the same commit when engine capabilities, API or CLI behavior, data coverage, installation or privacy change. Check the sibling project’s README when a change affects both the plugin and the engine.
 - engine/lexcore/__init__.py defines the public Python API. __main__.py dispatches CLI and JSON lines. Keep version 1 responses compatible and preserve the legacy dictionary imports and command.
@@ -13,6 +13,6 @@ PYTHONPATH=engine python3 -m unittest discover -s tests
 PYTHONPATH=engine python3 builders/smoke.py
 ```
 
-For changes to public behavior, run the sibling Dictionary suite with PYTHONPATH pointing to this engine directory. For a code update run `python3 install.py` using system Python. This verifies both installed databases. Check both CLI names and a JSON worker request afterward. A running client may retain old code until its worker exits.
+For changes to public behavior, run the sibling Lemma suite with PYTHONPATH pointing to this engine directory. For a code update run `python3 install.py` using system Python. This verifies both installed databases. Check both CLI names and a JSON worker request afterward. A running client may retain old code until its worker exits.
 
 For a fresh build use `python3 install.py --auto` in an empty user data directory. Use --compact for the smaller profile. Keep enriched inputs local. Test both profiles when available. Retain PUBLIC-DATA.txt and all upstream notices.

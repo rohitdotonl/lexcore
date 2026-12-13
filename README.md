@@ -4,7 +4,7 @@ An offline English dictionary engine by [Rohit Kumar](https://github.com/rohitdo
 
 Give LexCore the word *bank* and a sentence about a river, and it can bring the waterside meaning to the top. Give it a sentence about depositing cash, and it can lead with the financial institution. Your application gets structured definitions, examples, pronunciations and related words it can display in its own way.
 
-Use LexCore as a Python library, a command-line tool or a JSON worker. It powers [Dictionary for Omarchy](https://github.com/rohitdotonl/dictionary) and works independently of the desktop. If you want the Omarchy panel, its installer sets up both projects for you.
+Use LexCore as a Python library, a command-line tool or a JSON worker. It powers [Lemma for Omarchy](https://github.com/rohitdotonl/lemma) and works independently of the desktop. If you want the Omarchy panel, its installer sets up both projects for you.
 
 ## Install or update
 
@@ -90,7 +90,7 @@ Every Monday at 04:27 UTC, the [upstream workflow](https://github.com/rohitdoton
 
 ## Privacy
 
-LexCore opens its dictionary indexes read-only. It keeps no lookup history, bookmarks or analytics. A normal lookup, including a context sentence, runs on the machine. The worker communicates over standard input and output. A calling app can store results independently. For example, [Dictionary maintains its own local library](https://github.com/rohitdotonl/dictionary#privacy).
+LexCore opens its dictionary indexes read-only. It keeps no lookup history, bookmarks or analytics. A normal lookup, including a context sentence, runs on the machine. The worker communicates over standard input and output. A calling app can store results independently. For example, [Lemma maintains its own local library](https://github.com/rohitdotonl/lemma#privacy).
 
 - Installation and updates contact GitHub. The full build also contacts Kaikki, en-word.net, Tatoeba, EnglishCue and GitHub’s raw file service. The compact build only needs en-word.net for its data. Offline builds use your local files.
 - Pronunciation lookups return available phonetic text and recording metadata. They do not download audio. The `--speak` option uses local speech synthesis.
