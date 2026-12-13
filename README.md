@@ -138,6 +138,19 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 [The context audit](builders/context_audit.py) takes up to 2,500 examples from ambiguous study words per profile and withholds the exact sentence from the example-overlap score. Run `PYTHONPATH=engine python3 -m builders.context_audit` to compare the result against choosing the default sense. This is a diagnostic on dictionary data. Related examples, duplicate meanings and ranking choices can affect it. It is not an independent estimate of accuracy in everyday reading.
 
+### External same-meaning check
+
+[WiC 1.0 by Pilehvar and Camacho-Collados](https://pilehvar.github.io/wic/) asks whether two sentences use a noun or verb in the same sense. For noncommercial evaluation, download the authors’ archive under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and run the following commands. The archive is never installed or distributed with LexCore.
+
+```sh
+PYTHONPATH=engine python3 -m builders.wic_audit /path/to/WiC_dataset.zip
+PYTHONPATH=engine python3 -m builders.wic_audit /path/to/WiC_dataset.zip --split test
+```
+
+The audit supplies the headword and grammatical category, leaves both sentences as published and compares the top sense IDs. It ignores target offsets, so repeated words can be ambiguous. A missing answer counts as a miss. It removes examples matching either sentence after ignoring case and punctuation. Shared dictionary sources and possible training overlap remain. Two wrong readings can still have the same ID.
+
+On the enriched installation with vectors at `ef03c5a`, LexCore got 380 of 638 development pairs right and 842 of 1,400 test pairs (60.1%). The balanced test set gave 290 of 700 same-meaning pairs and 552 of 700 different-meaning pairs. One pair had no answer. The audit masked overlapping examples in 602 test pairs. Always predicting the same label scores 50%. These figures measure sense consistency on external labels, separately from exact definition recovery. Future comparisons on this published split are regression checks.
+
 ### Measured baseline and next steps
 
 The enriched installation with optional local vectors produced these results on 14 December 2026. The compact profile uses different data.
