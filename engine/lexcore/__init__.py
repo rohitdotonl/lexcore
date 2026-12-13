@@ -238,6 +238,8 @@ class LexCore:
                     sense["reference"] = linked
                     sense["summary"] = linked["definition"]
                     sense["summarySource"] = linked["source"]
+                elif base := vocabulary.form_reference(self.db, word, group["pos"], sense):
+                    sense["baseWord"] = base
                 if fields is None or "explanation" in fields:
                     if aid := explanation(sense, group["pos"]):
                         sense["explanation"] = aid

@@ -93,6 +93,21 @@ class SentenceFormsTest(unittest.TestCase):
             result = engine.lookup("goed", exact=True, context="He goed home.")
             self.assertIn("nonstandard", result["groups"][0]["senses"][0]["tags"])
 
+    def test_explicit_form_link(self):
+        from lexcore.vocabulary import form_reference
+        with LexCore() as engine:
+            if engine.data_profile != "enriched":
+                self.skipTest("Requires Wiktionary form glosses")
+            sentence = "He broke the glass."
+            result = engine.lookup("broke", context=sentence, exact=True, pos="verb")
+            sense = next(s for s in result["groups"][0]["senses"] if s.get("baseWord"))
+            self.assertEqual(sense["baseWord"], "break")
+            self.assertEqual(sense["definition"], "simple past of break")
+            self.assertEqual(result["key"], "broke")
+            for changes in (dict(tags=["nonstandard"]), dict(definition="simple past of play"),
+                            dict(definition="simple past of break (regional)"), dict(inflection=False)):
+                self.assertIsNone(form_reference(engine.db, "broke", "verb", sense | changes))
+
     def test_inflection_in_context(self):
         with LexCore() as engine:
             if not engine.grammar_weights or not engine._vectors():

@@ -101,3 +101,32 @@ def reference(db, word, pos, sense):
         return dict(word=target, id=other["id"], definition=other["definition"],
                     source=other["source"])
     return None
+
+
+FORM_GLOSS = re.compile(
+    r"(?:simple past(?: and past participle)?|past participle|past|plural|"
+    r"present participle(?: and gerund)?|third-person singular simple present indicative)"
+    r" of ([a-z]+)\.?"
+)
+
+
+def form_reference(db, word, pos, sense):
+    """Require agreement between an unqualified gloss, form index and entry."""
+    from . import core
+    if (not sense.get("inflection") or pos not in ("noun", "verb")
+            or not word.isalpha() or core.LOW_PRIORITY.intersection(sense["tags"])):
+        return None
+    match = FORM_GLOSS.fullmatch(sense["definition"])
+    if not match:
+        return None
+    target = match[1]
+    if target == word or not db.execute(
+            "select 1 from forms where form=? and lemma=? "
+            "union all select 1 from exceptions where form=? and lemma=? and pos=?",
+            (word, target, word, target, pos)).fetchone():
+        return None
+    entries = core.decoded_entries(core.entry_rows(db, target))
+    if any(entry["pos"] == pos and any(not s.get("inflection") for s in entry["senses"])
+           for entry in entries):
+        return target
+    return None

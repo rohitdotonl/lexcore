@@ -1,12 +1,22 @@
 """Paired first-sense recovery on examples with one attested inflection."""
+import argparse
 from collections import Counter
+import re
 from unittest.mock import patch
 
 from lexcore import LexCore, core
-from .context_audit import predict
+from .context_audit import first_reading, predict
 
 
-def audit(engine):
+def surface_form(db, word, line):
+    anchored = core.sentence_form(db, word, line)
+    pattern = re.compile(r"[^\W\d_]+")
+    original = pattern.findall(line.casefold())
+    changed = pattern.findall(anchored.casefold())
+    return next(x for x, y in zip(original, changed, strict=True) if x != y)
+
+
+def audit(engine, surface=False):
     counts = Counter()
     for word in engine.study_words():
         result = engine.lookup(word, example_limit=None)
@@ -25,6 +35,15 @@ def audit(engine):
                          and core.sentence_form(engine.db, word, x) != x), None)
             if not line:
                 continue
+            if surface:
+                form = surface_form(engine.db, word, line)
+                result = first_reading(engine, form, line)
+                counts["cases"] += 1
+                counts["direct"] += result.get("id") == sense["id"]
+                counts["pointers"] += bool(result.get("inflection"))
+                counts["linked"] += bool(result.get("baseWord"))
+                counts["base"] += result.get("baseWord") == word
+                continue
             with patch.object(core, "sentence_form", lambda db, key, text: text):
                 old = predict(engine, word, line)
             new = predict(engine, word, line)
@@ -40,5 +59,8 @@ def audit(engine):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--surface", action="store_true", help="Look up the form in the sentence")
+    args = parser.parse_args()
     with LexCore() as engine:
-        print(engine.data_profile, audit(engine))
+        print(engine.data_profile, audit(engine, args.surface))
