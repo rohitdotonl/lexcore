@@ -72,7 +72,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 ## Reading a result
 
 - A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters.
-- Match reports exact, lemma, phrase, spacing, correction or missing. Confidence describes the headword match. Context scores represent lexical evidence, with no probability interpretation. The engine uses definition, example and synonym overlap, neighboring words and a small set of reviewed cues. Short or ambiguous sentences can give the wrong sense. Explicit pos filters the results. Exact mode keeps the original spelling and bypasses redirection.
+- Match reports exact, lemma, phrase, spacing, correction or missing. Confidence describes the headword match. Context scores describe sense evidence before the separate part-of-speech adjustment, with no probability interpretation. The engine uses definition, example and synonym overlap, neighboring words and a small set of reviewed cues. Short or ambiguous sentences can give the wrong sense. Explicit pos filters the results. Exact mode keeps the original spelling and bypasses redirection.
 - Groups represent parts of speech. Each has id, pos, level, total, offset, senses and regions. Offset and limit apply per group after ranking. An exhausted page has an empty senses list. An absent part of speech returns an empty groups list.
 - Sense fields include id, definition, tags, examples, synonyms, antonyms, regions, source and exampleSources. Optional fields include summary, contextScore and wordnetCount. Pass fields as a list to restrict sense output. The ID is always returned. Set example_limit=None in Python for all retained examples. Source data may itself be truncated. IDs depend on normalized headword, part of speech and definition, so ordering changes preserve them and edited glosses get new IDs.
 - The enriched profile also uses Wiktionary, EnglishCue, Simple English Wiktionary, Open English WordNet, Tatoeba and editorial examples. Older imported multiword entries combine sources under simple/wn. The regional IPA supplements skip ambiguous readings. Synthetic voices can still mispronounce unusual words. The optional wordnetCount is matched conservatively by overlapping glosses.
@@ -140,12 +140,22 @@ The enriched installation with optional local vectors produced these results on 
 
 | Check | Result | Interpretation |
 |---|---:|---|
-| Context audit | 967 / 2,500 (38.7%) | Exact sense matches with context, compared with 645 / 2,500 (25.8%) for default ordering. The explanation layer leaves ranking unchanged. |
+| Context audit | 1,109 / 2,500 (44.4%) | The previous ranker got 967 (38.7%). The default reading got 645 (25.8%). The first 1,250 cases informed development. |
+| Reserved words, exact meaning | 1,736 / 3,397 (51.1%) | The previous ranker got 1,436 (42.3%). The change corrected 396 cases and lost 96. |
+| Reserved words, part of speech | 2,994 / 3,397 (88.1%) | Previously 2,544 (74.9%). A correct part of speech can still have the wrong meaning. |
 | Raw learner matches | 604 / 2,637 | First study meanings with a Simple English candidate |
 | Explain simply | 92 / 2,637 (3.5%) | First study meanings with a displayable explanation, including 47 Simple English, 34 rules and 11 original paraphrases |
 | Whole-gloss rewrites | 20,227 senses across 19,951 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
 
 Reproduce the last row with `PYTHONPATH=engine python3 -m builders.frame_audit`. For a review queue, run `PYTHONPATH=engine python3 -m builders.explanations` or add `--all` to scan supplemented entries. The queue checks length, overlap, uncommon words and qualifications. It never approves a pair. Compare both meanings, grammar, scope and examples before accepting a fingerprint.
+
+### How the sentence ranker works
+
+Enriched installation fits a small classifier from local dictionary examples once. It adds about 70 KB in `grammar.json`. It examines two words on either side of a single occurrence of the headword and estimates the part of speech from those neighbours. It only compares noun, verb, adjective and adverb readings. An exact selected definition stays first. A missing or invalid file falls back to the earlier ranking. No user searches, history or private examples enter training. The compact installation keeps its existing ranker.
+
+The optional semantic model compares each of up to three examples separately with the sentence. A close match can then contribute even when the other examples cover different situations. With grammar alone, the enriched context audit scored 975 / 2,500. The aggregate gains coexist with errors, especially for multiple meanings of the same part of speech.
+
+Run `PYTHONPATH=engine python3 -m builders.grammar_audit` against an enriched installation to compare with the previous ranker on the same examples. Results depend on whether optional vectors are installed. The local run above used 1,593 headwords with multiple parts of speech. The training split excludes study headwords and reserves two of ten hash buckets. This comparison uses bucket zero, excludes duplicate sentences and sentences repeated verbatim in training, and withholds the tested example from sense scoring. It uses one example per eligible meaning. The labels come from the dictionary itself. These results do not establish accuracy on independently annotated prose.
 
 Priorities for the next evaluation cycle
 

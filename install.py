@@ -96,6 +96,8 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None, 
             publish(candidate, data, (*names, "discovery.sqlite3", manifest.name))
     else:
         discovery.build(data)
+    from builders import grammar
+    grammar.build(data)
     if semantic or (data / "semantic/signature").is_file():
         from builders.semantic import build as build_semantic
         build_semantic(data, inputs if semantic else None)

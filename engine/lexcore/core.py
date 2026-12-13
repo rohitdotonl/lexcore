@@ -6,6 +6,7 @@ import zlib
 
 from .alignment import align
 from .examples import EXAMPLES
+from .grammar import adjustments
 from .ranking import identifier, order
 from .spelling import correct, lemmas, resolve
 
@@ -742,7 +743,8 @@ def group_expression(groups):
     groups[main] = merged
 
 
-def lookup(db, key, allow_correction=True, context="", exact=False, model=None):
+def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
+           grammar_weights=None):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     rows = entry_rows(db, key)
@@ -837,7 +839,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None):
             r"Misspelling of ([-'\w]+)\.?", first["definition"], re.IGNORECASE
         )
         if typo and normalized(typo[1]) and normalized(typo[1]) != key:
-            corrected = lookup(db, normalized(typo[1]), False, context, model=model)
+            corrected = lookup(db, normalized(typo[1]), False, context, model=model, grammar_weights=grammar_weights)
             if corrected.get("word"):
                 return dict(corrected, query=query, correction=True, match="correction")
     groups, origins = {}, []
@@ -923,11 +925,12 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None):
     if source == "lead":
         preferred_pos = "verb"
 
+    grammar_scores = adjustments(db, grammar_weights, source, context, groups)
     ordered = sorted(
         groups.items(),
         key=lambda group: (
             group[1][0][0]["definition"] != context,
-            -group[1][0][0].get("contextScore", 0),
+            -(group[1][0][0].get("contextScore", 0) + grammar_scores.get(group[0], 0)),
             *sense_priority(group[1][0][0]),
             group[0] != preferred_pos if preferred_pos else False,
             PART_OF_SPEECH_ORDER.get(group[0], 10),

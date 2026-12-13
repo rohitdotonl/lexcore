@@ -5,7 +5,7 @@ from functools import cached_property
 import sqlite3
 from pathlib import Path
 
-from . import core, discovery, study, vocabulary
+from . import core, discovery, grammar, study, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
 from .explanations import explanation
@@ -73,6 +73,10 @@ class LexCore:
             "SELECT 1 FROM main.sqlite_master WHERE type='table' AND name='reading_list'"
         ).fetchone()
         return "oewn" if row else "enriched"
+
+    @cached_property
+    def grammar_weights(self):
+        return grammar.load(self.directory / "grammar.json", self._signature)
 
     def study_words(self):
         """Ordered daily reading candidates, cached for the lifetime of this reader."""
@@ -170,7 +174,8 @@ class LexCore:
         if not key:
             return {"version": VERSION, "invalid": True, "query": ""}
         result = core.lookup(self.db, key, context=context, exact=exact,
-                             model=self._vectors() if context else None)
+                             model=self._vectors() if context else None,
+                             grammar_weights=self.grammar_weights if context else None)
         result.update(version=VERSION)
         if not result.get("word"):
             return dict(result, match="missing", confidence="none")
@@ -261,6 +266,7 @@ class LexCore:
                 if ((directory / "signature").read_text() == discovery.signature(self.directory / "discovery.sqlite3")
                         and (directory / "glosses.bin").is_file()):
                     self._model = Vectors(directory)
+                    self._model.sentence_ranking = bool(self.grammar_weights)
             except (OSError, ValueError):
                 return None
         return self._model

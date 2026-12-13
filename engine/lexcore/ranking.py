@@ -215,6 +215,7 @@ def order(db, word, pos, pairs, context, model=None):
     shared = Counter(w for words, _, _ in evidence for w in words)
     frequent = frequent_reading(pairs, evidence, counts, shared)
     # With a strong grammatical cue, one or two topic words are often incidental.
+    sentence = model and model.sentence_ranking and index >= 0 and len(forms) >= 3
     use_model = model and query and (grammar_weight != 15 or len(query) >= 3)
     vector = model.embed(context, word) if use_model else None
     scores = []
@@ -248,7 +249,9 @@ def order(db, word, pos, pairs, context, model=None):
             )
             if score < 1.5:
                 score = 0
-            if vector:
+            if vector and sentence:
+                score += model.sentence_bonus(vector, word, sense)
+            elif vector:
                 similarity = model.affinity(vector, word, sense)
                 score += max(0, similarity - 0.11) * 12
             sense["contextScore"] = round(score, 3)

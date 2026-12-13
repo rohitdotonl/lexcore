@@ -24,3 +24,4 @@ jobs:
       - run: python3 -m builders.coverage
       - run: node --test tests/client.test.mjs
       - run: python3 -m builders.context_audit
+      - run: python3 -m builders.grammar_audit

@@ -15,6 +15,7 @@ ZERO = (0.0,) * 256
 class Vectors:
     def __init__(self, directory):
         self.directory = directory
+        self.sentence_ranking = False
         self.vocab = {term: i for i, term in enumerate(
             (directory / "vocab.txt").read_text().splitlines())}
         with (directory / "model.safetensors").open("rb") as file:
@@ -55,10 +56,21 @@ class Vectors:
         magnitude = math.hypot(*values) or 1
         return tuple(t / magnitude for t in values)
 
+    @staticmethod
+    def reading_text(sense):
+        return " ".join([sense["definition"], *sense["synonyms"][:4], sense.get("learnerDefinition", "")])
+
     def affinity(self, query, word, sense):
-        text = " ".join([sense["definition"], *sense["synonyms"][:4], sense.get("learnerDefinition", "")])
+        text = self.reading_text(sense)
         examples = " ".join(sense["examples"][:3])
         return max(DOT(query, self.embed(text, word)), 0.8 * DOT(query, self.embed(examples, word)))
+
+    def sentence_bonus(self, query, word, sense):
+        # Separate examples avoid diluting the closest usage with unrelated words.
+        text = self.reading_text(sense)
+        definition = DOT(query, self.embed(text, word))
+        example = max((DOT(query, self.embed(line, word)) for line in sense["examples"][:3]), default=0.)
+        return min(10, max(0, max(definition, 0.7 * example) - 0.10) * 30)
 
     @staticmethod
     def code(vector):
