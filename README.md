@@ -16,11 +16,11 @@ curl -fsSL https://raw.githubusercontent.com/rohitdotonl/lexcore/main/install.sh
 
 The [installer](install.sh) downloads LexCore from GitHub and builds the indexes on your computer.
 
-A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The three finished indexes use about 872 MB, including the offline search index. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
+A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The three finished indexes use about 916 MB, including the offline search index. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
 
 For optional offline semantic ranking, replace `| bash` in the install command with `| bash -s -- --semantic`. This downloads about 31 MB of pinned [MinishLab English embeddings](https://huggingface.co/minishlab/potion-base-8M) and builds a local search index. Allow about 42 MiB of additional disk space for the full edition or 35 MiB for compact. Once installed, ordinary updates reuse the model. No account, hosted inference or API key is required.
 
-Run the same command to update the code and verify your existing indexes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 160 MiB).
+Run the same command to update the code and verify your existing indexes. The first update from an older search index rebuilds it locally. If vectors are installed, it also regenerates their search codes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 160 MiB).
 
 Try your first lookup with `/usr/bin/python3 -m lexcore lookup dictionary --limit 1`. Add `$HOME/.local/bin` to PATH for the shorter `lexcore` command.
 
@@ -189,16 +189,24 @@ Use `--bucket 1` for the other reserved headwords. On that second set with vecto
 
 ### Reverse search evaluation
 
-Run `PYTHONPATH=engine python3 -m builders.reverse_audit`. The [prompt and answer lists](builders/reverse_audit.py) are fixed. The report prints misses and counts an answer if it matches one of the listed words. Results below compare the previous ranking with the subject-aware ranking on the same data.
+Run `PYTHONPATH=engine python3 -m builders.reverse_audit`. The [prompt and answer lists](builders/reverse_audit.py) are fixed. The report prints misses and counts an answer if it matches one of the listed words. The baseline is commit `f2f5bea`. The new index includes less common headwords. A whole-definition match can compete with common readings. Partial matches from this additional index require all the main query terms and no direct hit in the main index. For people and occupations, LexCore checks for literal matches as well as stemmed words so that “buildings” and “builds” carry different weight.
 
 | Profile and prompts | First before → after | Top five before → after |
 |---|---:|---:|
-| Enriched with vectors, 60 development prompts | 31 → 43 | 46 → 53 |
-| Enriched with vectors, 30 additional prompts | 16 → 17 | 20 → 22 |
-| Compact, 60 development prompts | 16 → 17 | 24 → 26 |
-| Compact, 30 additional prompts | 8 → 8 | 10 → 13 |
+| Enriched with vectors, 60 development prompts | 43 → 51 | 53 → 56 |
+| Enriched with vectors, 30 additional prompts | 17 → 22 | 22 → 26 |
+| Enriched without vectors, 60 development prompts | 41 → 46 | 53 → 55 |
+| Enriched without vectors, 30 additional prompts | 17 → 21 | 22 → 25 |
+| Compact, 60 development prompts | 17 → 17 | 26 → 29 |
+| Compact, 30 additional prompts | 8 → 8 | 13 → 13 |
+| Enriched with vectors, 30 person descriptions | 20 → 21 | 23 → 23 |
+| Compact, 30 person descriptions | 13 → 13 | 19 → 19 |
 
-The additional prompts were written after the initial tuning. These are small, AI-authored diagnostics. A valid synonym can be absent from the answer list. Verifying the part of speech is a separate check. Of 206 previews returned for the first 60 prompts, 205 opened to that part of speech with the enriched database. This does not establish that all 205 opened to the intended sense.
+These are small, AI-authored diagnostics used during development. The person descriptions include both *jewellery* and *jewelry*. A valid synonym can be absent from the answer list. Of 252 previews returned for the first 60 prompts, 251 opened to the same part of speech with enriched data and vectors. That does not establish whether each opened to the intended sense.
+
+On one local ARM64 run of all 120 descriptions in order with vectors and five results requested, median engine time rose from 1.0 to 1.8 ms and the 95th percentile rose from 8.1 to 9.7 ms. The slowest query took 108 ms. These measurements exclude startup and display time.
+
+The extra index uses about 44 MiB and covers 344,474 definitions for 306,499 headwords. Run `PYTHONPATH=engine python3 -m builders.extended_audit` to sample every 401st row with four to nine content words, excluding clues containing the answer as a content word. In literal mode, the target appeared in the top five for 338 of 340 full definitions and 313 of 340 shortened clues. The shortened clues omit the first content word and function words. These clues derive from the indexed text, so the check measures retrieval coverage.
 
 ### British and American readings
 

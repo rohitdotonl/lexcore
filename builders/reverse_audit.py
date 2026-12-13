@@ -102,6 +102,41 @@ a person who lives alone|hermit,recluse,solitary
 """.strip()
 
 
+# Frozen before scoring the first person-role refinement.
+ROLES = """
+a person who repairs cars|mechanic,car mechanic,auto mechanic,motor mechanic
+someone who makes bread|baker
+a person who studies rocks|geologist,petrologist
+a person who studies plants|botanist
+a person who keeps bees|beekeeper,apiarist,bee keeper
+someone who takes photographs|photographer
+someone who flies aircraft|pilot,aviator
+a person who makes statues|sculptor
+someone who treats sick animals|vet,veterinarian,veterinary surgeon
+someone who makes pots|potter,ceramist
+someone who repairs pipes|plumber
+a person who builds houses|builder,housebuilder,house builder,carpenter
+someone who writes music|composer,songwriter
+a person who directs an orchestra|conductor
+a person who makes jewellery|jeweller,jeweler,goldsmith
+a person who makes jewelry|jeweller,jeweler,goldsmith
+someone who repairs watches|watchmaker,horologist
+someone who looks after a garden|gardener,groundskeeper
+a person who writes for a newspaper|journalist,reporter,columnist
+a person who makes hats|hatter,milliner
+a person who cannot see|blind person,blind,blind man
+someone who collects coins|numismatist,coin collector
+a person who designs clothes|designer,fashion designer,dressmaker
+a person who translates books|translator
+someone who plays the piano|pianist,piano player
+someone who sells flowers|florist,flower seller
+a person who makes maps|cartographer,mapmaker,map maker
+a person who studies the ocean|oceanographer,oceanologist,marine scientist
+someone who fits electrical wiring|electrician
+a person who writes novels|novelist,author,writer
+""".strip()
+
+
 def cases(prompts=PROMPTS):
     for row in prompts.splitlines():
         clue, answers = row.split("|")
@@ -124,13 +159,14 @@ if __name__ == "__main__":
     with LexCore() as engine:
         total, first, five = audit(engine)
         extra, top, included = audit(engine, CHECK)
+        roles, matched, reachable = audit(engine, ROLES)
         previews = [hit for clue, _ in cases() for hit in engine.reverse(clue, limit=5)["results"]]
         consistent = 0
         for hit in previews:
             groups = engine.lookup(hit["word"], context=hit["definition"]).get("groups", [])
             consistent += bool(groups and groups[0]["pos"] == hit["pos"])
         print(f"Preview part of speech retained {consistent}/{len(previews)}")
-        line = f"Reverse search ({engine.data_profile}) — first {first}/{total}, top five {five}/{total}, extra prompts first {top}/{extra}, top five {included}/{extra}"
+        line = f"Reverse search ({engine.data_profile}) — first {first}/{total}, top five {five}/{total}, extra prompts first {top}/{extra}, top five {included}/{extra}, roles first {matched}/{roles}, top five {reachable}/{roles}"
         print(line)
         if path := os.getenv("GITHUB_STEP_SUMMARY"):
             with open(path, "a") as output:

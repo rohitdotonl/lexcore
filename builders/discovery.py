@@ -10,20 +10,24 @@ import zlib
 from lexcore import LexCore, core, data_path, discovery
 
 
-def rows(engine):
+def rows(engine, *, extended=False):
     if engine.data_profile == "oewn":
+        if extended:
+            return
         for word, raw in engine.db.execute("select key,entry from entries order by rowid"):
             entry = json.loads(zlib.decompress(raw))
             for sense in entry["senses"]:
                 yield word, entry["pos"], sense["definition"], "oewn", sense["synonyms"]
     else:
-        for word, raw in engine.db.execute("select key,data from supplements order by key"):
+        supplements = () if extended else engine.db.execute("select key,data from supplements order by key")
+        for word, raw in supplements:
             for src, pos, gloss, _, synonyms, _ in json.loads(zlib.decompress(raw))[0]:
                 yield word, pos, gloss, src, synonyms
         # Add primary dictionary definitions for common and Wordnet-backed words.
         # Keep source meanings distinct and never index inflection redirects as clues.
-        stream = engine.db.execute("""select key,entry from entries where key=word
-            and instr(key, ' ')=0 and key in (
+        membership = "not in" if extended else "in"
+        stream = engine.db.execute(f"""select key,entry from entries where key=word
+            and instr(key, ' ')=0 and key {membership} (
                 select key from supplements union select word from frequency where zipf>=200
             ) order by rowid""")
         for word, raw in stream:
@@ -35,6 +39,9 @@ def rows(engine):
                 if (sense.get("inflection") or not 8 <= len(gloss) <= 220
                         or core.LOW_PRIORITY.intersection(sense["tags"])
                         or gloss.startswith(("Alternative ", "Synonym of ", "Misspelling of "))):
+                    continue
+                if extended and (not word.isalpha() or "alt-of" in sense["tags"]
+                                 or "spelling of " in gloss.casefold()):
                     continue
                 yield word, entry["pos"], gloss, "wiktionary", sense["synonyms"]
 
@@ -87,6 +94,8 @@ def build(directory, output=None):
         db = sqlite3.connect(candidate)
         try:
             db.executescript("""
+                create virtual table extended using fts5(word unindexed, pos unindexed,
+                    gloss, tokenize='porter unicode61');
                 create table build(version integer, signature text);
                 create table neighbours(word text primary key, related text) without rowid;
                 create virtual table meanings using fts5(word unindexed, pos unindexed,
@@ -104,6 +113,9 @@ def build(directory, output=None):
                             do update set related=related || ' ' || excluded.related
                             where length(related)<64""", (word, " ".join(related[:2])))
             db.execute("insert into meanings(meanings) values('optimize')")
+            db.executemany("insert into extended values(?,?,?)",
+                           ((w, p, g) for w, p, g, _, _ in rows(engine, extended=True)))
+            db.execute("insert into extended(extended) values('optimize')")
             db.commit()
             if db.execute("pragma quick_check").fetchone() != ("ok",):
                 raise ValueError("Invalid discovery index")

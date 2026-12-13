@@ -2,7 +2,7 @@
 import re
 import sqlite3
 
-SCHEMA = 4
+SCHEMA = 5
 STOP = frozenset("""
 a an the that those this who which what how where when for to in of on and is are was
 be being or with from it by as at into its you your i my if has have having someone
@@ -26,7 +26,7 @@ def open_index(path, signature):
         return None
     try:
         if db.execute("select * from build").fetchone() == (SCHEMA, signature):
-            for table in ("phrases", "inflections", "neighbours", "meanings"):
+            for table in ("phrases", "inflections", "neighbours", "meanings", "extended"):
                 db.execute("select * from " + table + " limit 0")
             db.execute("pragma query_only=on")
             return db
@@ -51,6 +51,7 @@ SUBJECTS = {
     "study": r"study of|science of|branch of|science that|field of",
     "word": r"word|term|expression",
     "government": r"government|political system|form of rule",
+    "collection": r"collection|group|set|selection|series",
     "feeling": r"feeling|emotion|sense|state of mind",
 }
 
@@ -92,6 +93,7 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
     if semantic and re.match(r"^(?:a |the )?word\b", text.casefold()):
         category = "word"
     subject_pattern = re.compile(r"\b(?:" + SUBJECTS[category] + r")\b", re.I) if category else None
+    profession = bool(semantic and person and not negative)
     common = {}
     if category == "word":
         terms = ["word", *terms[:11]]
@@ -134,7 +136,7 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
 
     def add(word, pos, gloss, source, tier, rank):
         role = person and pos == "noun" and re.search(
-            r"\b(?:person|somebody|someone|one who|[a-z]+(?:er|or|ist) (?:who|of|and))\b", gloss, re.I)
+            r"\b(?:person|somebody|someone|one who|[a-z]+(?:er|or|ist) who)\b|^(?:an?|the) [a-z]+(?:er|or|ist) and\b", gloss, re.I)
         subject = field and pos == "noun" and re.search(
             r"\b(?:study of|science of|branch of)\b", gloss, re.I)
         if subject and re.search(r"[’']s?\s+[a-z]", gloss, re.I):
@@ -161,31 +163,73 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
         if subject_pattern and not negative:
             intent, bonus = subject_evidence(category, subject_pattern, word, pos, gloss, field)
             score += bonus
-        if semantic and person and not negative:
+        if profession:
             intent = bool(role and not re.search(r"\b(?:person|someone|somebody)['’]s\b", gloss, re.I))
             if re.search(r"\b(?:doctor|worker|professional|specialist|expert|individual) who\b", gloss, re.I):
                 intent = pos == "noun"
         # Compare category phrases and their full all-term matches together.
         # A narrow instance can happen to contain the exact clue.
+        if profession and tier < len(complete):
+            # A stemmed phrase match may refer to a different noun. Compare
+            # literal concepts across complete matches before accepting it.
+            found = set(concepts(gloss))
+            score += sum(t in found for t in terms) / len(terms)
+            if terms[-1] in found:
+                score += .45
+            if intent and re.search(r"\bwho\b", gloss, re.I):
+                score += .2
+            if tier <= 1:
+                tier = 0
+        if category in {"place", "study", "feeling", "collection", "government", "tool"} and not negative:
+            found = set(concepts(gloss))
+            if vector:
+                from .semantic import DOT
+                score += 1.5 * DOT(vector, model.embed(word))
+            for term in terms[1:]:
+                if term in found:
+                    if term not in common:
+                        common[term] = frequency(term) if frequency else 0
+                    score += max(.1, min(.8, (600 - common[term]) / 240))
         if category and len(terms) > 2 and tier <= 1:
             tier = 0
-        priority = (not intent, tier, not verbatim and not category, -score)
+        priority = (not intent, tier, not verbatim and not category and not profession, -score)
         if word not in hits or priority < hits[word][0]:
             hits[word] = priority, dict(word=word, pos=pos, definition=gloss, source=source)
 
     for tier, query in enumerate(queries):
         for rank, row in enumerate(search(query, 100)):
             add(*row, tier, rank)
-        if category and tier == 0 and len(hits) < 5 and len(queries) > 1:
+        if tier == 0 and len(queries) > 1 and ((category and len(hits) < 5) or profession):
             continue
         if hits and (not (person or field or negative or category) or any(not p[0] for p, _ in hits.values())):
             break
-    if category and len(terms) >= 3 and not any(not p[0] for p, _ in hits.values()):
+    # Only a whole definition can compete directly with common readings.
+    # Phrase fragments in obscure entries must not short-circuit retrieval.
+    if len(terms) >= 2:
+        allow_partial = not hits
+        for rank, (word, pos, gloss) in enumerate(db.execute(
+                """select word, pos, gloss from extended
+                   where extended match ? order by rank limit 32""", (" AND ".join(literal),))):
+            normalized = re.sub(r"^(?:a|an|the) ", "", " ".join(re.findall("[a-z]+", gloss.casefold())))
+            if normalized == phrase:
+                add(word, pos, gloss, "wiktionary", 0, rank)
+            elif allow_partial and set(terms).issubset(concepts(gloss)):
+                add(word, pos, gloss, "wiktionary", len(complete) - 1, rank + 8)
+    if category and len(terms) >= 3 and sum(not p[0] for p, _ in hits.values()) < 4:
         # Keep the subject and the most informative remaining concepts, allowing
         # a missing predicate, e.g. "a place where bread is made".
         for omitted in range(1, min(len(literal), 5)):
             query = " AND ".join(x for i, x in enumerate(literal) if i != omitted)
             for rank, row in enumerate(search(query, 30)):
+                add(*row, len(complete), rank)
+    if category and len(terms) >= 3 and sum(not p[0] for p, _ in hits.values()) < 4:
+        # A place may be defined as a building or park. Look for the
+        # subject class alongside a distinctive word from the description.
+        classes = [w for w in SUBJECTS[category].split("|") if w.isalpha()]
+        anchor = min(terms[1:], key=lambda w: frequency(w) or 350) if frequency else terms[-1]
+        if classes:
+            query = '"' + anchor + '" AND (' + " OR ".join('"' + w + '"' for w in classes) + ')'
+            for rank, row in enumerate(search(query, 35)):
                 add(*row, len(complete), rank)
     # A description often ends in its most discriminating noun. Preserve it in
     # a second retrieval pass rather than matching just the generic opening.

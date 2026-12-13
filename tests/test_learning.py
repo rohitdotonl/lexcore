@@ -221,3 +221,20 @@ class StudyTest(unittest.TestCase):
 
     def test_stale_index(self):
         self.assertIsNone(discovery.open_index(self.engine.directory / "discovery.sqlite3", "obsolete"))
+
+    def test_person_role_needs_more_than_a_word_ending(self):
+        if self.engine.data_profile != "enriched" or not self.engine.reverse("")["available"]:
+            self.skipTest("Requires enriched discovery index")
+        for clue, answer in (("someone who cuts hair", "barber"),
+                             ("a person who designs buildings", "architect")):
+            self.assertEqual(self.engine.reverse(clue, limit=1)["results"][0]["word"], answer)
+
+    def test_uncommon_words_search_without_vectors(self):
+        if self.engine.data_profile != "enriched" or not self.engine.reverse("")["available"]:
+            self.skipTest("Requires enriched discovery index")
+        for clue, answer in (("fear of flying", "aviophobia"), ("fear of snakes", "ophidiophobia")):
+            results = self.engine.reverse(clue, semantic=False)["results"]
+            hit = next(item for item in results if item["word"] == answer)
+            self.assertEqual(hit["source"], "wiktionary")
+            opened = self.engine.lookup(answer, context=hit["definition"])
+            self.assertEqual(opened["groups"][0]["senses"][0]["definition"], hit["definition"])
