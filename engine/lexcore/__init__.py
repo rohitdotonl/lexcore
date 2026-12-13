@@ -9,7 +9,7 @@ from . import core, discovery, grammar, study, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
 from .explanations import explanation
-from .spelling import expressions, frequency, lemmas
+from .spelling import expressions, frequency, lemmas, phrase_context
 
 VERSION = 1
 
@@ -184,7 +184,8 @@ class LexCore:
             separated = set()
             result["expressions"] = expressions(self.db, key, context, separated=separated)
             for phrase in result["expressions"][:3]:
-                entry = core.lookup(self.db, phrase, exact=True, context=context,
+                evidence = phrase_context(self.db, phrase, context)
+                entry = core.lookup(self.db, phrase, exact=True, context=evidence,
                                     model=self._vectors())
                 if not entry.get("groups"):
                     continue

@@ -205,6 +205,29 @@ def resolve(db, key):
     return key, "unresolved"
 
 
+def inflections_in(db, head, candidates):
+    slots = ",".join("?" for _ in candidates)
+    return {form for form, in db.execute(
+        f"select form from forms where form in ({slots}) and lemma=? "
+        f"union select form from exceptions where form in ({slots}) and lemma=?",
+        (candidates + [head]) * 2)}
+
+
+def phrase_context(db, phrase, sentence):
+    """Exclude the inflected head of a linked expression from topic evidence."""
+    head = phrase.split()[0]
+    words = list(re.finditer(r"[^\W\d_]+(?:['-][^\W\d_]+)*", sentence))
+    # Use indexed form lookups. Avoid scanning the entire inflection table.
+    candidates = list(dict.fromkeys(m[0].casefold() for m in words))[:300]
+    if not candidates or head in candidates:
+        return sentence
+    variants = inflections_in(db, head, candidates)
+    for match in words:
+        if match[0].casefold() in variants:
+            return sentence[:match.start()] + head + sentence[match.end():]
+    return sentence
+
+
 def expressions(db, key, context, *, separated=None):
     """Return attested expressions around an explicitly selected token."""
     parts = re.findall(
@@ -215,11 +238,7 @@ def expressions(db, key, context, *, separated=None):
         candidates = sorted(set(parts))[:300]
         if not candidates:
             return []
-        slots = ",".join("?" for _ in candidates)
-        inflected = {form for form, in db.execute(
-            f"select form from forms where form in ({slots}) and lemma=? "
-            f"union select form from exceptions where form in ({slots}) and lemma=?",
-            (candidates + [key]) * 2)}
+        inflected = inflections_in(db, key, candidates)
         parts = [key if part in inflected else part for part in parts]
     if key not in parts:
         return []

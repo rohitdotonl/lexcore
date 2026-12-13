@@ -171,6 +171,14 @@ class StudyTest(unittest.TestCase):
                 selected = self.engine.lookup(expected, context=link["definition"])
                 self.assertEqual(selected["groups"][0]["senses"][0]["id"], link["id"])
 
+    def test_inflected_idiom_does_not_vote_for_itself(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Needs the enriched idiom readings")
+        for key in ("kicked", "bucket"):
+            link = self.engine.lookup(key, context="He kicked the bucket.")["expression"]
+            self.assertEqual(link["word"], "kick the bucket")
+            self.assertIn("die", link["definition"].lower())
+
     def test_expression_uses_context(self):
         if self.engine.data_profile != "enriched":
             self.skipTest("Requires enriched readings")
