@@ -24,6 +24,32 @@ def reserved(rows, bucket=0):
             yield key, pos, line
 
 
+def held_out(engine, bucket):
+    """Group by headword and keep at most one unique sentence per reading."""
+    for word, rows in groupby(reserved(samples(engine), bucket), key=lambda row: row[0]):
+        result = engine.lookup(word, example_limit=None)
+        if result.get("key") != word or not result.get("groups"):
+            continue
+        if len(result["groups"]) == 1:
+            if len(result["groups"][0]["senses"]) < 2:
+                continue
+            single = True
+        else:
+            single = False
+        labels = {}
+        for group in result["groups"]:
+            for sense in group["senses"]:
+                labels[sense["id"]] = group["pos"]
+        cases = {}
+        for _, pos, line in rows:
+            ids = [s["id"] for g in result["groups"] for s in g["senses"]
+                   if any(x.casefold() == line.casefold() for x in s["examples"])]
+            if len(ids) == 1 and labels[ids[0]] == pos:
+                cases.setdefault(ids[0], line)
+        if cases:
+            yield word, single, labels, cases
+
+
 def compare(engine, baseline, bucket=0, *, definitions_only=False):
     if definitions_only:
         if not engine._vectors() or not baseline._vectors():
@@ -36,27 +62,9 @@ def compare(engine, baseline, bucket=0, *, definitions_only=False):
     if not engine.grammar_weights:
         raise ValueError("Build grammar weights first")
     multiple, single = Counter(), Counter()
-    for word, rows in groupby(reserved(samples(engine), bucket), key=lambda row: row[0]):
-        result = engine.lookup(word, example_limit=None)
-        if result.get("key") != word or not result.get("groups"):
-            continue
-        if len(result["groups"]) == 1:
-            if len(result["groups"][0]["senses"]) < 2:
-                continue
-            counts = single
-        else:
-            counts = multiple
-        labels = {}
-        for group in result["groups"]:
-            for sense in group["senses"]:
-                labels[sense["id"]] = group["pos"]
-        cases = {}
-        for _, pos, line in rows:
-            ids = [s["id"] for g in result["groups"] for s in g["senses"]
-                   if any(x.casefold() == line.casefold() for x in s["examples"])]
-            if len(ids) == 1 and labels[ids[0]] == pos:
-                cases.setdefault(ids[0], line)
-        counts["words"] += bool(cases)
+    for word, one_part, labels, cases in held_out(engine, bucket):
+        counts = single if one_part else multiple
+        counts["words"] += 1
         for target, line in cases.items():
             old = predict(baseline, word, line)
             new = predict(engine, word, line)

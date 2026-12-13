@@ -71,7 +71,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 
 ## Reading a result
 
-- A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. LexCore skips blank definitions and lone full stops. If no readings remain, it reports the entry as missing. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters.
+- A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. LexCore skips blank definitions and lone full stops. If no readings remain, it reports the entry as missing. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters. The confidence field describes headword resolution only. An exact headword can still have several plausible meanings.
 - Match reports exact, lemma, phrase, spacing, correction or missing. Confidence describes the headword match. Context scores describe sense evidence before the separate part-of-speech adjustment, with no probability interpretation. The engine uses definition, example and synonym overlap, neighboring words and a small set of reviewed cues. Short or ambiguous sentences can give the wrong sense. Explicit pos filters the results. Exact mode keeps the original spelling and bypasses redirection.
 - Groups represent parts of speech. Each has id, pos, level, total, offset, senses and regions. Offset and limit apply per group after ranking. An exhausted page has an empty senses list. An absent part of speech returns an empty groups list.
 - Sense fields include id, definition, tags, examples, synonyms, antonyms, regions, source and exampleSources. Optional fields include summary, contextScore and wordnetCount. Pass fields as a list to restrict sense output. The ID is always returned. Set example_limit=None in Python for all retained examples. Source data may itself be truncated. IDs depend on normalized headword, part of speech and definition, so ordering changes preserve them and edited glosses get new IDs.
@@ -211,6 +211,20 @@ Run `PYTHONPATH=engine python3 -m builders.grammar_audit --definitions-only` and
 | 1 | Multiple | 1,717 / 3,293 | 1,735 / 3,293 | 70 | 52 |
 
 The two sets together gained 87 exact matches across 10,813 cases. Grammatical category scores stayed unchanged. The study context check reached 1,133 / 2,500 and the inflection check reached 863 / 2,401. WiC test agreement rose from 833 to 854 / 1,400 (296 same and 558 different). Different-meaning pairs account for the gain, with ten fewer same-meaning pairs correct. These are repeated regression measurements. The two reserved sets show uneven gains and have been inspected during development.
+
+### How far down is the intended meaning?
+
+Run `PYTHONPATH=engine python3 -m builders.rank_audit` and repeat with `--bucket 1`. The audit uses the same reserved examples as the grammar comparison. It searches only the first part of speech chosen by the engine. If that choice is wrong, every cutoff counts a miss. Results below use the enriched engine with vectors at `a24d89c`.
+
+| Reserved bucket | Sentences | First | First two | First three | First five |
+|---|---:|---:|---:|---:|---:|
+| 0 | 5,384 | 2,948 | 3,935 | 4,331 | 4,646 |
+| 1 | 5,429 | 3,024 | 4,083 | 4,491 | 4,794 |
+| Combined | 10,813 | 5,972 | 8,018 | 8,822 | 9,440 |
+
+The intended reading was second in 2,046 cases and third in 804. Among the 4,123 sentences with only one possible part of speech, 2,469 matched first and 3,877 appeared in the first three. Short lists can help readers choose among meanings. These numbers do not measure how often readers actually find the right meaning.
+
+The gap between the first two context scores is a clue to ambiguity. With a tie or a lead below two points, the top reading matched in 1,669 of 4,379 cases (38.1%). With a lead of at least five points, it matched in 1,701 of 2,301 (73.9%). These diagnostic bands exclude single readings. Scores are uncalibrated and should never be displayed as probabilities.
 
 ### Reverse search evaluation
 

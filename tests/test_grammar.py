@@ -122,6 +122,21 @@ class SentenceFormsTest(unittest.TestCase):
                     self.assertIn(fragment, group["senses"][0]["definition"])
 
 
+class RankAuditTest(unittest.TestCase):
+    def test_only_the_selected_category_counts(self):
+        from builders.rank_audit import classify
+        group = dict(pos="verb", senses=[
+            dict(id="a", contextScore=4.001), dict(id="b", contextScore=2.001),
+            dict(id="c", contextScore=0)])
+        other = dict(pos="noun", senses=[dict(id="d", contextScore=15)])
+        self.assertEqual(classify([group, other], "b", "verb"), ("2 to under 5", 2))
+        self.assertEqual(classify([group, other], "d", "noun"), ("2 to under 5", None))
+        self.assertEqual(classify([other], "d", "noun"), ("one reading", 1))
+        self.assertEqual(classify([], "a", "verb"), ("missing", None))
+        group["senses"][0]["contextScore"] = 2.001
+        self.assertEqual(classify([group], "c", "verb"), ("tie", 3))
+
+
 class DefinitionTest(unittest.TestCase):
     def test_glosses_only_compete_within_a_part_of_speech(self):
         from lexcore.semantic import Vectors

@@ -8,7 +8,7 @@ from lexcore import LexCore, core
 from lexcore.ranking import order
 
 
-def first_reading(engine, word, sentence):
+def ranked_groups(engine, word, sentence, limit=None):
     # Do not let the sentence being tested vote for itself in the ranking.
     def without_sentence(db, key, pos, pairs, context, model=None):
         for s, _ in pairs:
@@ -16,7 +16,11 @@ def first_reading(engine, word, sentence):
         order(db, key, pos, pairs, context, model)
 
     with patch.object(core, "order", without_sentence):
-        groups = engine.lookup(word, context=sentence, limit=1).get("groups", [])
+        return engine.lookup(word, context=sentence, limit=limit).get("groups", [])
+
+
+def first_reading(engine, word, sentence):
+    groups = ranked_groups(engine, word, sentence, limit=1)
     return groups[0]["senses"][0] if groups else {}
 
 
