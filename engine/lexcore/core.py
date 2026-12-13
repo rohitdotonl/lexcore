@@ -311,11 +311,12 @@ def suggestions(db, words):
     labels = {}
     for word in words:
         if " " in word:
-            labels[word] = [g["pos"] for g in lookup(db, word)["groups"][:3]]
+            labels[word] = [g["pos"] for g in lookup(db, word).get("groups", [])[:3]]
         else:
             entries = decoded_entries(entry_rows(db, word))
             labels[word] = list(dict.fromkeys(e["pos"] for e in entries))[:3]
-    return {"suggestions": words, "parts": labels}
+    labels = {word: parts for word, parts in labels.items() if parts}
+    return {"suggestions": list(labels), "parts": labels}
 
 
 def entry_rows(db, key):
@@ -328,15 +329,16 @@ def entry_rows(db, key):
 
 
 def decoded_entries(rows):
-    return [
-        dict(
-            json.loads(
-                zlib.decompress(payload) if isinstance(payload, bytes) else payload
-            ),
-            spelling=word,
-        )
-        for word, payload in rows
-    ]
+    entries = []
+    for word, payload in rows:
+        entry = json.loads(zlib.decompress(payload) if isinstance(payload, bytes) else payload)
+        # Some source rows contain only a full stop after markup removal.
+        # Filter before choosing a primary sense or constructing a POS group.
+        entry["senses"] = [s for s in entry["senses"] if s["definition"].strip().rstrip(".")]
+        if entry["senses"]:
+            entry["spelling"] = word
+            entries.append(entry)
+    return entries
 
 
 def spelling_redirect(sense, spelling):
@@ -869,7 +871,9 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         return {"query": key, **suggestions(db, options)}
 
     own_entries = original if source == key else decoded_entries(rows)
-    if not exact and allow_correction and own_entries and own_entries[0]["senses"]:
+    if not own_entries:
+        return {"query": query, "suggestions": [], "parts": {}}
+    if not exact and allow_correction:
         first = own_entries[0]["senses"][0]
         typo = re.fullmatch(
             r"Misspelling of ([-'\w]+)\.?", first["definition"], re.IGNORECASE

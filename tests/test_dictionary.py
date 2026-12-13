@@ -25,6 +25,20 @@ class EngineTest(unittest.TestCase):
                     self.assertRegex(example.casefold(), rf"\b{word}\b")
                     self.assertEqual(sense["exampleSources"][example], "editorial")
 
+    def test_empty_gloss_is_not_a_reading(self):
+        from lexcore import core
+
+        empty = {"definition": "."}
+        real = {"definition": "A valid reading."}
+        rows = [("test", json.dumps({"pos": "noun", "senses": [empty]})),
+                ("test", json.dumps({"pos": "verb", "senses": [empty, real]}))]
+        self.assertEqual(core.decoded_entries(rows), [
+            {"spelling": "test", "pos": "verb", "senses": [real]}])
+        with patch.object(core, "entry_rows", return_value=rows[:1]):
+            self.assertEqual(self.d.lookup("test", exact=True)["match"], "missing")
+            self.assertEqual(core.suggestions(self.d.db, ["test", "test phrase"]),
+                             {"suggestions": [], "parts": {}})
+
     def test_public_api(self):
         result = self.d.lookup("dictionary", limit=1)
         self.assertEqual(result["key"], "dictionary")
