@@ -1,6 +1,8 @@
 """Candidate indexes and deterministic, bounded spelling suggestions."""
 
+import json
 import re
+import zlib
 from difflib import SequenceMatcher
 
 
@@ -127,23 +129,60 @@ def lemmas(db, key):
     ]
 
 
+OBJECTS = set("it them him her us me you something someone this that these those".split())
+DETERMINERS = set("a an the my your his her its our their some this that these those".split())
+PARTICLES = set("up down on off in out apart away back through around over across along together forward aside into about".split())
+
+
+def separation(db, phrase):
+    """Check the dictionary's own usage labels before allowing a gap."""
+    labels = set()
+    for raw, in db.execute("select entry from entries where key=?", (phrase,)):
+        entry = json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)
+        for sense in entry["senses"]:
+            labels.update(sense["tags"])
+    return "separable" if "separable" in labels else "inseparable" if "inseparable" in labels else ""
+
+
+def object_gap(db, words):
+    if len(words) == 1:
+        if words[0] in OBJECTS:
+            return True
+        # Bare plurals can be objects, as in "puts people down".
+        return bool(db.execute(
+            """select 1 from exceptions where form=? and pos='noun' and lemma != form
+               union all select 1 from forms join usage_hints on lemma=key
+               where form=? and pos='noun' and lemma != form limit 1""",
+            (words[0], words[0])).fetchone())
+    if not 2 <= len(words) <= 4 or words[0] not in DETERMINERS:
+        return False
+    if any(t in {"and", "or", "but", "to", "was", "is", "are", "of", "that"} for t in words[1:]):
+        return False
+    hint = db.execute("select pos from usage_hints where key=?", (words[-1],)).fetchone()
+    if not hint or hint[0] == "noun":
+        return True
+    # A word primarily used as a verb may still be a noun after a determiner.
+    return any(json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)["pos"] == "noun"
+               for raw, in db.execute("select entry from entries where key=?", (words[-1],)))
+
+
 def resolve(db, key):
     if db.execute("select 1 from entries where key=?", (key,)).fetchone():
         return key, "exact"
     words = key.split()
     if 1 < len(words) <= 12:
+        suffix = 2 if words[-2:] == ["out", "of"] else 1
+        if words[-suffix] in PARTICLES and object_gap(db, words[1:-suffix]):
+            for verb in [words[0], *(r["lemma"] for r in lemmas(db, words[0])[:3])]:
+                phrase = " ".join([verb, *words[-suffix:]])
+                if separation(db, phrase) == "separable":
+                    return phrase, "phrase"
         variants = [words]
-        if len(words) > 2 and words[1] in {
-            "it",
-            "them",
-            "him",
-            "her",
-            "us",
-            "me",
-            "you",
-            "something",
-            "someone",
-        }:
+        if len(words) > 2 and words[1] in OBJECTS and (
+            len(words) > 3 or db.execute(
+                "select 1 from sqlite_master where name='reading_list'"
+            ).fetchone()
+        ):
             variants.append(words[:1] + words[2:])
         for parts in variants:
             for i, part in enumerate(parts):
@@ -154,6 +193,8 @@ def resolve(db, key):
                     if db.execute(
                         "select 1 from entries where key=?", (candidate,)
                     ).fetchone():
+                        if parts is not words and separation(db, candidate) == "inseparable":
+                            continue
                         return candidate, "phrase"
     joined = db.execute(
         "select word from joined where fold=? order by word limit 2",
@@ -164,10 +205,10 @@ def resolve(db, key):
     return key, "unresolved"
 
 
-def expressions(db, key, context):
+def expressions(db, key, context, *, separated=None):
     """Return attested expressions around an explicitly selected token."""
     parts = re.findall(
-        "[^\\W\\d_]+(?:['-][^\\W\\d_]+)*", context.replace("’", "'").casefold()
+        r"[^\W\d_]+(?:['-][^\W\d_]+)*|[.!?;:,\n]", context.replace("’", "'").casefold()
     )
     if key not in parts and key.isalpha():
         # A caller may pass a lemma with a sentence containing only its inflection.
@@ -175,22 +216,56 @@ def expressions(db, key, context):
         if not candidates:
             return []
         slots = ",".join("?" for _ in candidates)
-        variants = {form for form, in db.execute(
+        inflected = {form for form, in db.execute(
             f"select form from forms where form in ({slots}) and lemma=? "
             f"union select form from exceptions where form in ({slots}) and lemma=?",
             (candidates + [key]) * 2)}
-        parts = [key if part in variants else part for part in parts]
+        parts = [key if part in inflected else part for part in parts]
     if key not in parts:
         return []
     found = []
-    roots = [a["lemma"] for a in lemmas(db, key)[:3]]
+    roots = {}
+
+    def variants(token):
+        if token not in roots:
+            roots[token] = [row["lemma"] for row in lemmas(db, token)[:3]] + [token]
+        return roots[token]
     # Bound work on repetitive input while checking later uses of the word.
     indices = [i for i, token in enumerate(parts) if token == key][:16]
-    checked = set()
+    # A particle may follow a pronoun or a short object. Accept only explicitly
+    # separable entries and only when the selected word is one of the two ends.
+    split = []
+    unlikely = set()
+    for i in indices:
+        for distance in range(2, 6):
+            for j in (i, i - distance) if key in PARTICLES else (i,):
+                end = j + distance
+                if j < 0 or end >= len(parts) or parts[end] not in PARTICLES:
+                    continue
+                # "Put the book on the table" uses a preposition, not "put on".
+                if (parts[end] in {"on", "off", "in", "over", "into", "through", "around", "down", "up"}
+                        and end + 1 < len(parts) and parts[end + 1] in DETERMINERS):
+                    if distance == 2 and parts[j + 1] in OBJECTS:
+                        unlikely.update(verb + " " + parts[j + 1] for verb in variants(parts[j]))
+                    continue
+                span = parts[j:end + 1]
+                if any(len(t) == 1 and not t.isalpha() for t in span) or not object_gap(db, span[1:-1]):
+                    continue
+                for verb in variants(parts[j]):
+                    suffixes = [parts[end]]
+                    if parts[end:end + 2] == ["out", "of"]:
+                        suffixes.insert(0, "out of")
+                    for suffix in suffixes:
+                        phrase = verb + " " + suffix
+                        if phrase not in split and separation(db, phrase) == "separable":
+                            split.append(phrase)
+    checked = set(split) | unlikely
     for size in range(min(7, len(parts)), 1, -1):
         for i in indices:
             for j in range(max(i - size + 1, 0), min(i + 1, len(parts) - size + 1)):
-                forms = [*roots, parts[j]] if parts[j] == key else [parts[j]]
+                if any(len(t) == 1 and not t.isalpha() for t in parts[j:j + size]):
+                    continue
+                forms = variants(parts[j])
                 for form in forms:
                     phrase = " ".join([form] + parts[j + 1 : j + size])
                     if phrase in checked:
@@ -198,4 +273,6 @@ def expressions(db, key, context):
                     checked.add(phrase)
                     if db.execute("SELECT 1 FROM entries WHERE key=?", (phrase,)).fetchone():
                         found.append(phrase)
-    return found
+    if separated is not None:
+        separated.update(split)
+    return split + found

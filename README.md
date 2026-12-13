@@ -120,6 +120,8 @@ const card = await dictionary.study(results[0].word)
 
 For a sentence containing an expression, look at `expression` before the single-word groups. For example, `bank` in “He banked on a quick recovery” can resolve to *bank on*. The selected headword stays available. Minor regional vowel variants appear in `ipaAlternatives` where supported.
 
+With the enriched data, try `engine.lookup("turned", context="She turned the light off.")` or enter `turned the light off` directly. LexCore checks for a separable reading of *turn off* and can also match the expression from *off*. This covers pronouns and some short noun phrases. A preposition, long object or ambiguous verb can still cause a miss. Punctuation such as a full stop prevents a phrase from spanning two sentences. Pass the returned phrase definition as context when opening the link.
+
 ## Vocabulary helpers
 
 `engine.suggest("f", limit=3)` returns up to three matches from the first letter. Read the words from `suggestions` and their parts of speech from `parts`, keyed by word. The default limit is eight. For a single letter, LexCore puts an exact match first and uses word frequency where available to rank the remaining words. Longer prefixes can also match phrases.
@@ -171,6 +173,12 @@ Run `PYTHONPATH=engine python3 -m builders.reverse_audit`. The [prompt and answe
 | Compact, 30 additional prompts | 8 → 8 | 10 → 13 |
 
 The additional prompts were written after the initial tuning. These are small, AI-authored diagnostics. A valid synonym can be absent from the answer list. Verifying the part of speech is a separate check. Of 206 previews returned for the first 60 prompts, 205 opened to that part of speech with the enriched database. This does not establish that all 205 opened to the intended sense.
+
+### Separated expressions
+
+Run `PYTHONPATH=engine python3 -m builders.phrase_audit` on enriched data. With local vectors, the new matcher linked the expected expression in 35 of 36 dictionary examples with intervening words, up from zero. It chose the exact source meaning in 27 of 36. Each tested sentence was removed from example scoring. This is a small development sample drawn from the same dictionary and excludes cases the extraction rules cannot recognise.
+
+A separate mechanical check inserted a pronoun into each of 106 indexed expressions labelled separable and selected each end in turn. All 212 checks returned the expected phrase and a compatible reading. This tests lookup mechanics only. Some generated combinations would be unnatural in conversation.
 
 Priorities for the next evaluation cycle
 

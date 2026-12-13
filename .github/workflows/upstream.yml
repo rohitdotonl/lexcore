@@ -26,3 +26,4 @@ jobs:
       - run: python3 -m builders.context_audit
       - run: python3 -m builders.reverse_audit
       - run: python3 -m builders.grammar_audit
+      - run: python3 -m builders.phrase_audit

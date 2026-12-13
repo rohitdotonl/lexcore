@@ -150,6 +150,50 @@ class StudyTest(unittest.TestCase):
                 self.assertEqual(reply["expression"]["word"], "bank on")
                 self.assertIn("rely", reply["expression"]["definition"])
 
+    def test_selected_part_of_inflected_phrase(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Requires the enriched expressions")
+        for word, line, expected in [
+            ("bucket", "He kicked the bucket.", "kick the bucket"),
+            ("hollow", "The words rang hollow.", "ring hollow"),
+            ("off", "She turned the light off.", "turn off"),
+            ("turned", "She turned the light off.", "turn off"),
+            ("take", "I took my shoes off.", "take off"),
+            ("looked", "We looked it up.", "look up"),
+            ("put", "I put it out.", "put out"),
+            ("talked", "They talked me out of it.", "talk out of"),
+            ("back", "They back it up.", "back up"),
+            ("woke", "They woke him up.", "wake up"),
+        ]:
+            with self.subTest(word=word):
+                link = self.engine.lookup(word, context=line)["expression"]
+                self.assertEqual(link["word"], expected)
+                selected = self.engine.lookup(expected, context=link["definition"])
+                self.assertEqual(selected["groups"][0]["senses"][0]["id"], link["id"])
+
+    def test_expression_uses_context(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Requires enriched readings")
+        for sentence, clue in (("The plane took off.", "plane"),
+                               ("I took my hat off.", "remove")):
+            link = self.engine.lookup("took", context=sentence)["expression"]
+            self.assertEqual(link["word"], "take off")
+            self.assertIn(clue, link["definition"].lower())
+
+    def test_object_gaps_and_boundaries(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Requires usage labels")
+        for query, expected in [("turned the light off", "turn off"),
+                                ("talked me out of", "talk out of"), ("wake him up", "wake up")]:
+            entry = self.engine.lookup(query)
+            self.assertEqual(entry["key"], expected)
+            self.assertIn("separable", entry["groups"][0]["senses"][0]["tags"])
+        for key, line, wrong in [("give", "We give. Up on the hill.", "give up"),
+                                 ("look", "I look him after.", "look after"),
+                                 ("put", "I put the book on the table.", "put on"),
+                                 ("turn", "Turn it. Off we go.", "turn off")]:
+            self.assertNotIn(wrong, self.engine.lookup(key, context=line)["expressions"])
+
     def test_reference_keeps_headword_and_credit(self):
         if self.engine.data_profile != "enriched":
             self.skipTest("Needs Wiktionary spelling references")

@@ -181,13 +181,18 @@ class LexCore:
             return dict(result, match="missing", confidence="none")
         word = result["key"]
         if context:
-            result["expressions"] = expressions(self.db, key, context)
+            separated = set()
+            result["expressions"] = expressions(self.db, key, context, separated=separated)
             for phrase in result["expressions"][:3]:
-                entry = core.lookup(self.db, phrase, exact=True)
+                entry = core.lookup(self.db, phrase, exact=True, context=context,
+                                    model=self._vectors())
                 if not entry.get("groups"):
                     continue
                 first = entry["groups"][0]
                 reading = first["senses"][0]
+                if phrase in separated:
+                    first, reading = next(((g, s) for g in entry["groups"] for s in g["senses"]
+                                           if "separable" in s["tags"]), (first, reading))
                 if not reading.get("inflection") and not core.LOW_PRIORITY.intersection(reading["tags"]):
                     result["expression"] = dict(word=phrase, pos=first["pos"], id=reading["id"],
                                                 definition=reading["definition"], source=reading["source"])

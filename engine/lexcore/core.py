@@ -854,6 +854,11 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         typo = re.fullmatch(
             r"Misspelling of ([-'\w]+)\.?", first["definition"], re.IGNORECASE
         )
+        # The first POS can be a misspelling while another is a valid phrase.
+        if typo and any(not s.get("inflection") and "misspelling" not in s["tags"]
+                        and not s["definition"].lower().startswith("misspelling of ")
+                        for entry in own_entries for s in entry["senses"]):
+            typo = None
         if typo and normalized(typo[1]) and normalized(typo[1]) != key:
             corrected = lookup(db, normalized(typo[1]), False, context, model=model, grammar_weights=grammar_weights)
             if corrected.get("word"):
@@ -941,6 +946,9 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
     if source == "lead":
         preferred_pos = "verb"
 
+    if strategy == "phrase" and len(query.split()) > len(source.split()) and not context:
+        for pairs in groups.values():
+            pairs.sort(key=lambda pair: "separable" not in pair[0]["tags"])
     selected_pos = select_supplement(groups, supplements, context, source) if context else None
     grammar_scores = adjustments(db, grammar_weights, source, context, groups)
     ordered = sorted(
