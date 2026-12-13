@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/rohitdotonl/lexcore/main/install.sh
 
 The [installer](install.sh) downloads LexCore from GitHub and builds the indexes on your computer.
 
-A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The finished indexes use about 768 MB. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
+A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The finished indexes use about 768 MB. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
 
 Run the same command to update the code and verify your existing indexes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 124 MiB).
 
@@ -84,7 +84,9 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 
 [GitHub Actions](https://github.com/rohitdotonl/lexcore/actions) runs the compact build, engine tests, 4,000 sampled lookups and [content benchmark](builders/benchmark.py) on every push and pull request. To score your own installation, run `PYTHONPATH=engine python3 -m builders.benchmark` from this checkout.
 
-The benchmark checks the first definition and part of speech for everyday words, the first meaning in context, irregular forms and UK and US phonetic transcriptions. It reports each category separately. A single missed case fails the check. The compact profile has 33 cases and the full profile has 46. These are regression checks for selected words. They do not measure overall accuracy or the sound quality of recordings.
+The benchmark checks the first definition and part of speech for everyday words, the first meaning in context, irregular forms and UK and US phonetic transcriptions. It reports each category separately. A single missed case fails the check. The compact profile has 49 cases and the full profile has 143. Paired sentences check changes in meaning and pronunciation, such as *She wound the clock* and *The wound healed quickly*. The full benchmark also checks 38 British and American spelling pairs in both directions. These are regression checks for selected words. They do not measure overall accuracy or the sound quality of recordings.
+
+The [study coverage report](builders/coverage.py) counts first definitions, examples and regional transcriptions across each profile’s study list. Run `PYTHONPATH=engine python3 -m builders.coverage` to find coverage gaps locally. Each profile has its own list, and the report measures availability only. Both workflows include it in their summaries.
 
 Every Monday at 04:27 UTC, the [upstream workflow](https://github.com/rohitdotonl/lexcore/actions/workflows/upstream.yml) checks all 14 source downloads, reports changed and unavailable files separately and builds the full profile only if every checksum matches. It then runs the tests and full benchmark. You can also start it from Actions or run `python3 -m builders.monitor` locally to check downloads alone. The weekly checks run on GitHub and never update local installations or accept new checksums automatically.
 

@@ -16,6 +16,15 @@ class EngineTest(unittest.TestCase):
         self.d = LexCore()
         self.addCleanup(self.d.close)
 
+    def test_study_examples(self):
+        for word in ("obdurate", "reticence", "equanimity", "ubiquitous"):
+            with self.subTest(word=word):
+                sense = self.d.lookup(word, example_limit=3)["groups"][0]["senses"][0]
+                self.assertEqual(len(set(sense["examples"])), 3)
+                for example in sense["examples"]:
+                    self.assertRegex(example.casefold(), rf"\b{word}\b")
+                    self.assertEqual(sense["exampleSources"][example], "editorial")
+
     def test_public_api(self):
         result = self.d.lookup("dictionary", limit=1)
         self.assertEqual(result["key"], "dictionary")

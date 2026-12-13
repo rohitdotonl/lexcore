@@ -53,6 +53,44 @@ REGIONAL = {
     "analyse": "analyze",
     "cheque": "check",
     "chequered": "checkered",
+    "millimetre": "millimeter",
+    "moustache": "mustache",
+    "organiser": "organizer",
+    "socialisation": "socialization",
+    "socialise": "socialize",
+    "sympathise": "sympathize",
+    "tumour": "tumor",
+    "unauthorised": "unauthorized",
+    "utilisation": "utilization",
+    "vigour": "vigor",
+    "organise": "organize",
+    "organisation": "organization",
+    "realise": "realize",
+    "recognise": "recognize",
+    "criticise": "criticize",
+    "prioritise": "prioritize",
+    "traveller": "traveler",
+    "kilometre": "kilometer",
+    "centimetre": "centimeter",
+    "flavour": "flavor",
+    "odour": "odor",
+    "rumour": "rumor",
+    "licence": "license",
+    "apologise": "apologize",
+    "normalise": "normalize",
+    "emphasise": "emphasize",
+    "optimise": "optimize",
+    "customise": "customize",
+    "specialise": "specialize",
+    "neighbourhood": "neighborhood",
+    "manoeuvre": "maneuver",
+    "counsellor": "counselor",
+    "fulfil": "fulfill",
+    "labelled": "labeled",
+    "cancelled": "canceled",
+    "enrolment": "enrollment",
+    "marvellous": "marvelous",
+    "sceptical": "skeptical",
 }
 # Brackets mark the two headwords in each note and the matching form in each example.
 CONFUSED = [
@@ -219,10 +257,11 @@ def normalize_examples(sense, word=""):
 
     def quality(line):
         historical = bool(
-            re.search(r"ſ|\[|…|^\d{4}|\b(thou|thee|thy|hath)\b", line, re.IGNORECASE)
+            re.search(r"ſ|\[|…|^\d{4}|\b(thou|thee|thy|hath|doth|maketh|shalt|thine)\b", line, re.IGNORECASE)
         )
         return (
             historical or len(line) > 150,
+            sources[line] != "editorial",
             not line.rstrip('”"').endswith((".", "!", "?")),
             not line[0].isupper(),
             len(line.split()) < 4,
@@ -624,7 +663,10 @@ def rank_senses(word, pos, senses, items, corpus, single):
         ):
             extra.extend(corpus[:3])
         for (term, fragment), lines in EXAMPLES.items():
-            if word == term and fragment in text:
+            if word != term:
+                continue
+            fragments = (fragment,) if isinstance(fragment, str) else fragment
+            if any(part in text for part in fragments):
                 extra.extend(lines)
                 sense["exampleSources"].update(dict.fromkeys(lines, "editorial"))
         for line in extra:

@@ -55,7 +55,8 @@ def build(directory, inputs=None):
         subprocess.run([sys.executable, "-B", HERE / script, base], cwd=directory,
                        env=dict(os.environ, PYTHONPATH=str(ENGINE)), check=True)
     metadata.build(base, directory, meta, populate_hints=True)
-    if base.stat().st_size + meta.stat().st_size > 960_000_000:
+    # Reserve 100 MB of the 2 GB budget for voices, code and cached recordings.
+    if base.stat().st_size + meta.stat().st_size > 1_900_000_000:
         raise ValueError("Indexes exceed the installed size budget")
     with LexCore(directory) as engine:
         for schema in ("main", "meta"):

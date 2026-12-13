@@ -21,3 +21,4 @@ jobs:
       - run: python3 -m unittest discover -s tests
       - run: python3 builders/smoke.py
       - run: python3 -m builders.benchmark
+      - run: python3 -m builders.coverage
