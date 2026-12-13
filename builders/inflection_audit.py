@@ -20,6 +20,7 @@ def audit(engine):
         seen = Counter(x.casefold() for s, _ in senses for x in s["examples"])
         for sense, pos in senses:
             line = next((x for x in sense["examples"] if seen[x.casefold()] == 1
+                         and sense["exampleSources"].get(x) != "lexcore-ai"
                          and 4 <= len(x.split()) <= 24 and x.endswith((".", "?", "!"))
                          and core.sentence_form(engine.db, word, x) != x), None)
             if not line:

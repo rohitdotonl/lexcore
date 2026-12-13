@@ -32,6 +32,7 @@ def audit(engine, maximum=2500, words=None):
         seen = Counter(line.casefold() for s in senses for line in s["examples"])
         for s in senses:
             line = next((x for x in s["examples"] if seen[x.casefold()] == 1
+                         and s["exampleSources"].get(x) != "lexcore-ai"
                          and 4 <= len(x.split()) <= 24 and x.endswith((".", "?", "!"))
                          and re.search(r"\b" + re.escape(word) + r"\b", x, re.I)
                          and not re.search(r"\[|…|\n", x)), None)

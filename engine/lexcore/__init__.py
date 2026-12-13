@@ -9,6 +9,7 @@ from . import core, discovery, grammar, study, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
 from .explanations import explanation
+from .study_examples import PRACTICE
 from .spelling import expressions, frequency, lemmas, phrase_context
 
 VERSION = 1
@@ -240,6 +241,12 @@ class LexCore:
                 if fields is None or "explanation" in fields:
                     if aid := explanation(sense, group["pos"]):
                         sense["explanation"] = aid
+                # Add practice material only after ordering, filtering and
+                # selecting the page. Prefer any attested examples.
+                practice = PRACTICE.get(sense["id"])
+                if practice and practice[0] == word and not sense["examples"]:
+                    sense["examples"] = list(practice[1])
+                    sense["exampleSources"] = dict.fromkeys(practice[1], "lexcore-ai")
                 sense["examples"] = sense["examples"][:example_limit]
                 sense["exampleSources"] = {
                     e: sense["exampleSources"][e] for e in sense["examples"]

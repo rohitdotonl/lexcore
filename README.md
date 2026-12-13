@@ -138,6 +138,10 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 [The context audit](builders/context_audit.py) takes up to 2,500 examples from ambiguous study words per profile and withholds the exact sentence from the example-overlap score. Run `PYTHONPATH=engine python3 -m builders.context_audit` to compare the result against choosing the default sense. This is a diagnostic on dictionary data. Related examples, duplicate meanings and ranking choices can affect it. It is not an independent estimate of accuracy in everyday reading.
 
+The enriched dictionary includes 330 prewritten AI practice sentences for 110 study meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
+
+The 2,637 first study meanings now include 2,384 with an example (previously 2,274), 1,088 with three examples (previously 978) and 1,892 with a sentence question (previously 1,782). These are availability counts.
+
 ### External same-meaning check
 
 [WiC 1.0 by Pilehvar and Camacho-Collados](https://pilehvar.github.io/wic/) asks whether two sentences use a noun or verb in the same sense. For noncommercial evaluation, download the authors’ archive under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and run the following commands. The archive is never installed or distributed with LexCore.

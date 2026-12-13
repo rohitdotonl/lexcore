@@ -41,6 +41,7 @@ def measure(engine):
         counts["Linked expressions"] += bool(result.get("phrases") or result.get("combinations"))
         counts["Inflected forms"] += bool(result.get("inflections"))
         examples = sense["examples"]
+        counts["AI practice examples"] += any(sense["exampleSources"][x] == "lexcore-ai" for x in examples)
         counts["At least one example"] += bool(examples)
         counts["Three distinct examples"] += len(set(examples)) == 3
         regions = {r["region"] for r in sense["regions"] if r["ipa"]}

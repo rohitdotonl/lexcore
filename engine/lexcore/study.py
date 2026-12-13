@@ -1,4 +1,4 @@
-"""Portable, stateless vocabulary material. Sentence prompts use attested examples."""
+"""Portable, stateless vocabulary material. Preserve the source of each prompt."""
 import re
 
 from .explanations import circular
@@ -33,10 +33,11 @@ def passage(db, word, sense):
         matches = list(pattern.finditer(line))
         if not matches:
             continue
-        for match in matches:
-            following = re.match(r"\s+([a-z]+)\b", line[match.end():].lower())
-            if following and following[1] in PREPOSITIONS:
-                patterns.setdefault(word + " " + following[1], line)
+        if sense["exampleSources"][line] != "lexcore-ai":
+            for match in matches:
+                following = re.match(r"\s+([a-z]+)\b", line[match.end():].lower())
+                if following and following[1] in PREPOSITIONS:
+                    patterns.setdefault(word + " " + following[1], line)
         if (prompt is None and 4 <= len(line.split()) <= 26
                 and line.rstrip('”"').endswith((".", "!", "?"))):
             prompt = dict(text=pattern.sub("____", line), answers=[m[0] for m in matches],
