@@ -143,6 +143,16 @@ def frequent_reading(pairs, evidence, counts, shared):
     return possible[0] if len(possible) == 1 else None
 
 
+def local_grammar(forms, index):
+    after = forms[index + 1] if 0 <= index < len(forms) - 1 else ""
+    before = forms[index - 1] if index > 0 else ""
+    # A nearby modal or a complete noun phrase beats a distant topic clue.
+    modal = before in ("will", "can", "should", "must", "would", "could", "please")
+    determiner = before in ("the", "a", "an", "my", "our", "his", "her", "their")
+    strong_noun = determiner and after in ("", "in", "on", "of", "from", "was", "is")
+    return before, after, modal, determiner, modal or strong_noun
+
+
 def order(db, word, pos, pairs, context, model=None):
     seen = {}
     for sense, entry in pairs:
@@ -168,12 +178,7 @@ def order(db, word, pos, pairs, context, model=None):
     query = tokens(context) - tokens(word)
     forms = re.findall("[a-z']+", context.casefold())
     index = forms.index(word) if word in forms else -1
-    after = forms[index + 1] if 0 <= index < len(forms) - 1 else ""
-    before = forms[index - 1] if index > 0 else ""
-    # A nearby modal or a complete noun phrase beats a distant topic clue.
-    modal = before in ("will", "can", "should", "must", "would", "could", "please")
-    determiner = before in ("the", "a", "an", "my", "our", "his", "her", "their")
-    strong_noun = determiner and after in ("", "in", "on", "of", "from", "was", "is")
+    before, after, modal, determiner, strong = local_grammar(forms, index)
     inferred = (
         "verb"
         if modal or before == "to"
@@ -181,7 +186,7 @@ def order(db, word, pos, pairs, context, model=None):
         if determiner
         else ""
     )
-    grammar_weight = 15 if modal or strong_noun else 2
+    grammar_weight = 15 if strong else 2
     if not inferred and index >= 0 and any(s["source"] != "oewn" for s, _ in pairs):
         if before in ("we", "they", "you", "i", "never", "don't", "did", "may", "might"):
             inferred = "verb"

@@ -5,7 +5,8 @@ import math
 import mmap
 import struct
 
-from .ranking import tokens
+from .grammar import WORDS
+from .ranking import local_grammar, tokens
 
 DOT = getattr(math, "sumprod", lambda x, y: sum(a * b for a, b in zip(x, y)))
 ROW = struct.Struct("<256f")
@@ -71,6 +72,26 @@ class Vectors:
         definition = DOT(query, self.embed(text, word))
         example = max((DOT(query, self.embed(line, word)) for line in sense["examples"][:3]), default=0.)
         return min(10, max(0, max(definition, 0.7 * example) - 0.10) * 30)
+
+    def refine_definitions(self, groups, word, sentence):
+        """Compare plain glosses after grammar has chosen the part of speech."""
+        terms = WORDS.findall(sentence.casefold())
+        if not self.sentence_ranking or len(terms) < 3 or terms.count(word) != 1:
+            return
+        *_, strong = local_grammar(terms, terms.index(word))
+        if strong and len(tokens(sentence) - tokens(word)) < 3:
+            return
+        query = self.embed(sentence, word)
+        if query == ZERO:
+            return
+        for _, pairs in groups:
+            if len(pairs) < 2:
+                continue
+            for sense, _ in pairs:
+                gloss = self.embed(sense["definition"], word)
+                bonus = 8 * max(0, DOT(query, gloss))
+                sense["contextScore"] = round(sense["contextScore"] + bonus, 3)
+            pairs.sort(key=lambda pair: -pair[0]["contextScore"])
 
     @staticmethod
     def code(vector):

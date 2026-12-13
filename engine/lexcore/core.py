@@ -1117,6 +1117,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
     if (grammar_weights and evidence and not selected_pos
             and not any(pairs[0][0]["definition"] == context for _, pairs in ordered)):
         refine_usage(ordered, source, evidence)
+        if model:
+            model.refine_definitions(ordered, source, evidence)
 
     ipa_lookup = {}
     for spelling in (source, partner):

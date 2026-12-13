@@ -157,7 +157,7 @@ On the enriched installation with vectors at `ef03c5a`, LexCore got 380 of 638 d
 
 ### Measured baseline and next steps
 
-The enriched installation with optional local vectors produced these results on 14 December 2026. The compact profile uses different data.
+The enriched installation with optional local vectors produced this baseline before the final definition comparison on 14 December 2026. The compact profile uses different data.
 
 | Check | Result | Interpretation |
 |---|---:|---|
@@ -190,6 +190,21 @@ The optional semantic model compares each of up to three examples separately wit
 Run `PYTHONPATH=engine python3 -m builders.grammar_audit` against an enriched installation to compare with the previous ranker on the same examples. Results depend on whether optional vectors are installed. The local run above used 1,593 headwords with multiple parts of speech and 1,423 additional headwords with multiple meanings in one part of speech. In the second group, choosing a grammatical category cannot improve the result. The small gain there is weaker evidence for generalisation. The training split excludes study headwords and reserves two of ten hash buckets. This comparison uses bucket zero, excludes duplicate sentences and sentences repeated verbatim in training, and withholds the tested example from sense scoring. It uses one example per eligible meaning. The labels come from the dictionary itself. These results do not establish accuracy on independently annotated prose.
 
 Use `--bucket 1` for the other reserved headwords. On that second set with vectors, exact matches rose from 1,406 to 1,717 of 3,293 among words with several parts of speech. Grammatical category matches rose from 2,455 to 2,912. Among words with one part of speech, exact matches rose from 1,217 to 1,246 of 2,136, with 88 gains and 59 losses. Both buckets compare the combined grammar and sentence changes against disabling those features on the same installation.
+
+### Comparing definitions within a part of speech
+
+With grammar and vectors enabled, a final comparison scores the sentence against each definition alone. This gives the definition a separate vote even when a synonym or example dominates the earlier similarity score. It adds up to eight points within each grammatical category and preserves the order of categories. Repeated targets, selected glosses and short contexts with strong grammatical cues bypass the extra comparison.
+
+Run `PYTHONPATH=engine python3 -m builders.grammar_audit --definitions-only` and repeat with `--bucket 1`. Both sides use the same grammar and examples. The baseline disables only the last comparison.
+
+| Reserved bucket | Parts of speech | Before | After | Gains | Losses |
+|---|---|---:|---:|---:|---:|
+| 0 | One | 1,176 / 1,987 | 1,180 / 1,987 | 65 | 61 |
+| 1 | One | 1,246 / 2,136 | 1,289 / 2,136 | 108 | 65 |
+| 0 | Multiple | 1,746 / 3,397 | 1,768 / 3,397 | 74 | 52 |
+| 1 | Multiple | 1,717 / 3,293 | 1,735 / 3,293 | 70 | 52 |
+
+The two sets together gained 87 exact matches across 10,813 cases. Grammatical category scores stayed unchanged. The study context check reached 1,133 / 2,500 and the inflection check reached 863 / 2,401. WiC test agreement rose from 833 to 854 / 1,400 (296 same and 558 different). Different-meaning pairs account for the gain, with ten fewer same-meaning pairs correct. These are repeated regression measurements. The two reserved sets show uneven gains and have been inspected during development.
 
 ### Reverse search evaluation
 

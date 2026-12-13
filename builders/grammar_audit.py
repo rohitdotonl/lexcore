@@ -24,10 +24,15 @@ def reserved(rows, bucket=0):
             yield key, pos, line
 
 
-def compare(engine, baseline, bucket=0):
-    baseline.grammar_weights = {}
-    if baseline._model is not None:
-        baseline._model.sentence_ranking = False
+def compare(engine, baseline, bucket=0, *, definitions_only=False):
+    if definitions_only:
+        if not engine._vectors() or not baseline._vectors():
+            raise ValueError("Install semantic vectors for this comparison")
+        baseline._model.refine_definitions = lambda *args: None
+    else:
+        baseline.grammar_weights = {}
+        if baseline._model is not None:
+            baseline._model.sentence_ranking = False
     if not engine.grammar_weights:
         raise ValueError("Build grammar weights first")
     multiple, single = Counter(), Counter()
@@ -68,9 +73,11 @@ def compare(engine, baseline, bucket=0):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bucket", type=int, choices=(0, 1), default=0)
+    parser.add_argument("--definitions-only", action="store_true",
+                        help="Disable only the final definition comparison in the baseline")
     args = parser.parse_args()
     with LexCore() as engine, LexCore() as baseline:
-        for label, result in compare(engine, baseline, args.bucket).items():
+        for label, result in compare(engine, baseline, args.bucket, definitions_only=args.definitions_only).items():
             if not result["cases"]:
                 raise ValueError("No evaluation cases")
             report = f"Reserved bucket {args.bucket}, {label} — " + ", ".join(f"{k} {v}" for k, v in result.items())

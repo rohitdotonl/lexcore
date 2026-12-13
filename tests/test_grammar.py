@@ -107,6 +107,27 @@ class SentenceFormsTest(unittest.TestCase):
                     self.assertIn(fragment, group["senses"][0]["definition"])
 
 
+class DefinitionTest(unittest.TestCase):
+    def test_glosses_only_compete_within_a_part_of_speech(self):
+        from lexcore.semantic import Vectors
+        model = Vectors.__new__(Vectors)
+        model.sentence_ranking = True
+        model.embed = lambda text, word: (1., 0.) if "river" in text else (0., 1.)
+
+        def entry(definition, score):
+            return ({"definition": definition, "contextScore": score}, None)
+
+        groups = [("noun", [entry("cash", 2), entry("river shore", 1)]),
+                  ("verb", [entry("turn", 14), entry("river", 1)])]
+        for line in ("river bank", "a bank by a river bank", "by the river"):
+            model.refine_definitions(groups, "bank", line)
+            self.assertEqual(groups[0][1][0][0]["definition"], "cash")
+        model.refine_definitions(groups, "bank", "a bank by the river")
+        self.assertEqual([pos for pos, _ in groups], ["noun", "verb"])
+        self.assertEqual(groups[0][1][0][0]["definition"], "river shore")
+        self.assertEqual(groups[1][1][0][0]["definition"], "turn")
+
+
 class UsageTest(unittest.TestCase):
     def rank(self, line, pos, word, labels, scores):
         senses = [({"tags": tags, "contextScore": score, "index": index}, None)
