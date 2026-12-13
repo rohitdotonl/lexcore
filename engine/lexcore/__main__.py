@@ -5,7 +5,7 @@ import sys
 
 from . import VERSION, LexCore
 
-ACTIONS = ("lookup", "suggest", "analyze", "synonyms", "pronounce")
+ACTIONS = ("lookup", "suggest", "analyze", "synonyms", "pronounce", "reverse", "study")
 
 
 def serve(engine):
@@ -39,6 +39,13 @@ def main():
             cmd.add_argument("--exact", action="store_true")
         if action in ("lookup", "suggest", "synonyms"):
             cmd.add_argument("--limit", type=int, default=argparse.SUPPRESS)
+        if action == "study":
+            cmd.add_argument("--context", default="")
+            cmd.add_argument("--pos")
+            cmd.add_argument("--sense-id")
+        if action == "reverse":
+            cmd.add_argument("--limit", type=int, default=8)
+            cmd.add_argument("--literal", action="store_false", dest="semantic")
         if action == "lookup":
             cmd.add_argument("--offset", type=int, default=0)
             cmd.add_argument("--example-limit", type=int, default=3)

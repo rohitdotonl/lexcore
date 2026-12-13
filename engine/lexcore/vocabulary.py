@@ -41,3 +41,19 @@ def study_words(db):
         ORDER BY levels.word
     """).fetchall()
     return tuple(row[0] for row in words)
+
+
+def focus_examples(db, result):
+    """A synonym's example is not an example of this headword."""
+    key = result["key"]
+    if not key.isalpha():
+        return
+    senses = [s for g in result["groups"] for s in g["senses"]]
+    spelling = re.compile(r"(?<![\w-])" + re.escape(key) + r"(?![\w-])", re.I)
+    pending = [s for s in senses if any(not spelling.search(x) for x in s["examples"])]
+    if not pending:
+        return
+    forms = example_forms(db, {"key": key, "groups": [{"senses": pending}]})[0]
+    match = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, forms)) + r")(?![\w-])", re.I)
+    for sense in pending:
+        sense["examples"] = [x for x in sense["examples"] if match.search(x)]

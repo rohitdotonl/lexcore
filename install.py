@@ -76,6 +76,7 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None):
             if (stage / "tts").is_dir() and not (data / "tts").exists():
                 shutil.copytree(stage / "tts", data / "tts", symlinks=True)
     from builders.public import copy_notices
+    from builders import discovery
     if full and existing:
         from lexcore import LexCore
         with LexCore(data) as engine:
@@ -91,7 +92,10 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None):
                 compact.build(candidate, archive)
             receipt = candidate / manifest.name
             receipt.write_text("".join(f"{checksum(candidate / n)}  {n}\n" for n in names))
-            publish(candidate, data, (*names, manifest.name))
+            discovery.build(candidate)
+            publish(candidate, data, (*names, "discovery.sqlite3", manifest.name))
+    else:
+        discovery.build(data)
     copy_notices(data)
     for path in (ROOT / "docs/sources").glob("*.txt"):
         if path.is_file():

@@ -115,6 +115,34 @@ CUES = {
 }
 
 
+def surroundings(word, text):
+    """Local two-word windows including the headword, for recurring constructions."""
+    words = re.findall("[a-z']+", text.casefold())
+    return {(offset, words[i + offset]) for i, token in enumerate(words) if token == word
+            for offset in (-1, 1) if 0 <= i + offset < len(words)}
+
+
+def frequent_reading(pairs, evidence, counts, shared):
+    """Break a weak default only with a dominant usage count and distinctive words."""
+    if len(pairs) < 2 or not counts:
+        return None
+    first = min((s for s, _ in pairs), key=lambda s: s["_priority"])
+    if any(len(s.split()) >= 4 and not re.search(r"ſ|…|\[|\n", s)
+           for s in first["examples"]):
+        return None
+    gloss, count = max(counts, key=lambda row: row[1])
+    if count < 10 or count * 2 <= sum(n for _, n in counts):
+        return None
+    possible = []
+    for i, (words, _, _) in enumerate(evidence):
+        matched = gloss & words
+        if not any(shared[t] == 1 and len(t) >= 4 for t in matched):
+            continue
+        if len(matched) >= 2 or (count >= 20 and len(words) <= 2 and matched):
+            possible.append(i)
+    return possible[0] if len(possible) == 1 else None
+
+
 def order(db, word, pos, pairs, context):
     seen = {}
     for sense, entry in pairs:
@@ -154,6 +182,16 @@ def order(db, word, pos, pairs, context):
         else ""
     )
     grammar_weight = 15 if modal or strong_noun else 2
+    if not inferred and index >= 0 and any(s["source"] != "oewn" for s, _ in pairs):
+        if before in ("we", "they", "you", "i", "never", "don't", "did", "may", "might"):
+            inferred = "verb"
+        elif before in ("very", "quite", "too", "seems", "became", "rather"):
+            inferred = "adj"
+        elif after in ("is", "was", "has", "of"):
+            inferred = "noun"
+        elif word.endswith("ly") and after:
+            inferred = "adv"
+    window = surroundings(word, context) if context else set()
     evidence = []
     for sense, _ in pairs:
         words = tokens(sense["definition"]) - tokens(word)
@@ -175,6 +213,7 @@ def order(db, word, pos, pairs, context):
             )
         )
     shared = Counter(w for words, _, _ in evidence for w in words)
+    frequent = frequent_reading(pairs, evidence, counts, shared)
     scores = []
     for i, ((sense, entry), (words, syn, examples)) in enumerate(zip(pairs, evidence)):
         score = 0
@@ -188,9 +227,18 @@ def order(db, word, pos, pairs, context):
                 ),
                 default=0,
             )
+            neighbours = set()
+            if window and sense["source"] != "oewn":
+                for line in sense["examples"]:
+                    neighbours.update(surroundings(word, line))
+            local = sum(0.6 if t in {"a", "an", "the", "this", "my", "his", "her"} else 2
+                        for _, t in window & neighbours)
+            additional = tokens(sense.get("learnerDefinition", "")) - words
             score = (
                 cues
                 + grammar_weight * (pos == inferred)
+                + local
+                + min(2, len(query & additional))
                 + sum(4 / shared[w] for w in query & words)
                 + 3 * len(query & syn)
                 + min(2, len(query & examples))
@@ -205,6 +253,7 @@ def order(db, word, pos, pairs, context):
                 (
                     -score,
                     *priority,
+                    i != frequent,
                     0 if i == 0 else 1 + i // 5,
                     -min(10, sense.get("wordnetCount", 0)),
                     i,

@@ -4,6 +4,7 @@ import re
 import unicodedata
 import zlib
 
+from .alignment import align
 from .examples import EXAMPLES
 from .ranking import identifier, order
 from .spelling import correct, lemmas, resolve
@@ -260,7 +261,7 @@ def normalize_examples(sense, word=""):
             re.search(r"ſ|\[|…|^\d{4}|\b(thou|thee|thy|hath|doth|maketh|shalt|thine)\b", line, re.IGNORECASE)
         )
         return (
-            historical or len(line) > 150,
+            historical or len(line) > 150 or "\n" in line,
             sources[line] != "editorial",
             not line.rstrip('”"').endswith((".", "!", "?")),
             not line[0].isupper(),
@@ -399,6 +400,15 @@ def counterpart_entry(entry, sense, entries):
     ):
         return same_pos[0]
     return None
+
+
+def regional_variants(raw):
+    """Keep minor vowel variants together. Avoid mixing stress shifts or consonant changes."""
+    variants = list(dict.fromkeys(raw.split(", ")))
+    if not all(re.fullmatch(r"/[^/,]+/", v) for v in variants):
+        return []
+    skeletons = {re.sub("[aeiouæɑɒəɛɪɔʊʌɜɝɚːˌ]", "", v) for v in variants}
+    return variants if len(skeletons) == 1 else []
 
 
 def pronunciation_rows(entry, counterpart, variant_region):
@@ -566,6 +576,7 @@ def rank_senses(word, pos, senses, items, corpus, single):
     ]
     simple = next((g for src, g, *_ in candidates if src == "simple"), None)
 
+    aligned = align(senses, candidates, keywords, word)
     for index, (sense, entry) in enumerate(senses):
         text = sense["definition"]
         reviewed = bool(start and text.startswith(start))
@@ -576,7 +587,8 @@ def rank_senses(word, pos, senses, items, corpus, single):
         sense["source"] = entry["provider"]
         terms = keywords(text, word)
         priority = 0
-        for src, gloss, examples, synonyms, family, tokens in candidates:
+        for j, (src, gloss, examples, synonyms, family, tokens) in enumerate(candidates):
+            supported = aligned.get(j) == index
             overlap = len(tokens & terms)
             same = text.lower().rstrip(".") == gloss.lower().rstrip(".")
             linked = bool(set(synonyms).intersection(sense["synonyms"]))
@@ -593,7 +605,18 @@ def rank_senses(word, pos, senses, items, corpus, single):
                     and gloss.startswith(WN_READINGS[word, pos])
                 )
             )
-            if not (strong or matched):
+            if supported:
+                if (src == "simple" and gloss == simple and not sense.get("inflection")
+                        and not senses[0][0].get("examples") and index < 6
+                        and not LOW_PRIORITY.intersection(sense["tags"])):
+                    priority = 2
+                if src == "wn":
+                    sense["peers"] = synonyms
+                    sense["derivatives"] = family
+                if (src == "simple" and len(gloss) <= 160 and gloss.endswith(".")
+                        and not re.search(r"[<>\[\]{}]|\b[xy]\b", gloss)):
+                    sense.setdefault("learnerDefinition", gloss)
+            if not (supported or strong or matched):
                 continue
             if (
                 src == "simple"
@@ -606,7 +629,7 @@ def rank_senses(word, pos, senses, items, corpus, single):
                 and (same or linked)
                 and not senses[0][0].get("examples")
             ):
-                priority = 1
+                priority = max(priority, 1)
             for line in examples:
                 if not re.search(
                     r"(?<!\w)" + re.escape(word) + r"(?:s|ed|ing|d|es)?(?!\w)",
@@ -959,6 +982,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False):
                     )
                 elif not ambiguous and extra and "," not in extra:
                     row.update(ipa=extra, ipaSource="ipa-dict")
+                elif not ambiguous and extra and (variants := regional_variants(extra)):
+                    row.update(ipa=variants[0], ipaSource="ipa-dict", ipaAlternatives=variants[1:])
                 elif (
                     source == "read"
                     and "past" in sense["tags"]
@@ -973,6 +998,10 @@ def lookup(db, key, allow_correction=True, context="", exact=False):
             sense["regions"] = regions
             if not senses:
                 gloss = sense["definition"]
+                plain = sense.get("learnerDefinition")
+                if (plain and len(plain) < 0.8 * len(gloss) and not sense.get("summary")
+                        and not READINGS.get((source, pos))):
+                    sense.update(summary=plain, summarySource="simple")
                 if not sense.get("summary") and len(gloss) > 165:
                     short_gloss = re.split(r"; |(?<=\.) ", gloss, maxsplit=1)[0]
                     if 22 <= len(short_gloss) < len(gloss) and short_gloss.count(

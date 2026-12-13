@@ -169,6 +169,17 @@ def expressions(db, key, context):
     parts = re.findall(
         "[^\\W\\d_]+(?:['-][^\\W\\d_]+)*", context.replace("’", "'").casefold()
     )
+    if key not in parts and key.isalpha():
+        # A caller may pass a lemma with a sentence containing only its inflection.
+        candidates = sorted(set(parts))[:300]
+        if not candidates:
+            return []
+        slots = ",".join("?" for _ in candidates)
+        variants = {form for form, in db.execute(
+            f"select form from forms where form in ({slots}) and lemma=? "
+            f"union select form from exceptions where form in ({slots}) and lemma=?",
+            (candidates + [key]) * 2)}
+        parts = [key if part in variants else part for part in parts]
     if key not in parts:
         return []
     found = []
@@ -179,7 +190,7 @@ def expressions(db, key, context):
     for size in range(min(7, len(parts)), 1, -1):
         for i in indices:
             for j in range(max(i - size + 1, 0), min(i + 1, len(parts) - size + 1)):
-                forms = [parts[j], *roots] if parts[j] == key else [parts[j]]
+                forms = [*roots, parts[j]] if parts[j] == key else [parts[j]]
                 for form in forms:
                     phrase = " ".join([form] + parts[j + 1 : j + size])
                     if phrase in checked:

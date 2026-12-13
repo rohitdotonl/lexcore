@@ -16,9 +16,9 @@ curl -fsSL https://raw.githubusercontent.com/rohitdotonl/lexcore/main/install.sh
 
 The [installer](install.sh) downloads LexCore from GitHub and builds the indexes on your computer.
 
-A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The finished indexes use about 768 MB. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
+A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The three finished indexes use about 842 MB, including the offline search index. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
 
-Run the same command to update the code and verify your existing indexes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 124 MiB).
+Run the same command to update the code and verify your existing indexes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 160 MiB).
 
 Try your first lookup with `/usr/bin/python3 -m lexcore lookup dictionary --limit 1`. Add `$HOME/.local/bin` to PATH for the shorter `lexcore` command.
 
@@ -31,7 +31,7 @@ Run `python3 install.py --auto` to install or update without the shell wrapper. 
 | | Compact | Full (default) |
 | --- | --- | --- |
 | Distinct words and expressions | 126,570 | 1,374,256 |
-| Approximate local footprint | 124 MiB | 732 MiB |
+| Approximate local footprint | 160 MiB | 803 MiB |
 | Definitions, synonyms, examples, spelling suggestions and IPA | Where available | Where available |
 | Additional idioms, CEFR levels, word frequencies and recorded pronunciation links | Unavailable | Where available |
 
@@ -41,6 +41,8 @@ The compact build uses [Open English Wordnet](https://en-word.net/). It runs off
 
 ```sh
 lexcore lookup bank --context 'We sat on the river bank.' --limit 1 --fields definition,examples
+lexcore reverse 'fear of heights'
+lexcore study depend --context 'It depends on the weather.'
 lexcore lookup mice
 lexcore analyze running
 lexcore suggest affe
@@ -74,6 +76,33 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 - The enriched profile also uses Wiktionary, EnglishCue, Simple English Wiktionary, Open English WordNet, Tatoeba and editorial examples. Older imported multiword entries combine sources under simple/wn. The regional IPA supplements skip ambiguous readings. Synthetic voices can still mispronounce unusual words. The optional wordnetCount is matched conservatively by overlapping glosses.
 - In the enriched profile, frequency comes from wordfreq. English Zipf scores of 5 and above are labeled very common, 4 to under 5 common, 3 to under 4 less common and lower values rare. CEFR-J and Octanove levels apply to the word and part of speech. Neither field is a rating of an individual sense. Missing values stay null.
 
+## Find a word by meaning
+
+Try `lexcore reverse "person who collects stamps"` or `engine.reverse("study of birds")`. The response has an `available` flag and a ranked list of `results` with a word, part of speech, definition and source. Send up to 512 characters. The engine uses the first 12 distinct content words and returns up to eight results by default. Set `limit` between 1 and 50.
+
+The local SQLite FTS5 index searches Simple English Wiktionary and Wordnet definitions where available. Compact installations use Wordnet alone. The engine tries all of the literal concepts first, then uses related terms, inflections and clues about the kind of answer you want. It can fall back to partial matches. Use `--literal` or `semantic=False` to turn off expansion. This is lexical search. Ambiguous terms, paraphrases and gaps in the indexed sources can produce poor results. No hosted model or account is required.
+
+## Study cards and app integration
+
+Use `engine.study("depend")["card"]` to prepare one reading. Pass `context` or `pos` to narrow the choice. To revisit exactly the reading you saved, pass its `sense_id` or the CLI option `--sense-id`. A missing reading gives a null card. Clients own scheduling, storage and synchronization.
+
+- A card carries the original sense, including the source, example credits and regional pronunciations. When a Simple English definition can be matched to a reading, `learnerDefinition` provides an additional explanation. Matches are heuristic. Keep the original definition available.
+- `grammar` explains supported usage labels. `patterns` shows prepositions from the actual examples. A pattern can be incidental. `combinations` contains curated collocations, and `phrases` lists linked expressions from the dictionary.
+- `family` includes parts of speech and marks derivations linked to the selected sense. `inflections` lists attested forms. Enriched data supports filtering by part of speech and usage labels. Compact data has fewer form annotations.
+- `alternatives` gives up to three related readings with definitions, labels and available examples. Comparison relies on shared content or reciprocal links. Similar words can differ in tone and usage.
+- When a suitable example exists, `prompt` contains a sentence with blanks, an ordered list of the exact missing forms, the complete sentence and its source. An unsuitable or missing example leaves the prompt null.
+
+The [JavaScript client](clients/lexcore.mjs) accepts an asynchronous function that takes a JSON object and returns one response. A desktop host can use the line-based worker, and a mobile or web host can supply a native bridge. The client includes no transport or Python runtime. See [the worker test](tests/client.test.mjs) for a working Node example.
+
+```js
+import {lexCore} from "./clients/lexcore.mjs"
+const dictionary = lexCore(requestFromHost)
+const {results} = await dictionary.reverse("study of birds")
+const card = await dictionary.study(results[0].word)
+```
+
+For a sentence containing an expression, look at `expression` before the single-word groups. For example, `bank` in “He banked on a quick recovery” can resolve to *bank on*. The selected headword stays available. Minor regional vowel variants appear in `ipaAlternatives` where supported.
+
 ## Vocabulary helpers
 
 `engine.suggest("f", limit=3)` returns up to three matches from the first letter. Read the words from `suggestions` and their parts of speech from `parts`, keyed by word. The default limit is eight. For a single letter, LexCore puts an exact match first and uses word frequency where available to rank the remaining words. Longer prefixes can also match phrases.
@@ -87,6 +116,8 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 The benchmark checks the first definition and part of speech for everyday words, the first meaning in context, irregular forms and UK and US phonetic transcriptions. It reports each category separately. A single missed case fails the check. The compact profile has 49 cases and the full profile has 143. Paired sentences check changes in meaning and pronunciation, such as *She wound the clock* and *The wound healed quickly*. The full benchmark also checks 38 British and American spelling pairs in both directions. These are regression checks for selected words. They do not measure overall accuracy or the sound quality of recordings.
 
 The [study coverage report](builders/coverage.py) counts first definitions, examples and regional transcriptions across each profile’s study list. Run `PYTHONPATH=engine python3 -m builders.coverage` to find coverage gaps locally. Each profile has its own list, and the report measures availability only. Both workflows include it in their summaries.
+
+[The context audit](builders/context_audit.py) takes up to 2,500 examples from ambiguous study words per profile and withholds the exact sentence from the example-overlap score. Run `PYTHONPATH=engine python3 -m builders.context_audit` to compare the result against choosing the default sense. This is a diagnostic on dictionary data. Related examples, duplicate meanings and ranking choices can affect it. It is not an independent estimate of accuracy in everyday reading.
 
 Every Monday at 04:27 UTC, the [upstream workflow](https://github.com/rohitdotonl/lexcore/actions/workflows/upstream.yml) checks all 14 source downloads, reports changed and unavailable files separately and builds the full profile only if every checksum matches. It then runs the tests and full benchmark. You can also start it from Actions or run `python3 -m builders.monitor` locally to check downloads alone. The weekly checks run on GitHub and never update local installations or accept new checksums automatically.
 

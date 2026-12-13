@@ -15,7 +15,10 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update -qq && sudo apt-get install -y espeak-ng
       - run: python3 builders/public.py "$DICTIONARY_DATA"
+      - run: python3 -m builders.discovery
       - run: python3 -m unittest discover -s tests
       - run: python3 builders/smoke.py
       - run: python3 -m builders.benchmark
       - run: python3 -m builders.coverage
+      - run: node --test tests/client.test.mjs
+      - run: python3 -m builders.context_audit

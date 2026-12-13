@@ -1,10 +1,11 @@
 """LexCore read-only Python interface. One instance per thread."""
 
 import os
+from functools import cached_property
 import sqlite3
 from pathlib import Path
 
-from . import core, vocabulary
+from . import core, discovery, study, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
 from .spelling import expressions, frequency, lemmas
@@ -28,6 +29,9 @@ def check(value, minimum=0):
 class LexCore:
     def __init__(self, path=None):
         directory = Path(path or data_path()).resolve()
+        self.directory = directory
+        self._index = None
+        self._signature = discovery.signature(directory / "lexicon.sqlite3")
         self.db = sqlite3.connect(
             (directory / "lexicon.sqlite3").as_uri() + "?mode=ro", uri=True
         )
@@ -54,9 +58,11 @@ class LexCore:
         self.close()
 
     def close(self):
+        if self._index is not None:
+            self._index.close()
         self.db.close()
 
-    @property
+    @cached_property
     def data_profile(self):
         row = self.db.execute(
             "SELECT 1 FROM main.sqlite_master WHERE type='table' AND name='reading_list'"
@@ -165,6 +171,21 @@ class LexCore:
         word = result["key"]
         if context:
             result["expressions"] = expressions(self.db, key, context)
+            for phrase in result["expressions"][:3]:
+                entry = core.lookup(self.db, phrase, exact=True)
+                if not entry.get("groups"):
+                    continue
+                first = entry["groups"][0]
+                reading = first["senses"][0]
+                if not reading.get("inflection") and not core.LOW_PRIORITY.intersection(reading["tags"]):
+                    result["expression"] = dict(word=phrase, pos=first["pos"], id=reading["id"],
+                                                definition=reading["definition"], source=reading["source"])
+                    break
+        if " " not in word:
+            primary_pos = result["groups"][0]["pos"] if result["groups"] else None
+            links = self.language_links(word, pos or primary_pos)
+            result["phrases"] = links["phrases"]
+            result["inflections"] = links["inflections"]
         zipf = frequency(self.db, word) / 100
         result.update(
             id=identifier(word),
@@ -187,6 +208,7 @@ class LexCore:
             else None,
         )
         groups = [g for g in result["groups"] if not pos or g["pos"] == pos]
+        vocabulary.focus_examples(self.db, {"key": word, "groups": groups})
         for group in groups:
             senses = group["senses"]
             group.update(total=len(senses), offset=offset)
@@ -206,6 +228,60 @@ class LexCore:
             regions=next((g["regions"] for g in groups if g["senses"]), []),
         )
         return result
+
+    def study(self, query, *, context="", pos=None, sense_id=None):
+        """Return one reading for a client-owned study card, with no history or scheduling."""
+        if sense_id is not None and not isinstance(sense_id, str):
+            raise ValueError("Expected a sense ID")
+        result = self.lookup(query, context=context, pos=pos, example_limit=None)
+        for group in result.get("groups", []):
+            for sense in group["senses"]:
+                if sense_id is None or sense["id"] == sense_id:
+                    return dict(version=VERSION, card=study.material(self, result, group, sense))
+        return dict(version=VERSION, card=None)
+
+    def _discovery(self):
+        if self._index is None:
+            self._index = discovery.open_index(self.directory / "discovery.sqlite3", self._signature)
+        return self._index
+
+    def language_links(self, query, pos=None):
+        """Resolve attested forms and phrase entries without guessing from suffixes."""
+        key = normalized(query)
+        index = self._discovery()
+        if not key or index is None:
+            return {"version": VERSION, "phrases": [], "inflections": []}
+        terms = index.execute("""select phrase,kind from phrases where word=?
+            order by weight desc, length(phrase), phrase limit 12""", (key,))
+        forms = index.execute("""select form from inflections where lemma=? and form<>?
+            order by length(form), form limit 24""", (key, key))
+        inflections = []
+        for form, in forms:
+            if " " in form or not form.isalpha():
+                continue
+            if self.data_profile != "oewn" and not any(
+                key in entry["commonLemmas"] and (not pos or entry["pos"] == pos)
+                and any("form-of" in sense["tags"] and not core.LOW_PRIORITY.intersection(sense["tags"])
+                        and not set(sense["tags"]).intersection({"dialectal", "misspelling", "proscribed"})
+                        and key in sense["definition"].lower().rstrip(".").split()
+                        for sense in entry["senses"])
+                for entry in core.decoded_entries(core.entry_rows(self.db, form))
+            ):
+                continue
+            inflections.append(form)
+        return dict(version=VERSION, phrases=[dict(word=w, kind=k) for w, k in terms],
+                    inflections=inflections)
+
+    def reverse(self, query, *, limit=8, semantic=True):
+        """Find headwords from a description. Never send the query over the network."""
+        check(limit, 1)
+        if limit > 50 or type(semantic) is not bool:
+            raise ValueError("Expected 1 to 50 results and a boolean semantic flag")
+        if not isinstance(query, str) or len(query) > 512:
+            raise ValueError("Expected a description of up to 512 characters")
+        self._discovery()
+        hits = discovery.retrieve(self._index, query, limit, semantic) if self._index else []
+        return dict(version=VERSION, available=self._index is not None, results=hits)
 
     def synonyms(self, query, **options):
         # Projecting away synonyms would silently erase all matches.

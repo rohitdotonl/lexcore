@@ -1,0 +1,93 @@
+import json
+import unittest
+from lexcore import LexCore, core, discovery
+from lexcore.alignment import align
+
+
+class StudyTest(unittest.TestCase):
+    def setUp(self):
+        self.engine = LexCore()
+        self.addCleanup(self.engine.close)
+
+    def test_card_keeps_selected_sense(self):
+        result = self.engine.lookup("bank", context="river")
+        sense = result["groups"][0]["senses"][0]
+        card = self.engine.study("bank", sense_id=sense["id"])["card"]
+        self.assertEqual(sense["id"], card["sense"]["id"])
+        self.assertIsNone(self.engine.study("bank", sense_id="unknown")["card"])
+        self.assertIsNone(self.engine.study("bank", pos="invalid")["card"])
+        self.assertNotIn("private phrase", json.dumps(self.engine.study("bank", context="private phrase")))
+
+    def test_study_material(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Needs enriched examples")
+        for word, clue in (("fast", "speed"), ("objective", "goal"), ("leaflet", "paper")):
+            with self.subTest(word=word):
+                first = self.engine.lookup(word)["groups"][0]["senses"][0]
+                self.assertIn(clue, first["definition"].lower())
+        card = self.engine.study("depend")["card"]
+        self.assertIn("depend on", [p["pattern"] for p in card["patterns"]])
+        prompt = card["prompt"]
+        self.assertIn("____", prompt["text"])
+        text = prompt["text"]
+        for answer in prompt["answers"]:
+            text = text.replace("____", answer, 1)
+        self.assertEqual(text, prompt["sentence"])
+        self.assertIn("make a decision", self.engine.study("decision")["card"]["combinations"])
+        self.assertIn("decide", [f["word"] for f in self.engine.study("decision")["card"]["family"]])
+        self.assertIn("transitive", [g["label"] for g in self.engine.study("affect")["card"]["grammar"]])
+        self.assertTrue(self.engine.study("quick")["card"]["alternatives"])
+
+    def test_alignment_rejects_ties(self):
+        pairs = [({"definition": t, "synonyms": []}, {}) for t in
+                 ("A covered railway station.", "A central railway station.")]
+        candidate = ("simple", "A railway station.", [], [], [], {"railway", "station"})
+        self.assertEqual(align(pairs, [candidate], core.keywords, "stop"), {})
+
+    def test_search(self):
+        if not self.engine.reverse("")["available"]:
+            self.skipTest("No optional discovery index")
+        for clue, target in (("fear of heights", "acrophobia"), ("study of birds", "ornithology"),
+                             ("someone who repairs shoes", "cobbler"),
+                             ("instrument for measuring temperature", "thermometer")):
+            with self.subTest(clue=clue):
+                rows = self.engine.reverse(clue, limit=5)["results"]
+                self.assertIn(target, [r["word"] for r in rows])
+                self.assertEqual(len(rows), len({r["word"] for r in rows}))
+        self.assertEqual(self.engine.reverse('". ( *) -')["results"], [])
+        for kwargs in ({"limit": 0}, {"limit": 51}, {"semantic": 1}):
+            with self.assertRaises(ValueError):
+                self.engine.reverse("bird", **kwargs)
+        with self.assertRaises(ValueError):
+            self.engine.reverse("b" * 513)
+
+    def test_linked_forms(self):
+        if not self.engine.reverse("")["available"]:
+            self.skipTest("No discovery index")
+        if self.engine.data_profile == "enriched":
+            forms = self.engine.lookup("write", pos="verb")["inflections"]
+            self.assertTrue({"wrote", "written", "writing"} <= set(forms))
+            self.assertFalse({"wroten", "writed"} & set(forms))
+            self.assertIn("depend on", [r["word"] for r in self.engine.lookup("depend")["phrases"]])
+            self.assertEqual(self.engine.reverse("fear of enclosed spaces")["results"][0]["word"],
+                             "claustrophobia")
+        self.assertEqual(self.engine.reverse("person who collects stamps")["results"][0]["word"],
+                         "philatelist")
+
+    def test_variant_safeguards(self):
+        self.assertFalse(core.regional_variants("/riˈsaɪn/, /riˈzaɪn/"))
+        self.assertFalse(core.regional_variants("/ˈkɔɹ/, /ˈkɔɹz/"))
+        self.assertEqual(len(core.regional_variants("/ˈkɑtədʒ/, /ˈkɑtɪdʒ/")), 2)
+
+    def test_inflected_phrases(self):
+        for word in ("give", "gave"):
+            reply = self.engine.lookup(word, context="I gave up coffee.")
+            self.assertEqual(reply["expression"]["word"], "give up")
+        if self.engine.data_profile == "enriched":
+            for word in ("bank", "banked"):
+                reply = self.engine.lookup(word, context="He banked on a quick recovery.")
+                self.assertEqual(reply["expression"]["word"], "bank on")
+                self.assertIn("rely", reply["expression"]["definition"])
+
+    def test_stale_index(self):
+        self.assertIsNone(discovery.open_index(self.engine.directory / "discovery.sqlite3", "obsolete"))

@@ -22,3 +22,5 @@ jobs:
       - run: python3 builders/smoke.py
       - run: python3 -m builders.benchmark
       - run: python3 -m builders.coverage
+      - run: node --test tests/client.test.mjs
+      - run: python3 -m builders.context_audit

@@ -1,0 +1,97 @@
+"""Portable, stateless vocabulary material. All prompts come from attested examples."""
+import re
+
+from .ranking import tokens
+from .vocabulary import example_forms
+
+LABELS = {
+    "transitive": "Takes a direct object.",
+    "intransitive": "Can stand without a direct object.",
+    "countable": "Can be counted as individual items.",
+    "uncountable": "Usually used without a number in this sense.",
+    "plural": "Used in the plural.",
+    "attributive": "Used before a noun.",
+    "predicative": "Used after a linking verb.",
+    "informal": "Mainly used in casual conversation or writing.",
+    "formal": "Mainly used in formal speech or writing.",
+}
+PREPOSITIONS = set("about against at by for from in into of on over through to toward towards under with without".split())
+
+
+def passage(db, word, sense):
+    """Mask every occurrence, retaining the exact matched forms and source."""
+    forms = example_forms(db, {"key": word, "groups": [{"senses": [sense]}]})
+    pattern = re.compile(r"(?<![\w-])" + r"\s+".join(
+        "(?:" + "|".join(map(re.escape, alternatives)) + ")" for alternatives in forms
+    ) + r"(?![\w-])", re.I)
+    patterns = {}
+    prompt = None
+    for line in sense["examples"]:
+        if len(line) > 160 or re.search(r"\[|…|\.\.\.|\n|ſ", line):
+            continue
+        matches = list(pattern.finditer(line))
+        if not matches:
+            continue
+        for match in matches:
+            following = re.match(r"\s+([a-z]+)\b", line[match.end():].lower())
+            if following and following[1] in PREPOSITIONS:
+                patterns.setdefault(word + " " + following[1], line)
+        if (prompt is None and 4 <= len(line.split()) <= 26
+                and line.rstrip('”"').endswith((".", "!", "?"))):
+            prompt = dict(text=pattern.sub("____", line), answers=[m[0] for m in matches],
+                          source=sense["exampleSources"][line], sentence=line)
+    return prompt, [{"pattern": k, "example": v} for k, v in patterns.items()]
+
+
+def alternatives(engine, word, pos, sense):
+    """Compare a linked reading, never blindly take a synonym's first sense."""
+    query = tokens(sense["definition"]) - tokens(word)
+    found = []
+    seen = set()
+    for label in (sense["synonyms"] + sense.get("peers", []))[:10]:
+        term = sense["relationTargets"].get(label, label).casefold()
+        if term in seen or term == word:
+            continue
+        seen.add(term)
+        other = engine.lookup(term, pos=pos, exact=True, example_limit=1)
+        if other.get("key") != term:
+            continue
+        choices = []
+        for group in other["groups"]:
+            for alt in group["senses"]:
+                shared = (tokens(alt["definition"]) - tokens(term)) & query
+                reciprocal = word in alt["synonyms"]
+                if len(shared) >= 2 or (reciprocal and shared):
+                    choices.append((len(shared) + 2 * reciprocal, alt))
+        if not choices:
+            continue
+        _, best = max(choices, key=lambda item: item[0])
+        found.append(dict(word=term, senseId=best["id"], definition=best["definition"],
+                          tags=best["tags"], examples=best["examples"],
+                          exampleSources=best["exampleSources"], source=best["source"]))
+        if len(found) == 3:
+            break
+    return found
+
+
+def material(engine, result, group, sense):
+    word = result["key"]
+    forms = result.get("inflections", [])
+    if group["pos"] != result["groups"][0]["pos"]:
+        forms = engine.language_links(word, group["pos"])["inflections"]
+    prompt, patterns = passage(engine.db, word, sense)
+    family = []
+    for term in dict.fromkeys(sense.get("derivatives", []) + result["family"]):
+        if term == word or not term.isalpha():
+            continue
+        parts = engine.analyze(term)["parts"]
+        if parts:
+            family.append(dict(word=term, parts=parts, senseLinked=term in sense.get("derivatives", [])))
+        if len(family) == 12:
+            break
+    return dict(word=word, pos=group["pos"], level=group.get("level"), sense=sense,
+                grammar=[dict(label=t, explanation=LABELS[t]) for t in sense["tags"] if t in LABELS],
+                patterns=patterns, combinations=result["combinations"], family=family,
+                expressions=result.get("expressions", []), expression=result.get("expression"), prompt=prompt,
+                phrases=result.get("phrases", []), inflections=forms,
+                alternatives=alternatives(engine, word, group["pos"], sense))

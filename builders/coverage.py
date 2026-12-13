@@ -9,11 +9,15 @@ def measure(engine):
     counts = Counter()
     for word in engine.study_words():
         counts["Study words"] += 1
-        groups = engine.lookup(word, limit=1, example_limit=3).get("groups")
+        result = engine.lookup(word, limit=1, example_limit=3)
+        groups = result.get("groups")
         if not groups or not groups[0]["senses"]:
             continue
         sense = groups[0]["senses"][0]
         counts["First definition"] += bool(sense["definition"].strip())
+        counts["Learner definition"] += bool(sense.get("learnerDefinition"))
+        counts["Linked expressions"] += bool(result.get("phrases") or result.get("combinations"))
+        counts["Inflected forms"] += bool(result.get("inflections"))
         examples = sense["examples"]
         counts["At least one example"] += bool(examples)
         counts["Three distinct examples"] += len(set(examples)) == 3
