@@ -51,3 +51,28 @@ class RegionalTest(unittest.TestCase):
         for variants in ([tree, fruit], [fruit, tree]):
             self.assertEqual(core.qualified_readings(incoming, variants, "example"), [fruit])
         self.assertFalse(core.qualified_readings(incoming, [fruit, fruit], "example"))
+
+    def test_suffix_is_only_a_candidate(self):
+        for word in ("advertise", "capsise", "prise", "unionize"):
+            with self.subTest(word=word):
+                self.assertFalse(self.engine.lookup(word, exact=True)["variant"])
+
+    def test_explicit_links_in_both_directions(self):
+        for uk, us in (("optimisation", "optimization"), ("strategise", "strategize"),
+                       ("familiarise", "familiarize")):
+            left = self.engine.lookup(uk, exact=True)
+            right = self.engine.lookup(us, exact=True)
+            self.assertEqual((left["variant"], right["variant"]), (us, uk))
+            a, b = [r["groups"][0]["senses"][0] for r in (left, right)]
+            self.assertEqual(a["definition"], b["definition"])
+            self.assertEqual(a["sourceSpelling"], us)
+            self.assertNotEqual(a["id"], b["id"])
+
+    def test_preserve_local_examples_and_pronunciation(self):
+        sense = self.engine.lookup("academisation", exact=True)["groups"][0]["senses"][0]
+        self.assertTrue(sense["examples"])
+        for line in sense["examples"]:
+            self.assertIn(line, sense["exampleSources"])
+        for key in ("conceptualise", "vectorize"):
+            regions = self.engine.lookup(key, exact=True)["regions"]
+            self.assertEqual({r["region"] for r in regions if r["ipa"]}, {"UK", "US"})

@@ -202,9 +202,13 @@ The additional prompts were written after the initial tuning. These are small, A
 
 ### British and American readings
 
-On 65 spelling pairs (130 lookups), first readings with at least one example rose from 77 to 113. Those with three examples rose from 22 to 41. Five first readings previously gave a spelling pointer and now open with a definition. The opposite region’s label appeared on 26 first readings before the change and none afterwards. Both transcriptions were present for 128 of 130 lookups. The local data lacks British IPA for *offence* and its paired spelling *offense*.
+On 65 spelling pairs (130 lookups), first readings with at least one example rose from 77 to 113. Those with three examples rose from 22 to 43. Five first readings previously gave a spelling pointer and now open with a definition. The opposite region’s label appeared on 26 first readings before the change and none afterwards. Both transcriptions were present for 128 of 130 lookups. The local data lacks British IPA for *offence* and its paired spelling *offense*.
 
 Run `PYTHONPATH=engine python3 -m builders.regional_audit` with enriched data. These checks cover a fixed set of spelling pairs. They cannot establish equal quality across the whole dictionary. The first part of speech now matches for 64 pairs. *Cheque* and *check* retain distinct defaults.
+
+The enriched engine also checks possible spelling pairs such as *optimisation* and *optimization* against explicit source references. It requires the same part of speech, skips competing entries and avoids transferring a spelling example across several possible meanings. The spelling pattern alone is insufficient. A paired spelling does not imply that it is exclusive to one country.
+
+Run `PYTHONPATH=engine python3 -m builders.spelling_audit` to compare exact lookups with these links switched off and on. On 3,545 additional pairs (7,090 lookups), 3,544 first readings changed from spelling pointers to definitions. No previously substantive first gloss changed. Counts with an example rose from 1,390 to 2,342, with three examples from 300 to 509, and with both transcriptions from 390 to 803. No lookup lost coverage on those three checks. This counts availability on linked pairs only. It cannot assess every regional spelling or validate individual pronunciations.
 
 An inherited meaning exposes `sourceSpelling` and, when a spelling label has been suppressed, `sourceTags`. Examples retain their original text and credits. Examples with the requested spelling come first when available. Practice prompts mask the spelling actually used. The engine can preserve local readings alongside an inherited definition, such as the regional cinema meaning of *theatre*.
 

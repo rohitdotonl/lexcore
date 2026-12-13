@@ -351,6 +351,71 @@ def spelling_redirect(sense, spelling):
     )
 
 
+# A spelling pattern can suggest a lookup, never prove equivalence.
+SUFFIX_PAIR = re.compile(r"i([sz])(e[drs]?|ing|ations?|able|ers?|ability|ational(?:ly)?|ingly)$")
+FIXED_PARTNERS = {word: (partner, label)
+                  for uk, us in REGIONAL.items()
+                  for word, partner, label in ((uk, us, "US"), (us, uk, "UK"))}
+
+
+def spelling_candidate(word):
+    match = SUFFIX_PAIR.search(word)
+    if not match or match.start() < 2 or not word.isalpha():
+        return "", ""
+    replacement, region = ("z", "US") if match[1] == "s" else ("s", "UK")
+    return word[:match.start(1)] + replacement + match[2], region
+
+
+def linked_parts(entries, other, partner):
+    """Only inherit from a direct spelling reference to a substantive entry."""
+    usable = {entry["pos"] for entry in other
+              if any(not sense.get("inflection") and "alt-of" not in sense["tags"]
+                     and not re.search(r"\b(spelling|form) of\b", sense["definition"], re.I)
+                     for sense in entry["senses"])}
+    allowed = set()
+    for entry in entries:
+        pos = entry["pos"]
+        if pos not in {"noun", "adj", "verb", "adv"} or pos not in usable:
+            continue
+        for sense in entry["senses"]:
+            text = sense["definition"].casefold().rstrip(".")
+            if not text.endswith(" of " + partner):
+                continue
+            if not spelling_redirect(sense, partner):
+                continue
+            if re.search(r"\b(?:nonstandard|obsolete|dated|archaic|rare|misspelling|dialectal)\b", text):
+                continue
+            # An unqualified -ize pointer to -ise need not be a US spelling.
+            if spelling_candidate(partner)[1] == "US":
+                if not re.search(r"\b(?:american|us)\b", text):
+                    continue
+            if (text.startswith(("alternative spelling of ", "alternative form of "))
+                    or re.search(r"\b(?:uk|british|american|us)\b", text)):
+                # A spelling example cannot identify which homonym it illustrates.
+                if sense["examples"] and sum(len(e["senses"]) for e in other if e["pos"] == pos) != 1:
+                    continue
+                allowed.add(pos)
+    return allowed
+
+
+def spelling_pair(db, source, entries):
+    fixed = FIXED_PARTNERS.get(source)
+    partner, region = fixed or spelling_candidate(source)
+    if not partner:
+        return "", "", []
+    other = decoded_entries(entry_rows(db, partner))
+    if fixed:
+        return partner, region, other
+    parts = linked_parts(entries, other, partner) | linked_parts(other, entries, source)
+    # Distinct etymologies can share spelling and part of speech but differ
+    # in pronunciation and meaning (e.g. unionize and un-ionize).
+    parts = {p for p in parts if all(sum(e["pos"] == p for e in rows) == 1
+                                     for rows in (entries, other))}
+    if not parts:
+        return "", "", []
+    return partner, region, [entry for entry in other if entry["pos"] in parts]
+
+
 def qualified_readings(senses, alternatives, partner):
     """A pointer with a gloss should not import unrelated homographs."""
     selected = []
@@ -934,17 +999,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             and db.execute("SELECT 1 FROM entries WHERE key=?", (w,)).fetchone()
         )
     )
-    variant = next(
-        (
-            (partner, region)
-            for uk, us in REGIONAL.items()
-            for own, partner, region in ((uk, us, "US"), (us, uk, "UK"))
-            if own == source
-        ),
-        ("", ""),
-    )
-    partner, partner_region = variant
-    alternate_entries = decoded_entries(entry_rows(db, partner)) if partner else []
+    partner, partner_region, alternate_entries = spelling_pair(db, source, own_entries)
     if alternate_entries:
         alternate_groups = {}
         for entry in alternate_entries:
@@ -971,6 +1026,11 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 alternatives = qualified_readings(senses, alternatives, partner)
                 if not alternatives:
                     continue
+            if not local and len(alternatives) == 1:
+                target, origin = alternatives[0]
+                for pointer, source_entry in senses:
+                    if source_entry["provider"] == origin["provider"]:
+                        target["examples"].extend(pointer["examples"])
             groups[pos] = alternatives + local
             if not local:
                 inherited.add(pos)
@@ -1073,12 +1133,27 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             counterpart = counterpart_entry(
                 entry, sense, own_entries if using_alternate else alternate_entries
             )
+            if not counterpart and partner and source not in FIXED_PARTNERS:
+                # Only one entry on each side survived the same-POS link.
+                if any(e["pos"] == pos for e in alternate_entries):
+                    candidates = own_entries if using_alternate else alternate_entries
+                    counterpart = next(e for e in candidates if e["pos"] == pos)
             region = (
                 ("UK" if partner_region == "US" else "US")
                 if using_alternate
                 else partner_region
             )
             regions = pronunciation_rows(entry, counterpart, region)
+            if counterpart and source not in FIXED_PARTNERS:
+                # Preserve unlabeled IPA on the spelling that supplied it.
+                # A variant without audio or IPA must not erase local evidence.
+                original = counterpart if using_alternate else entry
+                for index, local_row in enumerate(pronunciation_rows(original, None, "")):
+                    row = regions[index]
+                    if (not row["ipa"] and local_row["ipa"]
+                            and (not row["recording"] or row["recording"] == local_row["recording"])
+                            and not ipa_lookup.get(row["spelling"].casefold(), {}).get(row["region"])):
+                        regions[index] = local_row
             for row in regions:
                 extra = ipa_lookup.get(row["spelling"].casefold(), {}).get(
                     row["region"], ""
