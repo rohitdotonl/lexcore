@@ -85,6 +85,45 @@ class RegionalTest(unittest.TestCase):
         self.assertFalse(core.attested_ipa(raw, {"UK": "/ɹɪˈsaɪn/"}))
         self.assertEqual(self.engine.pronounce("resign", "US")["regions"][0]["ipa"], "/ɹɪˈzaɪn/")
 
+    def test_matching_contexts_share_evidence_but_keep_local_data(self):
+        sentence = "She was the {} to win the race."
+        rankings = []
+        for word in ("favourite", "favorite"):
+            lookup = self.engine.lookup(word, exact=True, context=sentence.format(word))
+            group = lookup["groups"][0]
+            senses = group["senses"]
+            rankings.append([(s["definition"], s["contextScore"]) for s in senses])
+            original = self.engine.lookup(word, exact=True, pos=group["pos"])["groups"][0]
+            self.assertEqual({s["id"] for s in senses}, {s["id"] for s in original["senses"]})
+            self.assertEqual(lookup["key"], word)
+            for s in senses:
+                local = next(x for x in original["senses"] if x["id"] == s["id"])
+                self.assertEqual(local["regions"], s["regions"])
+                self.assertEqual(local["examples"], s["examples"])
+        self.assertEqual(rankings[0], rankings[1])
+
+    def test_skip_repeated_or_contrasting_spellings(self):
+        def rewrite(text):
+            return core.paired_sentence("colour", "color", text)
+        self.assertEqual(rewrite("Colour the drawing."), "color the drawing.")
+        for sentence in ("Colour and color.", "What colour is that colour?",
+                         "Her colourful book.", "The color of the paper."):
+            self.assertFalse(rewrite(sentence))
+
+    def test_contrastive_homographs_cannot_share_scores(self):
+        def entry(gloss, score):
+            return {"definition": gloss, "contextScore": score}
+        pairs = [(entry("first", 6), None), (entry("second", 1), None)]
+        for other in (dict(pos="verb", senses=[entry("second", 14), entry("first", 1)]),
+                      dict(pos="noun", senses=[entry("third", 14), entry("first", 1)]),
+                      dict(pos="noun", senses=[entry("second", 14)])):
+            core.share_scores("noun", pairs, other)
+            self.assertEqual([s["contextScore"] for s, _ in pairs], [6, 1])
+        core.share_scores("noun", pairs, dict(pos="noun", senses=[
+            entry("second", 14), entry("first", 1)]))
+        self.assertEqual([s["definition"] for s, _ in pairs], ["second", "first"])
+        self.assertEqual([s["contextScore"] for s, _ in pairs], [7.5, 3.5])
+
     def test_offence_stress_tracks_reading(self):
         for word in ("offence", "offense"):
             senses = self.engine.lookup(word, pos="noun")["groups"][0]["senses"]

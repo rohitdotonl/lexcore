@@ -886,8 +886,31 @@ def select_supplement(groups, supplements, context, source):
     return selected_pos
 
 
+def paired_sentence(source, partner, context):
+    """Rewrite only a single whole headword in an otherwise unchanged sentence."""
+    if not partner or not source.isalpha() or not partner.isalpha():
+        return ""
+    if re.search(r"\b" + re.escape(partner) + r"\b", context, re.I):
+        return ""
+    text, count = re.subn(r"\b" + re.escape(source) + r"\b", partner, context, flags=re.I)
+    return text if count == 1 else ""
+
+
+def share_scores(pos, pairs, other):
+    """Average sentence evidence only across identical lists of meanings."""
+    if not other or other["pos"] != pos or len(pairs) != len(other["senses"]):
+        return
+    scores = {s["definition"]: s["contextScore"] for s in other["senses"]}
+    if scores.keys() != {s["definition"] for s, _ in pairs}:
+        return
+    for sense, _ in pairs:
+        total = sense["contextScore"] + scores[sense["definition"]]
+        sense["contextScore"] = round(total / 2, 4)
+    pairs.sort(key=lambda pair: -pair[0]["contextScore"])
+
+
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
-           grammar_weights=None):
+           grammar_weights=None, *, compare_spelling=True):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     rows = entry_rows(db, key)
@@ -1119,6 +1142,16 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         refine_usage(ordered, source, evidence)
         if model:
             model.refine_definitions(ordered, source, evidence)
+        # Keep local IDs, examples and audio. An exact counterpart lookup cannot
+        # trigger another spelling comparison or a fuzzy spelling correction.
+        pos, pairs = ordered[0]
+        if compare_spelling and len(pairs) > 1 and partner and alternate_entries:
+            paired = paired_sentence(source, partner, evidence)
+            if paired:
+                other = lookup(db, partner, context=paired, exact=True, model=model,
+                               grammar_weights=grammar_weights, compare_spelling=False)
+                if other.get("variant") == source and other.get("groups"):
+                    share_scores(pos, pairs, other["groups"][0])
 
     ipa_lookup = {}
     for spelling in (source, partner):

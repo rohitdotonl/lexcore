@@ -249,6 +249,19 @@ The extra index uses about 44 MiB and covers 344,474 definitions for 306,499 hea
 
 ### British and American readings
 
+For a contextual lookup in the enriched dictionary, LexCore can also score the same sentence with the other spelling. Both entries must link back to each other, select the same grammatical category and list exactly the same definitions in that category. The engine averages the scores for matching definitions. Each spelling keeps its own IDs, examples and audio. A repeated headword, a sentence using both spellings or a selected definition bypasses the comparison.
+
+Run `PYTHONPATH=engine python3 -m builders.paired_audit` for a paired check. It selects one short example per eligible shared meaning when at least two meanings share the same part of speech. It swaps the target spelling, keeps the surrounding words fixed and removes both versions from example scoring. The source labels and surrounding sentences come from the dictionary. The two variants test spelling consistency and do not represent independently collected British and American prose.
+
+| 421 paired examples | UK correct | US correct | Both correct | Same prediction |
+|---|---:|---:|---:|---:|
+| Separate scores with vectors | 225 | 222 | 199 | 350 |
+| Combined scores with vectors | 226 | 226 | 223 | 411 |
+| Separate scores without vectors | 201 | 184 | 160 | 326 |
+| Combined scores without vectors | 196 | 195 | 192 | 407 |
+
+Agreement includes shared errors. Without vectors, UK accuracy fell on this sample. With vectors, the general context check moved from 1,133 to 1,135 / 2,500 and the inflection check from 863 to 865 / 2,401. Reserved exact matches fell by one to 5,971 / 10,813. WiC agreement stayed at 854 / 1,400 (295 same and 559 different). A local timing sample of 14 regional queries repeated six times after warmup showed median lookup time rising from 7.8 to 13.8 ms. Ordinary lookups without a sentence skip the extra work.
+
 On 65 spelling pairs (130 lookups), first readings with at least one example rose from 77 to 113. Those with three examples rose from 22 to 43. Five first readings previously gave a spelling pointer and now open with a definition. The opposite region’s label appeared on 26 first readings before the change and none afterwards. Both transcriptions were present for 130 of 130 lookups. On the broader study list, 2,630 of 2,637 first readings had UK IPA, 2,622 had US IPA and 2,617 had both.
 
 The noun *offence* or *offense* has different stress for wrongdoing and scoring in sport. The enriched engine uses the selected meaning for IPA and offline synthesis and withholds the unlabelled recording for the sports readings. The stress contrast was checked against [Cambridge’s pronunciation guide](https://dictionary.cambridge.org/pronunciation/english/offence). No Cambridge audio is included.
