@@ -58,6 +58,13 @@ class GrammarTest(unittest.TestCase):
                 (3, "saw", "verb", "we saw a play.")]
         self.assertEqual(list(reserved(rows)), [("lead", "noun", "They took the lead.")])
 
+    def test_second_reserved_bucket_is_disjoint(self):
+        rows = [(0, "bank", "noun", "At the bank."),
+                (1, "book", "verb", "Please book a room.")]
+        self.assertEqual(list(reserved(rows, bucket=1)), [rows[1][1:]])
+        with self.assertRaises(ValueError):
+            list(reserved(rows, bucket=2))
+
     def test_selected_definition_cannot_be_overridden(self):
         with LexCore() as engine:
             result = engine.lookup("bank")
@@ -98,3 +105,29 @@ class SentenceFormsTest(unittest.TestCase):
                     group = engine.lookup(word, context=sentence)["groups"][0]
                     self.assertEqual(group["pos"], "verb")
                     self.assertIn(fragment, group["senses"][0]["definition"])
+
+
+class UsageTest(unittest.TestCase):
+    def rank(self, line, pos, word, labels, scores):
+        senses = [({"tags": tags, "contextScore": score, "index": index}, None)
+                  for index, (tags, score) in enumerate(zip(labels, scores, strict=True))]
+        groups = [("adj", []), (pos, senses)]
+        grammar.refine_usage(groups, word, line)
+        self.assertEqual(groups[0][0], "adj")
+        return [sense["index"] for sense, _ in senses]
+
+    def test_object_and_countability(self):
+        labels = [["intransitive"], ["transitive"]]
+        self.assertEqual(self.rank("I open the gate.", "verb", "open", labels, [2, 1]), [1, 0])
+        self.assertEqual(self.rank("The gates open.", "verb", "open", labels, [1, 2]), [0, 1])
+        labels = [["countable"], ["uncountable"]]
+        self.assertEqual(self.rank("We need more paper.", "noun", "paper", labels, [2, 1]), [1, 0])
+        self.assertEqual(self.rank("She wrote a paper.", "noun", "paper", labels, [1, 2]), [0, 1])
+
+    def test_ambiguous_or_stronger_evidence(self):
+        labels = [["transitive"], ["intransitive"]]
+        for line in ("We open.", "They open it when gates open.", "It will be open."):
+            self.assertEqual(self.rank(line, "verb", "open", labels, [2, 1]), [0, 1])
+        self.assertEqual(self.rank("The gates open.", "verb", "open", labels, [9, 1]), [0, 1])
+        self.assertEqual(self.rank("The gates open.", "verb", "open",
+                                   [labels[0], [], ["transitive", "intransitive"]], [2, 1, 0]), [0, 1, 2])

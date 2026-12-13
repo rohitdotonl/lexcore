@@ -6,7 +6,7 @@ import zlib
 
 from .alignment import align
 from .examples import EXAMPLES
-from .grammar import adjustments
+from .grammar import adjustments, refine_usage
 from .ranking import identifier, order
 from .spelling import correct, lemmas, resolve
 
@@ -1033,6 +1033,10 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             PART_OF_SPEECH_ORDER.get(group[0], 10),
         ),
     )
+
+    if (grammar_weights and evidence and not selected_pos
+            and not any(pairs[0][0]["definition"] == context for _, pairs in ordered)):
+        refine_usage(ordered, source, evidence)
 
     ipa_lookup = {}
     for spelling in (source, partner):

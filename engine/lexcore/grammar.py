@@ -56,3 +56,44 @@ def adjustments(db, weights, word, sentence, groups):
     scores = dict(zip(PARTS, map(sum, zip(*rows))))
     top = max(scores[p] for p in groups if p in scores)
     return {p: max(-8, 3 * (v - top)) for p, v in scores.items() if p in groups}
+
+
+def preferred_usage(pos, before, after):
+    """Only infer a likely pattern when a local neighbour gives a clue."""
+    if pos == "verb":
+        if after in {"a", "an", "the", "his", "her", "my", "its", "our", "their", "your",
+                     "me", "you", "him", "it", "us", "them", "this", "that", "those",
+                     "these", "some", "someone", "something"}:
+            return "transitive", "intransitive"
+        if (after in {"", "at", "in", "from", "with", "on", "into", "by", "for", "of",
+                      "through", "out", "without", "to", "about"}
+                and before not in {"be", "been", "was", "were", "being", "is", "are"}):
+            return "intransitive", "transitive"
+    if pos == "noun":
+        if before in {"a", "an", "one", "each", "every", "another"}:
+            return "countable", "uncountable"
+        if before in {"much", "little", "some", "more", "less", "any", "enough"}:
+            return "uncountable", "countable"
+    return None
+
+
+def refine_usage(groups, word, sentence):
+    """Rerank only competing, explicitly labelled readings after POS selection."""
+    terms = WORDS.findall(sentence.casefold())
+    if len(terms) < 3 or terms.count(word) != 1:
+        return
+    index = terms.index(word)
+    before = terms[index - 1] if index else ""
+    after = terms[index + 1] if index + 1 < len(terms) else ""
+    for pos, pairs in groups:
+        preference = preferred_usage(pos, before, after)
+        if not preference or len(pairs) < 2:
+            continue
+        wanted, opposite = preference
+        if not any(wanted in s["tags"] and opposite not in s["tags"] for s, _ in pairs):
+            continue
+        for sense, _ in pairs:
+            tags = sense["tags"]
+            if opposite in tags and wanted not in tags:
+                sense["contextScore"] = round(sense["contextScore"] - 3, 3)
+        pairs.sort(key=lambda pair: -pair[0]["contextScore"])

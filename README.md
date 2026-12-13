@@ -157,10 +157,10 @@ The enriched installation with optional local vectors produced these results on 
 
 | Check | Result | Interpretation |
 |---|---:|---|
-| Context audit | 1,109 / 2,500 (44.4%) | The previous ranker got 967 (38.7%). The default reading got 644 (25.8%). The first 1,250 cases informed development. |
-| Reserved words with several parts of speech, exact meaning | 1,736 / 3,397 (51.1%) | The previous ranker got 1,436 (42.3%). The change corrected 396 cases and lost 96. |
+| Context audit | 1,130 / 2,500 (45.2%) | The previous ranker got 967 (38.7%). The default reading got 644 (25.8%). The first 1,250 cases informed development. |
+| Reserved words with several parts of speech, exact meaning | 1,746 / 3,397 (51.4%) | The previous ranker got 1,436 (42.3%). The change corrected 407 cases and lost 97. |
 | Reserved words with several parts of speech, grammatical category | 2,994 / 3,397 (88.1%) | Previously 2,544 (74.9%). A correct part of speech can still have the wrong meaning. |
-| Reserved words with a single part of speech, exact meaning | 1,164 / 1,987 (58.6%) | Previously 1,143 (57.5%). The change corrected 77 cases and lost 56. |
+| Reserved words with a single part of speech, exact meaning | 1,176 / 1,987 (59.2%) | Previously 1,143 (57.5%). The change corrected 89 cases and lost 56. |
 | Raw learner matches | 605 / 2,637 | First study meanings with a Simple English candidate |
 | Explain simply | 92 / 2,637 (3.5%) | First study meanings with a displayable explanation, including 47 Simple English, 34 rules and 11 original paraphrases |
 | Whole-gloss rewrites | 20,227 senses across 19,951 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
@@ -173,13 +173,17 @@ Enriched installation fits a small classifier from local dictionary examples onc
 
 If the headword is absent from a sentence of 3 to 100 words, LexCore looks for one recorded inflection. For example, *break* in “He broke the glass” can use the words around *broke*. Only a temporary copy for scoring changes. Two occurrences, competing forms or an exact selected definition bypass this step. A recorded form may be nonstandard.
 
-Run `PYTHONPATH=engine python3 -m builders.inflection_audit` on enriched data to compare both approaches on the first eligible example for each meaning of an ambiguous study word. It withholds the sentence from the examples used in scoring. With vectors, exact recovery rose from 673 to 836 of 2,401 (28.0% to 34.8%), with 379 gains and 216 losses. Correct parts of speech rose from 1,581 to 1,674. Without vectors, exact recovery rose from 577 to 641. In a separate experiment, changing only grammatical evidence reached 728 with vectors.
+After selecting a part of speech, the ranker uses local grammar to distinguish competing usage labels. For example, a direct object favours a transitive reading and an indefinite article favours a countable noun. It subtracts three points from a conflicting reading only if there is an explicitly labelled alternative. A meaning with both labels remains eligible without a penalty. Short fragments, repeated headwords and selected definitions bypass this step. These clues can mislead when an object is implied or appears elsewhere in the sentence.
 
-The broader change improved exact recovery but reduced external WiC agreement from 842 to 835 of 1,400. Same-meaning answers rose to 302 and different-meaning answers fell to 533. The grammar-only alternative preserved the previous WiC result. The study examples informed the choice to prioritise retrieving the correct definition. Inflections can still be ambiguous and the general context audit was unchanged.
+Run `PYTHONPATH=engine python3 -m builders.inflection_audit` on enriched data to compare ranking with and without form matching on the first eligible example for each meaning of an ambiguous study word. It withholds the sentence from example scoring. With vectors, exact recovery rose from 673 to 854 of 2,401 (28.0% to 35.6%), with 394 gains and 213 losses. Correct parts of speech rose from 1,581 to 1,674. Without vectors, exact recovery rose from 577 to 669.
 
-The optional semantic model compares each of up to three examples separately with the sentence. A close match can then contribute even when the other examples cover different situations. With grammar alone, the enriched context audit scored 975 / 2,500. The aggregate gains coexist with errors, especially for multiple meanings of the same part of speech.
+In development, using the form only for grammatical evidence recovered 728 meanings with vectors. Matching the form for semantic evidence too reached 836. Usage labels then added 18 correct answers overall. The broader approach traded some agreement on external WiC pairs for better exact recovery on dictionary examples. WiC went from 842 to 835 with form matching and to 833 with usage labels (306 same and 527 different). These checks informed development.
+
+The optional semantic model compares each of up to three examples separately with the sentence. A close match can then contribute even when the other examples cover different situations. With grammar alone, the enriched context audit scored 989 / 2,500. The aggregate gains coexist with errors, especially for multiple meanings of the same part of speech.
 
 Run `PYTHONPATH=engine python3 -m builders.grammar_audit` against an enriched installation to compare with the previous ranker on the same examples. Results depend on whether optional vectors are installed. The local run above used 1,593 headwords with multiple parts of speech and 1,423 additional headwords with multiple meanings in one part of speech. In the second group, choosing a grammatical category cannot improve the result. The small gain there is weaker evidence for generalisation. The training split excludes study headwords and reserves two of ten hash buckets. This comparison uses bucket zero, excludes duplicate sentences and sentences repeated verbatim in training, and withholds the tested example from sense scoring. It uses one example per eligible meaning. The labels come from the dictionary itself. These results do not establish accuracy on independently annotated prose.
+
+Use `--bucket 1` for the other reserved headwords. On that second set with vectors, exact matches rose from 1,406 to 1,717 of 3,293 among words with several parts of speech. Grammatical category matches rose from 2,455 to 2,912. Among words with one part of speech, exact matches rose from 1,217 to 1,246 of 2,136, with 88 gains and 59 losses. Both buckets compare the combined grammar and sentence changes against disabling those features on the same installation.
 
 ### Reverse search evaluation
 
