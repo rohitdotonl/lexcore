@@ -208,7 +208,7 @@ class LexCore:
                              model=self._vectors() if context else None,
                              grammar_weights=self.grammar_weights if context else None,
                              sense_model=self.sense_model, requested_pos=pos,
-                             syntax_model=self.syntax_model)
+                             syntax_model=self.syntax_model, spelling_hint=query.strip())
         result.update(version=VERSION)
         if not result.get("word"):
             return dict(result, match="missing", confidence="none")

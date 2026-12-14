@@ -20,7 +20,7 @@ A fresh install downloads about 606 MB from 14 source files and takes several mi
 
 For optional offline semantic ranking, replace `| bash` in the install command with `| bash -s -- --semantic`. This downloads about 31 MB of pinned [MinishLab English embeddings](https://huggingface.co/minishlab/potion-base-8M) and builds a local search index. Allow about 42 MiB of additional disk space for the full edition or 35 MiB for compact. Once installed, ordinary updates reuse the model. No account, hosted inference or API key is required.
 
-For a lightweight grammar upgrade, use `| bash -s -- --syntax`. This selects the part of speech from a sentence, as in *The sun rose at six* and *The red rose was beautiful*. It can also recognise a common form like *asked* or *books* without a sentence when the dictionary confirms the base word. It needs the full dictionary and adds about 2.4 MB. It works without the vector index or a separate inference runtime. The shell installer upgrades compact data to full.
+For a lightweight grammar upgrade, use `| bash -s -- --syntax`. This selects the part of speech from a sentence, as in *The sun rose at six* and *The red rose was beautiful*. It can also recognise a common form like *asked* or *books* without a sentence when the dictionary confirms the base word. It needs the full dictionary and adds about 2.5 MB. It works without the vector index or a separate inference runtime. The shell installer upgrades compact data to full.
 
 For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the grammar upgrade, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain installed options. If you installed the sense model before the grammar upgrade, run the installer once with `--syntax` to add it.
 
@@ -84,6 +84,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 - Groups represent parts of speech. Each has id, pos, level, total, offset, senses and regions. Offset and limit apply per group after ranking. An exhausted page has an empty senses list. An absent part of speech returns an empty groups list.
 - A nested Wiktionary meaning may include `parentDefinition`, the source entry’s immediately preceding level. That relationship can be figurative. For presentation, prefer `displayDefinition` when present. It repairs a dangling introduction or spacing, or joins a dependent fragment to its parent. The original `definition`, source and ID stay intact for links and exact requests. Pass both display and source fields if filtering.
 - A short definition can include `glossReading` with the supporting term’s word, pos, id, definition and source. For *visibility*, “The condition of being visible” can expand *visible* to “Able to be seen.” This requires an explicit pattern and a single eligible reading in the target category. The term explains part of the definition and may have a different grammatical role.
+- A capitalised query such as *March* can add a proper name alongside *march*. In mixed entries use each group's optional `spelling` for display and for study requests with a sense ID. The lookup key stays lowercase. Word-level frequency, family and expressions describe the shared key. Avoid applying those to an individual name. Use `pos="name"` to request a name directly.
 - With optional syntax, `formAlternativeId` on the leading group can point to a verb form in another group when a sentence suggests an *-ed* or *-ing* verb. Only show it when the matching form and its `baseWord` are present. First choices stay in place.
 - A group can include `alternativeId` when the first two meanings are close in context and both are in the response. It identifies the second sense. Clients can offer that reading without another lookup. The score gap is a heuristic and carries no probability guarantee.
 - Sense fields include id, definition, tags, usageLabels, examples, synonyms, antonyms, regions, source and exampleSources. Optional fields include summary, contextScore and wordnetCount. Pass fields as a list to restrict sense output. The ID is always returned. Set example_limit=None in Python for all retained examples. Source data may itself be truncated. IDs depend on normalized headword, part of speech and definition, so ordering changes preserve them and edited glosses get new IDs.
@@ -209,7 +210,7 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 ### Study coverage
 
-When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 232 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
+When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 234 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
 
 The enriched dictionary includes 885 prewritten AI practice sentences for 295 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
 
@@ -263,6 +264,23 @@ The word-only audit uses the three pinned test files below. It hides the sentenc
 Add `--word-only` to both audit commands below. Both columns use the same updated dictionary. Preserving separate roots added two eligible GUM occurrences relative to the older table. We examined development examples and monitored test aggregates while refining the rule. Unseen texts may differ.
 
 ### Choosing the part of speech
+
+#### Names that share a spelling with common words
+
+Try *Turkey* and *turkey*, or compare *May I help you?* with *We depart in May.* The full dictionary checks for an exact case match with a proper name. An initial capital alone provides little evidence in a sentence. To upgrade an older grammar file, run `python3 install.py --syntax`. The previous weights still load.
+
+Run `PYTHONPATH=engine python3 -m builders.name_audit *-ud-test.conllu` on the three pinned files below. The audit uses the enriched dictionary and the grammar model, with definition comparison off. It selects single-occurrence alphabetic tokens of at least three letters from sentences with 3–100 English tokens, where the lowercase dictionary entry previously hid a proper name. It compares the first group with the treebank's proper noun label against noun, verb, adjective and adverb. The baseline always chose the common reading.
+
+| Split | Cases | Proper nouns | Name available | Correct name first | Incorrect name first |
+|---|---:|---:|---:|---:|---:|
+| EWT | 3,290 | 479 | 369 | 179 | 5 |
+| GUM | 3,414 | 539 | 511 | 211 | 8 |
+| PUD | 2,789 | 530 | 515 | 220 | 32 |
+| Total | 9,493 | 1,548 | 1,395 | 610 | 45 |
+
+Binary accuracy rose from 7,945 to 8,510 of 9,493. The first name choice had 93.1% precision and 39.4% recall. The labels do not tell us whether the selected place, person or other meaning is correct. Test results informed threshold selection, so treat this as a regression check. Only EWT training data supplied learned parameters.
+
+#### Grammatical categories in sentences
 
 The optional [grammar model](engine/lexcore/syntax.py) learns from the [English Web Treebank training split](builders/syntax.py). It uses the target spelling, nearby words, word endings and common grammatical categories. When the target repeats or the predicted category is unavailable, the previous ranking stays in place. Explicit definitions and selected categories take priority.
 

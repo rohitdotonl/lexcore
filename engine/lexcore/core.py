@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import contextual, defaults, pronunciation, syntax, vocabulary
+from . import capitalization, contextual, defaults, pronunciation, syntax, vocabulary
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -963,7 +963,8 @@ def share_scores(pos, pairs, other):
 
 
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
-           grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None, syntax_model=None):
+           grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
+           syntax_model=None, spelling_hint=""):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     rows = entry_rows(db, key)
@@ -1227,6 +1228,24 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             defaults.prefer_form(db, source, ordered, syntax_model[0], levels)
         defaults.prefer(query, ordered)
 
+    # Isolate case-specific readings from the common word's examples, IPA,
+    # grammatical choices and relations. Keep the ordinary groups available.
+    names = []
+    if source == query and source == rows[0][0] and "name" not in groups:
+        names, prefer_name = capitalization.find(db, source, spelling_hint, context, requested_pos, syntax_model)
+        if names:
+            name_pairs = []
+            for entry in names:
+                entry.setdefault("provider", "wiktionary")
+                name_pairs.extend((s, entry) for s in entry["senses"])
+            rank_senses(source, "name", name_pairs, [], [], False)
+            order(db, source, "name", name_pairs, context, model)
+            if selected_pos or any(s["definition"] == context for g in groups.values() for s, _ in g):
+                prefer_name = False
+            if prefer_name and context and sense_model is not None and name_pairs[0][0]["definition"] != context:
+                contextual.rank_sentence(sense_model, name_pairs, source, context, context)
+            ordered.insert(0 if prefer_name else len(ordered), ("name", name_pairs))
+
     ipa_lookup = {}
     for spelling in (source, partner):
         if spelling:
@@ -1283,7 +1302,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                             and not ipa_lookup.get(row["spelling"].casefold(), {}).get(row["region"])):
                         regions[index] = local_row
             for row in regions:
-                extra = ipa_lookup.get(row["spelling"].casefold(), {}).get(
+                extra = "" if names and pos == "name" else ipa_lookup.get(row["spelling"].casefold(), {}).get(
                     row["region"], ""
                 )
                 if row["ipa"]:
@@ -1310,7 +1329,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 elif (extra and not row["recording"] and row["spelling"] == entry["spelling"]
                       and (matched := attested_ipa(extra, entry["sounds"]))):
                     row.update(ipa=matched, ipaSource="ipa-dict")
-                pronunciation.refine(source, pos, sense, row)
+                if not names or pos != "name":
+                    pronunciation.refine(source, pos, sense, row)
                 if source in ("offense", "offence") and pos == "noun":
                     offence_stress(sense["definition"], row)
             has_pronunciation = any(row["ipa"] or row["recording"] for row in regions)
@@ -1344,6 +1364,9 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         if compared and tuple(s["id"] for s in senses[:2]) == compared:
             if contextual.close_readings(senses[0], senses[1], LOW_PRIORITY):
                 output_groups[-1]["alternativeId"] = compared[1]
+    if names:
+        for group in output_groups:
+            group["spelling"] = names[0]["spelling"] if group["pos"] == "name" else rows[0][0]
     # Keep the leading definition. A confirmed competing form can be offered separately.
     if (context and context == evidence and source == query and not requested_pos
             and ordered[0][0] in ("noun", "adj", "adv") and not selected_pos
@@ -1368,7 +1391,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         "combinations": combinations,
         "query": query,
         "match": strategy if key == source else "lemma",
-        "word": rows[0][0],
+        "word": output_groups[0].get("spelling", rows[0][0]),
         "key": source,
         "groups": output_groups,
         "regions": primary_regions or [],

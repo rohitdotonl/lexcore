@@ -11,6 +11,7 @@ from urllib.request import urlopen
 
 from lexcore.grammar import PARTS
 from lexcore.syntax import features, load, terms
+from . import names
 
 NAME = "en_ewt-ud-train.conllu"
 URL = (
@@ -74,18 +75,20 @@ def train(lines):
 def build(directory, inputs=None):
     """Keep the corpus in memory only. Publish the checked parameters atomically."""
     target = directory / "senses" / "syntax.json"
-    if load(target):
+    if len(load(target) or ()) == 3:
         return
     source = (inputs / NAME).open("rb") if inputs else urlopen(URL, timeout=90)
     with source as stream:
         payload = stream.read(16_000_000)
     if sha256(payload).hexdigest() != SOURCE:
         raise ValueError("Unexpected English Web Treebank training file")
-    weights = train(payload.decode("utf-8").splitlines())
+    lines = payload.decode("utf-8").splitlines()
+    hints, tags = train(lines)
+    weights = hints, tags, names.train(lines, hints)
     target.parent.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=target.parent) as work:
         candidate = Path(work) / target.name
         candidate.write_text(json.dumps(weights), encoding="ascii")
-        if not load(candidate):
+        if len(load(candidate) or ()) != 3:
             raise ValueError("Unexpected local grammar model digest")
         candidate.replace(target)

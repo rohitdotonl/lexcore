@@ -6,7 +6,8 @@ from hashlib import sha256
 
 from .grammar import PARTS
 
-DIGEST = "a197e1f1be169af5e61289ffa10d07ac349eae944b6036c5e4ae0de8e3d1eb95"
+LEGACY = "a197e1f1be169af5e61289ffa10d07ac349eae944b6036c5e4ae0de8e3d1eb95"
+DIGEST = "4710c7ee394b3e7ffd1ac555924a8c3e7a10b95f6a1d9c9b3968ddab0fead04f"
 
 
 def load(path):
@@ -16,7 +17,7 @@ def load(path):
         data = path.read_bytes()
     except OSError:
         return None
-    return json.loads(data) if sha256(data).hexdigest() == DIGEST else None
+    return json.loads(data) if sha256(data).hexdigest() in (DIGEST, LEGACY) else None
 
 
 WORD = re.compile("[a-z]+|[.,:;!?]|[0-9]+")
@@ -67,7 +68,7 @@ def features(wds, i, hints):
 
 
 def scores_for(model, word, ws):
-    hints, weights = model
+    hints, weights = model[:2]
     if ws.count(word) != 1:
         return {}
     keys = features(ws, ws.index(word), hints)
@@ -100,6 +101,10 @@ def participle(model, word, context, groups, levels):
 
 
 def preferred(model, word, context, evidence, groups, grammar_scores=None):
+    if (word in {"may", "can", "will", "would", "shall", "could", "might", "should", "must"}
+            and "verb" in groups and context.rstrip().endswith("?")
+            and re.match(r"^\s*" + word + r"\s+(?:i|we|they|you|he|she|it)\s+", context, re.I)):
+        return "verb"
     if not model or not word.isascii() or not word.isalpha() or len(set(groups) & set(PARTS)) < 2:
         return None
     if context != evidence:
