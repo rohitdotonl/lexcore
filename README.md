@@ -185,21 +185,27 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 ### Study coverage
 
-When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 155 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
+When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 232 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
 
-The enriched dictionary includes 858 prewritten AI practice sentences for 286 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
+The enriched dictionary includes 885 prewritten AI practice sentences for 295 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
 
 The following results cover the **first reading of each of the 2,637 enriched study words**. They describe availability. The wider dictionary and later meanings can still lack examples. A definition question can be available even when an example is too short or too long for a sentence question.
 
 | Feature | Before the reading review | After |
 |---|---:|---:|
 | At least one example | 2,384 | 2,637 |
-| Three distinct examples | 1,088 | 1,280 |
-| Sentence question | 1,892 | 2,111 |
+| Three distinct examples | 1,088 | 1,311 |
+| Sentence question | 1,892 | 2,637 |
 | Either type of question | 2,633 | 2,637 |
-| Explain simply | 267 | 320 |
+| Explain simply | 267 | 337 |
 
-There are 2,631 definition questions. Of the 320 plain explanations, 270 are original AI paraphrases, 46 use Simple English and four use whole-definition rules. The first readings include 261 with AI practice sentences. The other sets cover additional meanings and regional spellings. With the latest first choices, two fewer words have sentence prompts and one more has three examples. The example checks verify the intended sense ID, matching word, source and exact reconstruction from the blanked prompt. A separate model pass flagged possible mismatches for review. Matching a model prediction cannot certify editorial quality.
+There are 2,630 definition questions. Of the 337 plain explanations, 288 are original AI paraphrases, 46 use Simple English and three use whole-definition rules. The first readings include 270 with AI practice examples.
+
+The latest review changed 77 first choices, including *commute* for travel to work and *decade* for ten years. Of the 526 previous gaps, 49 now use a suitable source sentence on the new first reading and nine use newly supplied sets of three practice examples. The remaining 468 use [study-only prompts](engine/lexcore/study_prompts.py) when source examples are fragments or otherwise unsuitable. These have `prompt.source="lexcore-ai"` and never replace entry examples or contribute to ranking. On the cleaned 2,500-sentence study audit, word-only matches rose from 666 to 681 and contextual matches stayed at 1,567.
+
+Run `PYTHONPATH=engine python3 -m builders.prompt_audit` as an internal consistency check. With all optional models, the ranker agreed with 372/468 study-only targets and 646/885 entry examples on the first guess. The intended reading was among the first three in the leading category for 450 and 836 respectively. These AI-written cases are development material. Nearby meanings can overlap, and neither model agreement nor complete coverage establishes independent accuracy.
+
+The example checks verify the intended sense ID, matching word, source and exact reconstruction from the blanked prompt. A separate model pass flagged possible mismatches for review. Matching a model prediction cannot certify editorial quality.
 
 Reproduce these counts with `PYTHONPATH=engine python3 -m builders.coverage`. Run `PYTHONPATH=engine python3 -m builders.regional_audit` for the 87 listed UK/US spelling pairs. Of 174 first readings, all had both transcriptions and examples, and 87 had three examples. The first category matches across 86 pairs. *Cheque* opens on a noun and *check* on a verb. None was just a redirect to its partner or carried the opposite region’s label. This checks transcription presence, not phonetic accuracy.
 

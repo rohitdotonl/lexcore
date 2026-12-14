@@ -5,9 +5,31 @@ from unittest.mock import patch
 
 from lexcore import LexCore
 from lexcore.study_examples import PRACTICE
+from lexcore.study_prompts import PROMPTS
 
 
 class PracticeTest(unittest.TestCase):
+    def test_prompt_only_sentences_preserve_the_entry(self):
+        with LexCore() as engine:
+            if engine.data_profile != "enriched":
+                self.skipTest("Requires enriched senses")
+            seen = set()
+            for sid, (word, line) in PROMPTS.items():
+                with self.subTest(word=word):
+                    card = engine.study(word, sense_id=sid)["card"]
+                    self.assertTrue(card["sense"]["examples"])
+                    self.assertNotIn(line, card["sense"]["examples"])
+                    self.assertNotIn(line, [item["example"] for item in card["patterns"]])
+                    self.assertNotIn(line, seen)
+                    seen.add(line)
+                    self.assertTrue(4 <= len(line.split()) <= 26 and len(line) <= 160)
+                    self.assertTrue(line[0].isupper() and line.endswith((".", "!", "?")))
+                    prompt = card["prompt"]
+                    self.assertEqual(prompt["source"], "lexcore-ai")
+                    self.assertEqual(prompt["sentence"], line)
+                    self.assertEqual(prompt["answers"][0].casefold(), word)
+                    self.assertEqual(prompt["text"].replace("____", prompt["answers"][0]), line)
+
     def test_all_sentences(self):
         seen = set()
         with LexCore() as engine:

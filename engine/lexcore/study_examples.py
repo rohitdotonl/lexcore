@@ -2,6 +2,51 @@
 
 # Keep these separate from ranking evidence and held-out examples.
 PRACTICE = {
+    "ef8ff7696fad464667b052fc": ("citation", (
+        "Each citation includes the author and year of publication.",
+        "The last citation in the bibliography refers to a newspaper article.",
+        "I checked the page number in each citation.",
+    )),
+    "e8e46600d4b46796f25705db": ("conductor", (
+        "The conductor raised her baton and the orchestra fell silent.",
+        "The choir watched the conductor for their cue.",
+        "The orchestra welcomed its new conductor on Friday.",
+    )),
+    "fde2f07500de4b7f6b309ec4": ("cursor", (
+        "A blinking cursor showed where my next letter would appear.",
+        "Place the cursor after the last letter of your name.",
+        "The text appeared just to the left of the cursor.",
+    )),
+    "3ffe96a55049a25d79be396c": ("disposal", (
+        "We had a car at our disposal.",
+        "She had an entire workshop at her disposal.",
+        "The library put its archives at our disposal.",
+    )),
+    "be104075d6d91553799c1676": ("engineer", (
+        "A civil engineer designed the new bridge.",
+        "The engineer checked the plans for the new railway.",
+        "A mechanical engineer designed the pump.",
+    )),
+    "17c8b37f99b03c4b050ea906": ("holocaust", (
+        "The museum honours the memory of those murdered in the Holocaust.",
+        "Our class read the memoir of a Holocaust survivor.",
+        "The archive preserves letters written during the Holocaust.",
+    )),
+    "b4b1b28e4958b90f01cdd42e": ("outrage", (
+        "The sudden closure sparked public outrage.",
+        "News of the fraud caused widespread outrage.",
+        "Residents expressed outrage at the proposed cuts.",
+    )),
+    "b7d8ae733a16b768fd2249ef": ("pallet", (
+        "The forklift lifted a wooden pallet loaded with boxes.",
+        "The boxes arrived stacked on a single pallet.",
+        "Workers wrapped the loaded pallet before shipping it.",
+    )),
+    "a4d4854277d5f94235102684": ("petrified", (
+        "He was petrified of speaking in public.",
+        "I was petrified when the lift stopped between floors.",
+        "The little dog was petrified of thunder.",
+    )),
     "4fa09802a7d138766e29c415": ("acoustic", (
         "We fitted acoustic panels to the studio walls.",
         "The hall has an acoustic ceiling to reduce echoes.",

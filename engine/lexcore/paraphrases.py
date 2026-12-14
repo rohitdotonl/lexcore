@@ -3,6 +3,69 @@
 # Original AI paraphrases, compared against the specific reading. A change to
 # the headword, POS or normalized definition invalidates the sense ID.
 PARAPHRASES = {
+    "ca7ccb057cb016781b8c6325": (
+        "abstraction", "An idea considered apart from particular things or events."
+    ),
+    "07f578be4f0392a50aa9da7a": (
+        "anchored", "Having ends that curve back like the tips of an anchor, as on a heraldic cross."
+    ),
+    "d6ea572cf1c1960527be6cb8": (
+        "attrition", "A gradual drop in numbers over time."
+    ),
+    "ef8ff7696fad464667b052fc": (
+        "citation", "An entry that tells readers where a piece of information came from."
+    ),
+    "afb34310ac0bf0b7a4ee3851": (
+        "commute", "To travel regularly between home and work or school."
+    ),
+    "e8e46600d4b46796f25705db": (
+        "conductor", "Someone who directs musicians or singers as they perform together."
+    ),
+    "cf97e62fca087e1fa72c685d": (
+        "conglomerate", "A company made up of several businesses that have joined together."
+    ),
+    "05485ebadee2e1a3a0029db0": (
+        "creepy", "Making you feel uneasy or frightened."
+    ),
+    "fde2f07500de4b7f6b309ec4": (
+        "cursor", "The mark on a screen that shows where the next character you type will appear."
+    ),
+    "c39aeb9a19b86a48fddc642d": (
+        "deprivation", "A lack of something you need."
+    ),
+    "3ffe96a55049a25d79be396c": (
+        "disposal", "The freedom to use something, as in “at your service” or “available for you to use”."
+    ),
+    "be104075d6d91553799c1676": (
+        "engineer", "Someone whose job involves designing or building things such as machines, roads or bridges."
+    ),
+    "17c8b37f99b03c4b050ea906": (
+        "holocaust", "The genocide of Jews by Nazi Germany and its collaborators. The term can also refer more broadly to other victims of Nazi persecution."
+    ),
+    "5a0c50cf4700b1c56ab19799": (
+        "itinerary", "The route you take or plan to take on a trip."
+    ),
+    "1eb3d0369e5775c7062d8c18": (
+        "legislator", "Someone who helps make laws, usually as a member of a group such as a parliament."
+    ),
+    "94078552cb7630aa81710840": (
+        "liaison", "Communication between groups so they can work together."
+    ),
+    "986861510abb12e46198c17c": (
+        "outpatient", "Someone who receives care at a hospital or clinic without staying there overnight."
+    ),
+    "b7d8ae733a16b768fd2249ef": (
+        "pallet", "A flat base for stacking and moving goods, often lifted by a forklift."
+    ),
+    "d7df6de4487a181a38afb3c0": (
+        "quarantine", "A period of separation to prevent a disease from spreading."
+    ),
+    "a2493d32612c1f5bddf7a210": (
+        "recession", "A time when economic activity slows down."
+    ),
+    "6589cf11fbec044a1946f4ad": (
+        "regime", "A system of government or the people who govern."
+    ),
     "252071432a0585577a8cd182": (
         "accusation", "Saying that someone did something wrong."
     ),

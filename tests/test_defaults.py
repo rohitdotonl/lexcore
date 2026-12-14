@@ -47,7 +47,7 @@ class FirstReadingTest(TestCase):
     def test_recall_when_source_is_a_reference_without_a_short_example(self):
         for word in ("menacing", "whisky"):
             card = self.engine.study(word)["card"]
-            self.assertIsNone(card["prompt"])
+            self.assertEqual(card["prompt"]["source"], "lexcore-ai")
             self.assertEqual(card["recall"]["text"], card["sense"]["explanation"]["text"])
             self.assertEqual(card["recall"]["source"], "lexcore-ai")
 

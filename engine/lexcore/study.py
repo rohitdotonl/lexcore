@@ -4,6 +4,7 @@ import re
 from .explanations import circular
 from .comparison import select
 from .ranking import tokens
+from .study_prompts import PROMPTS
 from .vocabulary import example_forms
 from .usage import guidance
 
@@ -33,6 +34,13 @@ def passage(db, word, sense):
                 and line.rstrip('”"').endswith((".", "!", "?"))):
             prompt = dict(text=pattern.sub("____", line), answers=[m[0] for m in matches],
                           source=sense["exampleSources"][line], sentence=line)
+    fallback = PROMPTS.get(sense.get("id"))
+    if prompt is None and fallback and fallback[0] == word:
+        line = fallback[1]
+        matches = list(pattern.finditer(line))
+        if len(matches) == 1 and matches[0][0].casefold() == word:
+            prompt = dict(text=pattern.sub("____", line), answers=[matches[0][0]],
+                          source="lexcore-ai", sentence=line)
     return prompt, [{"pattern": k, "example": v} for k, v in patterns.items()]
 
 
