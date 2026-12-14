@@ -104,3 +104,21 @@ For external comparisons, supply the local archives described in the [evaluation
 ```
 
 The exact and paired reports include a paired 95% bootstrap interval for the change in percentage points, resampling whole headwords 2,000 times. The regional check substitutes spellings in otherwise identical sentences, masks both forms and scores each variant independently against the shared gloss. Agreement can include shared mistakes. The candidate runs directly in the evaluation process while the regular model uses its own worker. Use the same worker configuration for both models in a separate timing test.
+
+### Timing and direct definition checks
+
+To measure the lookup the reader waits for, run this separately on an otherwise idle machine. Both graphs use the installed offline worker runtime. Keep the two readers open. Warm each with one bank lookup, then alternate which model goes first on the first sentence of each of 60 random development pairs per archive. The script reports the initial call separately, warm median and p95 milliseconds, and final per-worker Linux RSS in KiB. RSS includes shared pages and excludes the client. The process temporarily changes the expected graph hash during candidate startup only. Run the script in its own process.
+
+```sh
+"$py" -m builders.teacher_timing "$WORK/model" "$WORK/WiC_dataset.zip" "$WORK/MCL-WiC.zip"
+```
+
+A separate experiment uses [GliteTech lexEN v2](https://github.com/GliteTech/lexen/tree/b0f98bd1f6e6b544a04e64a5ac7383070f98a319) with the English WSD framework of Raganato et al. (2017) and Maru et al. (2022). Follow the [dataset licence](https://github.com/GliteTech/lexen/blob/b0f98bd1f6e6b544a04e64a5ac7383070f98a319/LICENSE). The upstream Maru benchmark is CC BY-NC 4.0. Use lexEN only for local non-commercial research evaluation. Keep it outside the repository, training data, builds and releases. The second input is Princeton University’s WordNet 3.0 via NLTK. See wordnet/LICENSE in that archive. The script verifies both input hashes.
+
+```sh
+curl -fLsS https://raw.githubusercontent.com/GliteTech/lexen/b0f98bd1f6e6b544a04e64a5ac7383070f98a319/data/lexen-v2/items.jsonl -o "$WORK/items.jsonl"
+curl -fLsS https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip -o "$WORK/wordnet.zip"
+"$py" -m builders.lexen_audit "$WORK/items.jsonl" "$WORK/wordnet.zip" "$WORK/model" --half 1
+```
+
+The development half uses headword buckets 0–4. The evaluation half uses 5–9. Match WordNet glosses and synonyms to the dictionary without the sentence or answer. Require multiple readings in the supplied part of speech, an alphabetic lemma, one instance of the target form and a unique mapping for every accepted key. Other candidates can remain unmapped. Mask matching example sentences and compare the first one and first two dictionary IDs against all mapped answers. The default uses only the lemma and part of speech. Report reviewed items separately. The interval resamples whole headwords. This is a selective proxy with alignment errors, unsuitable for comparison with published lexEN scores.

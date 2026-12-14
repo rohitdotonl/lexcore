@@ -498,6 +498,38 @@ Two local runs agreed on every total in the table. Use [the evaluation revision]
 
 See [the experiment instructions](builders/README.md#larger-model-experiment) for the exact sample, the UK and US spelling check and the external pair comparisons. The larger model takes more memory and computation. No trial model is downloaded during installation.
 
+#### Accuracy and speed outside the internal sample
+
+| Development check | Installed | Larger model | Gains | Losses | 95% interval for change |
+|---|---:|---:|---:|---:|---:|
+| WiC | 453 / 638 | 454 / 638 | 51 | 50 | −2.83 to +3.38 points |
+| English MCL-WiC | 760 / 1,000 | 817 / 1,000 | 121 | 64 | +2.81 to +8.85 points |
+
+These tests supply the headword and part of speech. They ask whether two sentences get the same dictionary ID. Two wrong choices can agree. WiC gained nine correct matches while losing eight correct distinctions. MCL-WiC gained 31 matches and 26 distinctions. The intervals resample headwords and cover sampling variation only. Both development sets have informed earlier experiments. For the final counts we replayed saved model outputs in archive order, keyed by graph, input and answer options. A stopped run resumed after the first 816 MCL-WiC pairs. All 1,000 contributed once to the report.
+
+For 440 dictionary examples with substituted spellings, British accuracy went from 314 to 340 correct and American accuracy from 310 to 340. Both spellings were correct together in 306 cases with the installed model and 336 with the candidate. Both spellings were masked in example matching. This tests spelling consistency on shared senses. It does not measure accuracy on distinct regional usage.
+
+| Local CPU, 120 sentence lookups | Initial call | Warm median | Warm p95 | Final worker RSS |
+|---|---:|---:|---:|---:|
+| Installed | 690 ms | 81 ms | 188 ms | 361 MiB |
+| Larger model | 2,160 ms | 421 ms | 911 ms | 1,079 MiB |
+
+One run on Apple M2 Linux with the same worker runtime for each model. The timings include dictionary lookup. The first call uses *bank*. The larger model improved some measures but had over five times the median wait. We kept the smaller model. A plain headword search skips both models entirely.
+
+#### Direct reading selection on external sentences
+
+We used [GliteTech lexEN v2](https://github.com/GliteTech/lexen/tree/b0f98bd1f6e6b544a04e64a5ac7383070f98a319) locally for non-commercial evaluation. See the [method, credits and data terms](builders/README.md#timing-and-direct-definition-checks). No benchmark items are included or used for training. This estimates agreement with automatically mapped WordNet readings. It is **not an official lexEN score**.
+
+Of 2,411 items in the reserved half, 2,367 had alphabetic lemmas and 2,301 offered multiple readings in the supplied grammatical category. Only 470 had usable mappings for all accepted labels. Removing repeated target forms left 434 sentences across 195 headwords, or 18% of that half. No example needed exact sentence masking. Training overlap remains unknown.
+
+| Expected reading | Default with part of speech | Installed with sentence | Candidate with sentence |
+|---|---:|---:|---:|
+| First | 221 / 434 | 271 / 434 | 287 / 434 |
+| First or second | — | 334 / 434 | 344 / 434 |
+| First on source-marked reviewed items | 10 / 17 | 7 / 17 | 6 / 17 |
+
+There were 47 gains and 31 losses. The paired 95% interval for the change in first-place accuracy was −1.15 to +8.72 percentage points. Only 17 eligible items carried the review flag. An AI spot check of 40 mappings on the separate development half found at least two clear mismatches, including confusion between going back and putting an object back. The selection bias, mapping errors and small reviewed subset limit this comparison. It provides no basis for an overall dictionary rating.
+
 ### Choosing a sense inventory
 
 Would a different dictionary or a larger model choose meanings more reliably? We compared these alternatives on development sentences using the engine at [7654504](https://github.com/rohitdotonl/lexcore/tree/7654504). No change to the installed engine followed from these experiments.
@@ -869,6 +901,8 @@ With the enriched sentence model, run the existing WiC and English MCL-WiC comma
 Treating every close disagreement as a match would recover 348 pairs and break 502. These are repeatedly inspected regression sets. They do not tell us which individual reading is right. Two definitions can overlap, or the engine can make a poor choice in one sentence.
 
 ### Priorities for the next evaluation cycle
+
+First check whether the requested word, inflection or expression resolves, then whether a suitable definition exists, then whether it ranks first. Track plain lookups separately from sentence lookups. An absent sense needs dictionary work. A buried sense needs ranking work. A pair match alone cannot establish either. Keep the current fast model as the baseline. A replacement should improve direct reading selection on unseen headwords with acceptable latency and memory on the target device.
 
 Review the two sentences independently with definitions in random order and predictions hidden. Allow multiple defensible answers, insufficient context and missing meanings. Count ranking errors separately from overlapping definitions. Include correctly distinguished pairs as controls. Keep AI pilots separate from independent evaluation and retain exact-ID scores. Test broad changes on development words first. Require gains on fresh headwords and check lost distinctions, British and American results and response time before adopting a new ranking strategy. Report narrow fixes separately.
 
