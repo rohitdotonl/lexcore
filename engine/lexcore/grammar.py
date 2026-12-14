@@ -3,7 +3,7 @@ import json
 import math
 import re
 
-VERSION = 1
+VERSION = 2
 PARTS = ("noun", "verb", "adj", "adv")
 WORDS = re.compile("[a-z']+")
 

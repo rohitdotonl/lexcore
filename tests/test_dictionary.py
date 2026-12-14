@@ -12,6 +12,22 @@ from lexcore import LexCore, audio, data_path
 
 
 class EngineTest(unittest.TestCase):
+    def test_editorial_pointers_are_not_example_sentences(self):
+        from lexcore import core
+
+        valid = ["For example, June is usually warm.", "See the sun rise in June.",
+                 "https://example.org is a URL.", "She said: June is here."]
+        sense = dict(source="wiktionary", synonyms=[], antonyms=[],
+                     exampleSources={"  " + valid[0]: "editorial"},
+                     examples=["For quotations using this term, see Citations:June.",
+                               "See Citations:June", "See also: July", "Former name: June",
+                               "Alternative forms: June", "Pitch contour: low", "https://example.org",
+                               "See also quotations under June.", "  " + valid[0], *valid[1:]])
+        core.normalize_examples(sense, "june")
+        self.assertCountEqual(sense["examples"], valid)
+        self.assertCountEqual(sense["exampleSources"], valid)
+        self.assertEqual(sense["exampleSources"][valid[0]], "editorial")
+
     def setUp(self):
         self.d = LexCore()
         self.addCleanup(self.d.close)

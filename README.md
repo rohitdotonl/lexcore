@@ -384,6 +384,14 @@ Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local
 
 ### How the sentence ranker works
 
+### Example quality and current evaluation
+
+Run `PYTHONPATH=engine python3 -m builders.example_audit` to inspect the local sources. Of 752,839 raw example rows, 3,240 were editorial metadata on 2,837 headwords, including 1,424 citation pointers and 31 standalone URLs. Another 3,674 rows were relation annotations. These counts include previously filtered labels. The reader keeps genuine uses of a URL in a sentence. Installation rebuilds the local grammar weights once to exclude metadata and relation labels from training.
+
+With the optional models, both `builders.sense_audit --bucket 0` and `--bucket 1` together now give 7,354/10,786 exact matches, including 3,014/4,111 on single-category words. The earlier 10,813-case set included editorial text. On the cleaned set, keeping the old grammar weights gave 7,359 matches. The rebuilt weights recovered 1,567/2,500 study examples compared with 1,565 on the same cleaned sample using the old weights. These are mixed results. The reason for the change is to keep source annotations out of lessons, training and evaluation.
+
+On external test pairs, WiC stayed at 956/1,400 and MCL-WiC moved from 741 to 740/1,000 (324 same and 416 different). On the 2,402 surface forms, 948 matched directly, 547 of 548 primary links had the correct base word, and all 131 additional verb candidates reached the correct base, with 70 exact sense matches. Earlier measurements below describe previous builds.
+
 Enriched installation fits a small classifier from local dictionary examples once. It adds about 70 KB in `grammar.json`. It examines two words on either side of a single occurrence of the headword and estimates the part of speech from those neighbours. It only compares noun, verb, adjective and adverb readings. An exact selected definition stays first. A missing or invalid file falls back to the earlier ranking. No user searches, history or private examples enter training. The compact installation keeps its existing ranker.
 
 If the headword is absent from a sentence of 3 to 100 words, LexCore looks for one recorded inflection. For example, *break* in “He broke the glass” can use the words around *broke*. Only a temporary copy for scoring changes. Two occurrences, competing forms or an exact selected definition bypass this step. A recorded form may be nonstandard.

@@ -12,6 +12,13 @@ from .ranking import identifier, order
 from .spelling import correct, lemmas, resolve
 
 WORD = re.compile(r"[^\W\d_]+(?:[ '-][^\W\d_]+)*\Z")
+EXAMPLE_METADATA = re.compile(
+    r"(?:(?:for quotations using this term,\s*)?see citations:|see also quotations under "
+    r"|https?://\S+\Z|(?:see also|alternative forms?|former (?:names?|spellings?)|"
+    r"pitch contour|translations?|abbreviations?|meronyms?|hyponyms?|hypernyms?|holonyms?|"
+    r"coordinate terms?|derived terms?|related terms?|collocations?|quotations?|troponyms?|usage notes?):)",
+    re.IGNORECASE,
+)
 RELATION_ANNOTATION = re.compile(
     r"(?:near-)?(synonyms?|antonyms?):\s*(.+)", re.IGNORECASE
 )
@@ -255,12 +262,9 @@ def focused_example(line, word):
 def normalize_examples(sense, word=""):
     examples = []
     sources = {}
-    for example in sense["examples"]:
-        if re.match(
-            r"(?:meronyms?|hyponyms?|hypernyms?|holonyms?|coordinate terms?|derived terms?|related terms?|collocations?|quotations?|troponyms?|usage notes?):",
-            example,
-            re.IGNORECASE,
-        ):
+    for original in sense["examples"]:
+        example = original.strip()
+        if EXAMPLE_METADATA.match(example):
             continue
         annotation = RELATION_ANNOTATION.fullmatch(example)
         if annotation:
@@ -270,8 +274,10 @@ def normalize_examples(sense, word=""):
                 dict.fromkeys(sense[relation] + [word for word in words if word])
             )[:12]
         elif example and example not in examples:
-            source = sense["exampleSources"].get(example, sense["source"])
-            example = focused_example(example.strip(), word)
+            source = sense["exampleSources"].get(original, sense["source"])
+            example = focused_example(example, word)
+            if EXAMPLE_METADATA.match(example):
+                continue
             if not example or example.casefold().rstrip(".") in {
                 e.casefold().rstrip(".") for e in examples
             }:

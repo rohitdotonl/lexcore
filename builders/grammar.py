@@ -10,7 +10,7 @@ import re
 from tempfile import TemporaryDirectory
 import zlib
 
-from lexcore import LexCore, data_path, grammar
+from lexcore import LexCore, core, data_path, grammar
 
 
 def partition(word):
@@ -31,6 +31,8 @@ def samples(engine):
                 continue
             for line in sense["examples"]:
                 if (4 <= len(line.split()) <= 24 and line.endswith((".", "?", "!"))
+                        and not core.EXAMPLE_METADATA.match(line.strip())
+                        and not core.RELATION_ANNOTATION.fullmatch(line.strip())
                         and not re.search(r"\[|…|\n", line)
                         and grammar.WORDS.findall(line.casefold()).count(key) == 1):
                     yield partition(key), key, pos, line
