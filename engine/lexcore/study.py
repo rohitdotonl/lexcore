@@ -34,9 +34,10 @@ def passage(db, word, sense):
                 and line.rstrip('”"').endswith((".", "!", "?"))):
             prompt = dict(text=pattern.sub("____", line), answers=[m[0] for m in matches],
                           source=sense["exampleSources"][line], sentence=line)
-    fallback = PROMPTS.get(sense.get("id"))
-    if prompt is None and fallback and fallback[0] == word:
-        line = fallback[1]
+    # A dedicated study question stays stable when display examples change.
+    dedicated = PROMPTS.get(sense.get("id"))
+    if dedicated and dedicated[0] == word:
+        line = dedicated[1]
         matches = list(pattern.finditer(line))
         if len(matches) == 1 and matches[0][0].casefold() == word:
             prompt = dict(text=pattern.sub("____", line), answers=[matches[0][0]],

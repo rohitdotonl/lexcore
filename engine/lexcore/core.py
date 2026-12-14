@@ -6,7 +6,7 @@ import zlib
 
 from . import capitalization, case_alias, contextual, defaults, example_review, objects, plurals, pronunciation, register, syntax, vocabulary
 from .alignment import align
-from .examples import EXAMPLES
+from .examples import EVIDENCE_EXAMPLES
 from .grammar import adjustments, refine_usage
 from .ranking import identifier, order
 from .spelling import (
@@ -749,23 +749,42 @@ def focused_example(line, word):
 
 
 # Unicode case folding treats long s as ordinary s. Match that character literally.
-LESS_READABLE = re.compile(
+_ORIGINAL_FLAGS = re.compile(
     r"(?-i:ſ)|\[|…|^\d{4}|\b(thou|thee|thy|hath|doth|maketh|shalt|thine)\b", re.I
 )
 
 
 # The ranker was evaluated with the old three-example window. Preserve that
 # evidence independently of presentation, including its historical case folding.
-EVIDENCE_FLAGS = re.compile(LESS_READABLE.pattern.replace("(?-i:ſ)", "ſ"), re.I)
+EVIDENCE_FLAGS = re.compile(_ORIGINAL_FLAGS.pattern.replace("(?-i:ſ)", "ſ"), re.I)
+
+
+# Presentation only. Keep historical spelling and quotation signals out of WSD.
+LESS_READABLE = re.compile(
+    _ORIGINAL_FLAGS.pattern
+    + r"|\b(?:ye|didst|dost|hast|wouldst|couldst|shouldst|canst|"
+      r"hadst|wert|saith|speaketh|giveth|goeth|cometh|knoweth|"
+      r"wherefore|(?:16|17|18)\d{2})\b"
+      r"|\s/\s|\.{3}|\]|\(.*\(|(?-i:\b[A-Z]{4,}\b)",
+    re.I,
+)
 
 
 def example_quality(line, sources, *, display=False):
-    flags = LESS_READABLE if display else EVIDENCE_FLAGS
     punctuated = line.rstrip('”"').endswith((".", "!", "?"))
-    # A complete sentence of moderate length can beat a short fragment.
-    limit = 220 if display and punctuated else 150
+    if display:
+        # focus_examples already checks whole headwords and attested forms.
+        complete = punctuated and line[0].isupper() and 6 <= len(line.split()) <= 22
+        return (
+            bool(LESS_READABLE.search(line)) or len(line) > 160 or "\n" in line,
+            not complete,
+            sources[line] != "editorial",
+            not punctuated,
+            not line[0].isupper(),
+            abs(len(line) - 54),
+        )
     return (
-        bool(flags.search(line)) or len(line) > limit or "\n" in line,
+        bool(EVIDENCE_FLAGS.search(line)) or len(line) > 150 or "\n" in line,
         sources[line] != "editorial",
         not punctuated,
         not line[0].isupper(),
@@ -1353,7 +1372,7 @@ def rank_senses(word, pos, senses, items, corpus, single):
             and not LOW_PRIORITY.intersection(sense["tags"])
         ):
             extra.extend(corpus[:3])
-        for (term, fragment), lines in EXAMPLES.items():
+        for (term, fragment), lines in EVIDENCE_EXAMPLES.items():
             if word != term:
                 continue
             fragments = (fragment,) if isinstance(fragment, str) else fragment

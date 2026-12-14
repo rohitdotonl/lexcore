@@ -8,6 +8,7 @@ from pathlib import Path
 from . import contextual, core, discovery, grammar, study, syntax, usage, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
+from .examples import add_reading_examples
 from .explanations import explanation
 from .study_examples import PRACTICE
 from .spelling import expressions, frequency, lemmas, phrase_context
@@ -359,6 +360,7 @@ class LexCore:
                 if fields is None or "glossReading" in fields:
                     if term := vocabulary.gloss_reading(self.db, word, group["pos"], sense):
                         sense["glossReading"] = term
+                add_reading_examples(word, sense)
                 if len(sense["examples"]) > 1 and example_limit != 0:
                     sense["examples"] = core.reading_examples(sense)
                 # Add practice material only after ordering, filtering and

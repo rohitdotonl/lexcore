@@ -238,9 +238,18 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 ### Reading examples
 
-The displayed order favours punctuated examples up to 220 characters over fragments when their other quality signals are comparable. A literal historical long *ſ* remains a reason to prefer another example. Earlier Unicode case folding also matched ordinary *s* and *S*. Presentation runs after sense selection and before adding prewritten practice sets, keeping the evidence window and practice order stable.
+After sense selection, LexCore favours complete sentences of 6–22 words with an initial capital and terminal punctuation. It lowers the priority of fragments, long quotations, older spellings and verb forms, dates from 1600 to 1899, verse breaks, repeated parentheses, bracketed text and long uppercase words. These signals can also flag ordinary prose, including acronyms. The original evidence order for contextual ranking stays intact.
 
-Run `PYTHONPATH=engine python3 -m builders.readability_audit` for the enriched study list. Across 10,966 readings with examples on 2,637 lookups, 706 lookups changed example order and 597 readings changed first example. First examples with terminal punctuation rose from 9,539 to 9,596. First examples over 150 characters fell from 1,921 to 1,881. Those containing a long *ſ* fell from 296 to 248. The audit checks that all example texts remain available. These are mechanical signals, not a judgment of relevance.
+The [editorial collection](engine/lexcore/examples.py) grew from 72 sentences for 25 readings to 482 sentences for 435 readings. The 410 new AI-written sentences are tied to individual glosses and added only for display. Existing study questions take precedence over these new examples. The sentences have no independent editorial review. Each targets an enriched first reading where no example passed the readability check.
+
+| Readable first example | Before | Ordering alone | With new sentences |
+|---|---:|---:|---:|
+| Highest Zipf scores (500 words, ties alphabetical) | 388 | 399 | 494 |
+| All 2,637 enriched study words | 1,920 | 1,973 | 2,383 |
+
+The check counts a first example that starts with a capital, ends in `.`, `!` or `?`, contains 6–22 words and fits on one line of at most 160 characters without a `LESS_READABLE` flag. All first-reading IDs and previous examples were retained. Five further words have a qualifying sentence later in their practice sets.
+
+Run `PYTHONPATH=engine python3 -m builders.readability_audit` for the enriched study list. In an earlier audit across 10,966 readings with examples on 2,637 lookups, 706 lookups changed example order and 597 readings changed first example. First examples with terminal punctuation rose from 9,539 to 9,596. First examples over 150 characters fell from 1,921 to 1,881. Those containing a long *ſ* fell from 296 to 248. The audit checks that all example texts remain available. These are mechanical signals, not a judgment of relevance.
 
 ### Study coverage
 
@@ -253,7 +262,7 @@ The following results cover the **first reading of each of the 2,637 enriched st
 | Feature | Before the reading review | After |
 |---|---:|---:|
 | At least one example | 2,384 | 2,637 |
-| Three distinct examples | 1,088 | 1,318 |
+| Three distinct examples | 1,088 | 1,438 |
 | Sentence question | 1,892 | 2,637 |
 | Either type of question | 2,633 | 2,637 |
 | Explain simply | 267 | 1,437 |
