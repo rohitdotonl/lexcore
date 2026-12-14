@@ -6,6 +6,8 @@ Give LexCore the word *bank* and a sentence about a river, and it can bring the 
 
 Use LexCore as a Python library, a command-line tool or a JSON worker. It powers [Lemma for Omarchy](https://github.com/rohitdotonl/lemma) and works independently of the desktop. If you want the Omarchy panel, its installer sets up both projects for you.
 
+The [reader scorecard](docs/reader-scorecard.md) tracks ten weighted measures of dictionary quality, including definition clarity, example usefulness and contextual accuracy. It records the evaluation limits and the size of the tested installation.
+
 ## Install or update
 
 On Linux, run the following as your regular user. You’ll need Bash, curl, Git and system Python 3.11 or newer with user packages enabled.
