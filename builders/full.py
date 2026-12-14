@@ -44,19 +44,20 @@ def prepare(directory, inputs):
 
 def build(directory, inputs=None):
     sys.path.insert(0, str(ENGINE))
-    from builders import metadata, wiktionary
+    from builders import metadata, parents, wiktionary
     from lexcore import LexCore
 
     prepare(directory, inputs)
     base = directory / "lexicon.sqlite3"
     meta = directory / "metadata.sqlite3"
     wiktionary.build(directory / "english.gz", base)
+    parents.build(directory / "english.gz", directory / "parents.sqlite3")
     for script in ("supplement.py", "phrases.py"):
         subprocess.run([sys.executable, "-B", HERE / script, base], cwd=directory,
                        env=dict(os.environ, PYTHONPATH=str(ENGINE)), check=True)
     metadata.build(base, directory, meta, populate_hints=True)
     # Reserve 100 MB of the 2 GB budget for voices, code and cached recordings.
-    if base.stat().st_size + meta.stat().st_size > 1_900_000_000:
+    if sum(p.stat().st_size for p in (base, meta, directory / "parents.sqlite3")) > 1_900_000_000:
         raise ValueError("Indexes exceed the installed size budget")
     with LexCore(directory) as engine:
         for schema in ("main", "meta"):

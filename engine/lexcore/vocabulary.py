@@ -245,3 +245,22 @@ def gloss_reading(db, word, pos, sense):
             or circular(target, gloss) or COMPLEMENTS[category][1].fullmatch(gloss)):
         return None
     return dict(word=target, pos=category, id=other["id"], definition=gloss, source=other["source"])
+
+
+def display_definition(sense, parent=None):
+    """Complete a dependent clause without changing its stable source identity."""
+    gloss = sense["definition"]
+    if sense.get("inflection") or sense.get("reference") or sense["source"] != "wiktionary":
+        return None
+    # A trailing introducer originally led to subentries. Preserve the raw gloss.
+    text = re.sub(r"\s+, ", ", ", gloss)
+    text = re.sub(r", (?:especially|particularly|specifically):?$", ".", text)
+    if (parent and len(parent) + len(text) < 460 and not parent.startswith(("Alternative ", "Synonym of "))
+            and re.match(r"^(?:especially|particularly|specifically|in particular|followed by|such an?)\b",
+                         text, re.I)):
+        base = re.sub(r"\s+, ", ", ", parent).rstrip(".,:; ")
+        if re.match(r"^(?:especially|particularly|specifically|in particular)\b", text, re.I):
+            text = base + ", " + text[0].lower() + text[1:]
+        else:
+            text = base + ". " + text[0].upper() + text[1:]
+    return text if text != gloss else None

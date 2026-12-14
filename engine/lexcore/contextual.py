@@ -83,28 +83,59 @@ def balance_pair(predict, line, options, pairs, values):
     return [(values[0] + reverse[1]) / 2, (values[1] + reverse[0]) / 2, values[-1]]
 
 
+def definitions(pairs):
+    options = []
+    for sense, _ in pairs:
+        gloss = sense["definition"]
+        if len(gloss) > 500 or RESERVED.search(gloss):
+            break
+        options.append(" ".join(gloss.split()))
+    return options
+
+
+def extend_shortlist(predict, line, pairs, count, priors):
+    """Compare unscored definitions with both leaders in the same prompt."""
+    # Keep a decisive result, using the same separation as the base-form preview.
+    if count >= len(pairs) or pairs[0][0]["contextScore"] - pairs[1][0]["contextScore"] >= 12:
+        return
+    candidates = pairs[:2] + pairs[count:count + 6]
+    options = definitions(candidates)
+    if len(options) < 3:
+        return
+    values = predict(line, options)
+    if not valid_scores(values, len(options)) or len(values) < 4:
+        return
+    # Logits from different prompts are not directly comparable. Reuse only
+    # the margin against the stronger anchor, including the original evidence.
+    scores = [priors[id(s)] + 5 * v for (s, _), v in zip(candidates, values[:-1])]
+    winner = max(range(2, len(scores)), key=scores.__getitem__)
+    lead = scores[winner] - max(scores[:2])
+    if lead >= 7.5:
+        sense = candidates[winner][0]
+        sense["contextScore"] = round(pairs[0][0]["contextScore"] + lead, 4)
+        pairs.sort(key=lambda pair: -pair[0]["contextScore"])
+
+
 def refine(predict, pairs, word, sentence, *, limit=8):
     if len(pairs) < 2:
         return False
     line = marked(word, sentence)
     if not line:
         return False
-    options = []
-    for sense, _ in pairs[:limit]:
-        gloss = sense["definition"]
-        if len(gloss) > 500 or RESERVED.search(gloss):
-            break
-        options.append(" ".join(gloss.split()))
+    options = definitions(pairs[:limit])
     if len(options) < 2:
         return False
     values = predict(line, options)
     if not valid_scores(values, len(options)):
         return False
     values = balance_pair(predict, line, options, pairs, values)
+    count = len(values) - 1
+    priors = {id(s): s["contextScore"] for s, _ in pairs} if count < len(pairs) else {}
     for (sense, _), value in zip(pairs, values[:-1]):
         # A nonnegative adjustment keeps unscored tail readings behind the shortlist.
         sense["contextScore"] = round(sense["contextScore"] + 5 * (value - min(values[:-1])), 4)
     pairs.sort(key=lambda pair: -pair[0]["contextScore"])
+    extend_shortlist(predict, line, pairs, count, priors)
     return True
 
 

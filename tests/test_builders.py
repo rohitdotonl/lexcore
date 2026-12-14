@@ -3,11 +3,30 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from builders import full, wiktionary
+from builders import full, parents, wiktionary
 from install import publish
 
 
 class BuilderTest(unittest.TestCase):
+    def test_parent_definitions_exclude_ambiguous_links(self):
+        def record(parent):
+            return dict(lang_code="en", word="test", pos="noun",
+                        senses=[dict(glosses=[parent, "Especially a short trial."])])
+        row = record("An examination.")
+        self.assertEqual(len(parents.readings([row, row])), 1)
+        self.assertFalse(parents.readings([row, record("A shell."), row]))
+        self.assertFalse(parents.readings([dict(row, lang_code="fr")]))
+
+    def test_parent_upgrade_rejects_changed_source_before_publishing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            data = Path(folder)
+            (data / "english.gz").write_bytes(b"wrong archive")
+            target = data / "parents.sqlite3"
+            target.write_bytes(b"old")
+            with self.assertRaisesRegex(ValueError, "Unexpected"):
+                parents.upgrade(data, data)
+            self.assertEqual(target.read_bytes(), b"old")
+
     def test_shared_pronunciation(self):
         sounds, recordings = wiktionary.pronunciation([
             {"tags": ["Received-Pronunciation", "General-American"], "ipa": "/tʊk/"},

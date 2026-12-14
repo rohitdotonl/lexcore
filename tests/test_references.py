@@ -4,6 +4,31 @@ from lexcore import LexCore, vocabulary
 
 
 class ReferenceTests(unittest.TestCase):
+    def test_parent_definition_keeps_original_reading(self):
+        with LexCore() as reader:
+            if not reader._parent_path:
+                self.skipTest("Requires the optional parent index")
+            def first(**options):
+                return reader.lookup("legislator", **options)["groups"][0]["senses"][0]
+            original = first(fields=["definition"])
+            display = first(fields=["displayDefinition"])
+            full = first()
+            self.assertEqual(original["id"], display["id"])
+            self.assertEqual(original["definition"], full["definition"])
+            self.assertNotIn("parentDefinition", display)
+            self.assertIn(full["parentDefinition"].rstrip("."), display["displayDefinition"])
+            self.assertTrue(display["displayDefinition"].endswith(original["definition"]))
+            self.assertNotIn("displayDefinition", original)
+
+    def test_display_is_limited_to_source_fragments(self):
+        def render(text):
+            return vocabulary.display_definition(dict(definition=text, source="wiktionary"),
+                                                 "A general description.")
+        self.assertEqual(render("A period of ten years , particularly"), "A period of ten years.")
+        self.assertEqual(render("Such a person."), "A general description. Such a person.")
+        self.assertIsNone(render("A complete, separate reading."))
+        self.assertIsNone(render("Such that both sides are equal."))
+
     def test_supporting_term_is_exact_and_optional(self):
         with LexCore() as reader:
             if reader.data_profile != "enriched":

@@ -33,6 +33,7 @@ class LexCore:
         directory = Path(path or data_path()).resolve()
         self.directory = directory
         self._index = None
+        self._parents = None
         self._model = None
         self.use_syntax = use_senses if use_syntax is None else use_syntax
         bundle = directory / "senses"
@@ -65,6 +66,9 @@ class LexCore:
         self.close()
 
     def close(self):
+        if self._parents is not None:
+            self._parents.close()
+            self._parents = None
         if self.sense_model is not None:
             self.sense_model.close()
         if self._model is not None:
@@ -84,6 +88,22 @@ class LexCore:
     @cached_property
     def syntax_model(self):
         return syntax.load(self.directory / "senses/syntax.json") if self.use_syntax else None
+
+    @cached_property
+    def _parent_path(self):
+        path = self.directory / "parents.sqlite3"
+        return path if path.is_file() and self.data_profile == "enriched" else None
+
+    def _parent_readings(self, word):
+        if not self._parent_path:
+            return {}
+        try:
+            if self._parents is None:
+                self._parents = sqlite3.connect(self._parent_path.as_uri() + "?mode=ro", uri=True)
+            return dict(self._parents.execute("select id,gloss from parents where word=?", (word,)))
+        except sqlite3.Error:
+            self._parent_path = None
+            return {}
 
     @cached_property
     def grammar_weights(self):
@@ -238,6 +258,7 @@ class LexCore:
             else None,
         )
         groups = [g for g in result["groups"] if not pos or g["pos"] == pos]
+        parents = self._parent_readings(word) if fields is None or fields & {"parentDefinition", "displayDefinition"} else {}
         vocabulary.focus_examples(self.db, {"key": word, "groups": groups})
         for group in groups:
             senses = group["senses"]
@@ -248,6 +269,9 @@ class LexCore:
             group["senses"] = page
             group["regions"] = page[0]["regions"] if page else []
             for sense in page:
+                if (sense["source"] == "wiktionary" and not sense.get("sourceSpelling")
+                        and not sense.get("inflection") and sense["id"] in parents):
+                    sense["parentDefinition"] = parents[sense["id"]]
                 if linked := vocabulary.reference(self.db, word, group["pos"], sense):
                     sense["reference"] = linked
                     sense["summary"] = linked["definition"]
@@ -261,6 +285,9 @@ class LexCore:
                         reading = vocabulary.base_reading(self, word, base, group["pos"], context)
                         if reading:
                             sense["baseReading"] = reading
+                if fields is None or "displayDefinition" in fields:
+                    if text := vocabulary.display_definition(sense, sense.get("parentDefinition")):
+                        sense["displayDefinition"] = text
                 if fields is None or "usageLabels" in fields:
                     sense["usageLabels"] = usage.labels(sense["tags"])
                 if fields is None or "explanation" in fields:

@@ -13,6 +13,8 @@ Additional credits for the enriched profile
 
 Dictionary data adapted from English Wiktionary contributors, downloaded as a
 Kaikki.org/Wiktextract export and indexed for offline lookup.
+The optional parents index keeps the preceding definition for nested senses.
+Some displayed fragments join it to the child sense and adjust punctuation.
 https://kaikki.org/dictionary/English/
 Extraction software by Tatu Ylonen and Wiktextract contributors.
 Tatu Ylonen (2022), Wiktextract: Wiktionary as Machine-Readable Structured Data.

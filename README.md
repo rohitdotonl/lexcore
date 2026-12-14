@@ -34,12 +34,14 @@ Try your first lookup with `/usr/bin/python3 -m lexcore lookup dictionary --limi
 
 Run `python3 install.py --auto` to install or update without the shell wrapper. To build offline from the [original archive](https://en-word.net/downloads/english-wordnet-2026.xml.gz), use `python3 install.py --public --archive wordnet.xml.gz` in a fresh data directory. See the [build guide](builders/README.md) for an isolated build that leaves your installation alone.
 
+Fresh full builds include parent definitions. On an existing full installation, run `python3 install.py --parents` once or pass `--parents` to the shell installer. This downloads the pinned English Wiktionary archive again (534 MB) and keeps a 4.8 MiB local index. Use `--inputs /path/to/files` with the Python installer to supply `english.gz` locally. Ordinary updates and lookups do not request this download.
+
 ## Data and coverage
 
 | | Compact | Full (default) |
 | --- | --- | --- |
 | Distinct words and expressions | 126,570 | 1,374,256 |
-| Approximate local footprint | 160 MiB | 831 MiB |
+| Approximate local footprint | 160 MiB | 836 MiB |
 | Definitions, synonyms, examples, spelling suggestions and IPA | Where available | Where available |
 | Additional idioms, CEFR levels, word frequencies and recorded pronunciation links | Unavailable | Where available |
 
@@ -80,6 +82,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 - A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. LexCore skips blank definitions and lone full stops. If no readings remain, it reports the entry as missing. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters. The confidence field describes headword resolution only. An exact headword can still have several plausible meanings.
 - Match reports exact, lemma, phrase, spacing, correction or missing. Confidence describes the headword match. Context scores describe sense evidence before the separate part-of-speech adjustment, with no probability interpretation. The engine uses definition, example and synonym overlap, neighboring words and a small set of reviewed cues. Short or ambiguous sentences can give the wrong sense. Explicit pos filters the results. Exact mode keeps the original spelling and bypasses redirection.
 - Groups represent parts of speech. Each has id, pos, level, total, offset, senses and regions. Offset and limit apply per group after ranking. An exhausted page has an empty senses list. An absent part of speech returns an empty groups list.
+- A nested Wiktionary meaning may include `parentDefinition`, the source entry’s immediately preceding level. That relationship can be figurative. For presentation, prefer `displayDefinition` when present. It repairs a dangling introduction or spacing, or joins a dependent fragment to its parent. The original `definition`, source and ID stay intact for links and exact requests. Pass both display and source fields if filtering.
 - A short definition can include `glossReading` with the supporting term’s word, pos, id, definition and source. For *visibility*, “The condition of being visible” can expand *visible* to “Able to be seen.” This requires an explicit pattern and a single eligible reading in the target category. The term explains part of the definition and may have a different grammatical role.
 - With optional syntax, `formAlternativeId` on the leading group can point to a verb form in another group when a sentence suggests an *-ed* or *-ing* verb. Only show it when the matching form and its `baseWord` are present. First choices stay in place.
 - A group can include `alternativeId` when the first two meanings are close in context and both are in the response. It identifies the second sense. Clients can offer that reading without another lookup. The score gap is a heuristic and carries no probability guarantee.
@@ -154,6 +157,27 @@ Run `PYTHONPATH=engine python3 -m builders.comparison_audit` to check the links.
 `engine.study_words()` returns an ordered tuple of candidate words from example-bearing entries or the enriched proficiency and frequency indexes. `engine.example_forms(result)` returns attested spellings grouped by headword token for a successful unprojected lookup.
 
 ## Quality checks
+
+### Wider sense comparison
+
+With `--senses`, when some definitions did not fit and the first two scores differ by less than 12 points, the worker compares those leaders against up to six unscored readings. A challenger needs a margin of at least 7.5 points over both leaders within that comparison. We keep decisive first choices after a wider trial misread “He broke the glass.” The cutoffs are development choices. Scores from separate prompts are never treated as probabilities.
+
+| Diagnostic | Previous shortlist | Wider comparison |
+|---|---:|---:|
+| WiC test pairs | 956 / 1,400 | 966 / 1,400 |
+| English MCL-WiC test pairs | 740 / 1,000 | 743 / 1,000 |
+| Reserved examples after metadata filtering | 7,354 / 10,786 | 7,378 / 10,786 |
+| Single grammatical category within that set | 3,014 / 4,111 | 3,017 / 4,111 |
+| Study examples | 1,567 / 2,500 | 1,573 / 2,500 |
+| Direct matches for inflected forms | 948 / 2,402 | 964 / 2,402 |
+
+Reproduce with `builders.wic_audit` and `builders.mcl_audit` using `--split test`, `builders.sense_audit` on both buckets, `builders.context_audit` and `builders.inflection_audit --surface`. Compare with [22de3c8](https://github.com/rohitdotonl/lexcore/tree/22de3c8) on identical inputs. WiC matched 407 same and 559 different pairs. MCL-WiC matched 328 same and 415 different pairs. Both external sets have been checked during development. Small changes on these sets need corroboration on fresh data. Matching a pair does not establish an exact sense or an overall quality grade.
+
+Run `PYTHONPATH=engine python3 -m builders.shortlist_latency /path/to/WiC_dataset.zip` to time the first 80 development sentences in alternating order on a warm worker. One Linux ARM64 run measured 88.2 to 95.2 ms mean, 92.7 to 90.3 ms median and 155.0 to 171.5 ms at the 95th percentile. Expect hardware and load variation. Word-only lookups and suggestions bypass this step.
+
+### Nested definitions
+
+Run `PYTHONPATH=engine python3 -m builders.parent_audit` after building the parent index. The pinned input has 53,549 nested readings. The index retains 52,965 unique eligible links. Through exact lookups, 42,995 resolved across 9,895 headwords, and 347 of these supplied adjusted display text. Case selection, merged or omitted readings and spelling variants can prevent resolution. These figures measure coverage. They do not certify each definition’s quality.
 
 ### Comparing close meanings
 
@@ -264,7 +288,7 @@ PYTHONPATH=engine python3 -m builders.pos_audit en_{ewt,gum,pud}-ud-test.conllu
 
 With `--senses`, LexCore first selects a grammatical category and then compares candidate definitions against the sentence. For example, *bank* can refer to a financial institution or the land beside a river even when both readings are nouns. To compare results in Python, open a second reader with `LexCore(use_senses=False)` to disable both optional steps. Use `LexCore(use_syntax=False)` to disable just the grammar upgrade or `LexCore(use_senses=False, use_syntax=True)` to disable just the definition comparison.
 
-The CPU worker uses a locally converted [Ettin model](https://huggingface.co/sign/Ettin-150m-WSD). It considers up to eight definitions within a 256-token input. For a single recognised inflection it keeps the original sentence and considers the closest four readings. Explicit form links, selected definitions and ordinary lookups without context bypass this step. Ambiguous repetitions and a “none of the above” decision leave the previous ranking in place. A reader reuses its worker until it closes. The Python integration was tested on Linux ARM64. A mobile or browser host would need its own inference runtime or access to the local engine.
+The CPU worker uses a locally converted [Ettin model](https://huggingface.co/sign/Ettin-150m-WSD). It starts with up to eight definitions within a 256-token input. For a single recognised inflection it keeps the original sentence and starts with four readings. A close result can trigger one more comparison against unscored definitions. Explicit form links, selected definitions and ordinary lookups without context bypass this step. Ambiguous repetitions and a “none of the above” decision leave the previous ranking in place. A reader reuses its worker until it closes. The Python integration was tested on Linux ARM64. A mobile or browser host would need its own inference runtime or access to the local engine.
 
 On this Linux ARM64 installation, data, code, native packages and Lemma together occupied about 1.35 GB before audio caching. The worker consumes additional RAM. The full installer and test procedure are in the [build guide](builders/README.md#optional-offline-sense-model).
 
@@ -394,7 +418,7 @@ Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local
 
 Run `PYTHONPATH=engine python3 -m builders.example_audit` to inspect the local sources. Of 752,839 raw example rows, 3,240 were editorial metadata on 2,837 headwords, including 1,424 citation pointers and 31 standalone URLs. Another 3,674 rows were relation annotations. These counts include previously filtered labels. The reader keeps genuine uses of a URL in a sentence. Installation rebuilds the local grammar weights once to exclude metadata and relation labels from training.
 
-With the optional models, both `builders.sense_audit --bucket 0` and `--bucket 1` together now give 7,354/10,786 exact matches, including 3,014/4,111 on single-category words. The earlier 10,813-case set included editorial text. On the cleaned set, keeping the old grammar weights gave 7,359 matches. The rebuilt weights recovered 1,567/2,500 study examples compared with 1,565 on the same cleaned sample using the old weights. These are mixed results. The reason for the change is to keep source annotations out of lessons, training and evaluation.
+With the optional models, both `builders.sense_audit --bucket 0` and `--bucket 1` together gave 7,354/10,786 exact matches, including 3,014/4,111 on single-category words. The earlier 10,813-case set included editorial text. On the cleaned set, keeping the old grammar weights gave 7,359 matches. The rebuilt weights recovered 1,567/2,500 study examples compared with 1,565 on the same cleaned sample using the old weights. These are mixed results. The reason for the change is to keep source annotations out of lessons, training and evaluation.
 
 On external test pairs, WiC stayed at 956/1,400 and MCL-WiC moved from 741 to 740/1,000 (324 same and 416 different). On the 2,402 surface forms, 948 matched directly, 547 of 548 primary links had the correct base word, and all 131 additional verb candidates reached the correct base, with 70 exact sense matches. Earlier measurements below describe previous builds.
 

@@ -29,14 +29,36 @@ class ContextualTests(TestCase):
 
     def test_shortlist_and_truncated_prompt(self):
         self.assertTrue(self.refine([0, 2, -1]))
-        self.worker.assert_called_once_with("They *lead* us.", list("01234567"))
+        self.assertEqual(self.worker.call_count, 2)
+        self.worker.assert_called_with("They *lead* us.", list("10234567"))
         self.assertEqual([i for _, i in self.pairs], [1, 0, *range(2, 10)])
 
-    def test_never_drop_other_definitions_to_recheck_a_pair(self):
+    def test_never_recheck_a_pair_without_new_definitions(self):
         worker = Mock(return_value=[3, 3, 1, 0])
         self.assertTrue(contextual.refine(worker, self.pairs, "lead", "They lead us."))
-        self.assertEqual(worker.call_count, 1)
+        self.assertEqual(worker.call_count, 2)
+        worker.assert_called_with("They *lead* us.", list("01345678"))
         self.assertEqual([i for _, i in self.pairs], list(range(10)))
+
+    def test_later_definition_must_beat_both_leaders(self):
+        first = [1, 4, 2, 0, 0, 0, 0, 0, -1]
+        for scores, expected in (([2, 3, 7, 0, -1], 8), ([2, 3, 5, 0, -1], 1),
+                                 ([2, 3, 8, 0, 9], 1), (None, 1)):
+            pairs = [(dict(s), i) for s, i in self.pairs]
+            worker = Mock(side_effect=[first, scores])
+            self.assertTrue(contextual.refine(worker, pairs, "lead", "They lead us."))
+            worker.assert_called_with("They *lead* us.", list("1289"))
+            self.assertEqual(pairs[0][1], expected)
+            self.assertCountEqual([i for _, i in pairs], range(10))
+
+    def test_reserved_tail_cannot_enter_the_second_prompt(self):
+        self.pairs[8][0]["definition"] = "[MASK]"
+        self.assertTrue(self.refine([1] * 8 + [0]))
+        self.assertEqual(self.worker.call_count, 1)
+
+    def test_decisive_shortlist_skips_the_extra_pass(self):
+        self.assertTrue(self.refine([5, 2, 0, -1]))
+        self.assertEqual(self.worker.call_count, 1)
 
     def test_close_binary_comparison_reverses_both_definitions(self):
         pairs = self.pairs[:2]

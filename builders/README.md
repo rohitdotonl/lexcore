@@ -21,7 +21,7 @@ Run these commands from the LexCore checkout with system Python 3.11 or newer. T
 
 The default build uses [14 upstream files](sources.json). Each file must match its SHA-256 digest in [SHA256SUMS](SHA256SUMS) or [METADATA.sha256](METADATA.sha256). The historical voice packages in the latter file are unused. For an offline build, put the files under the exact names in the JSON mapping and substitute `install.py --full --inputs /path/to/files`. The sources are copied into a temporary directory. Allow 2 GB of free space beyond your original files.
 
-1. The importer streams English Wiktionary via Kaikki into compressed entries, inflections and regional pronunciation links.
+1. The importer streams English Wiktionary via Kaikki into compressed entries, inflections and regional pronunciation links. The same verified archive supplies a separate parents.sqlite3 index keyed by word and stable sense ID. Rebuild it locally with `python3 install.py --parents --inputs /path/to/files` using the pinned english.gz. Keep this derived Wiktionary data outside Git with its source credits.
 2. The supplemental and phrase builders add learner definitions, examples, word families, confusion notes, idioms and collocations.
 3. The metadata builder adds frequency, levels, IPA, spelling indexes and usage hints. The frequency reader supports the pinned wordfreq format only.
 4. The installer checks both SQLite indexes, representative lookups and the size budget before replacing an existing compact pair. It records the local checksums in public.sha256 because SQLite output can vary by platform.
