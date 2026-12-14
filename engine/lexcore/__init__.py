@@ -232,9 +232,9 @@ class LexCore:
             separated = set()
             result["expressions"] = expressions(self.db, key, context, separated=separated)
             for phrase in result["expressions"][:3]:
-                evidence = phrase_context(self.db, phrase, context)
+                evidence = context if self.sense_model else phrase_context(self.db, phrase, context)
                 entry = core.lookup(self.db, phrase, exact=True, context=evidence,
-                                    model=self._vectors())
+                                    model=self._vectors(), sense_model=self.sense_model)
                 if not entry.get("groups"):
                     continue
                 first = entry["groups"][0]

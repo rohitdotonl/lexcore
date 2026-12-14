@@ -9,7 +9,9 @@ from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
 from .ranking import identifier, order
-from .spelling import correct, lemmas, resolve
+from .spelling import (
+    OBJECT_PRONOUNS, PARTICLES, allows_gap, correct, inflections_in, lemmas, phrase_context, resolve,
+)
 
 WORD = re.compile(r"[^\W\d_]+(?:[ '-][^\W\d_]+)*\Z")
 EXAMPLE_METADATA = re.compile(
@@ -988,6 +990,57 @@ def gap_priority(pos, sense):
     return 2
 
 
+def phrase_target(db, phrase, text):
+    """Mark one two-word expression, preserving the original verb tense."""
+    head, _, tail = phrase.partition(" ")
+    if tail not in PARTICLES or not head.isalpha() or contextual.RESERVED.search(text):
+        return "", False
+    words = list(contextual.TARGET.finditer(text))
+    if not 5 <= len(words) <= 100:
+        return "", False
+    hits = []
+    for i, token in enumerate(words):
+        if not i or token[0].casefold() != tail:
+            continue
+        previous = words[i - 1][0].casefold()
+        gap = previous in OBJECT_PRONOUNS
+        j = i - 1 - int(gap)
+        if j < 0 or any(not re.fullmatch(r"[ \t]+", text[words[k].end():words[k + 1].start()])
+                        for k in range(j, i)):
+            continue
+        verb = words[j][0].casefold()
+        if verb != head and verb not in inflections_in(db, head, [verb]):
+            continue
+        if gap:
+            rest = text[token.end():].lstrip(" \t")
+            if not allows_gap(db, phrase, [previous], boundary=not rest or rest[0] in ".,!?;:\n"):
+                continue
+        hits.append((words[j].start(), token.end(), gap))
+    if len(hits) != 1:
+        return "", False
+    start, end, gap = hits[0]
+    return text[:start] + "*" + text[start:end] + "*" + text[end:], gap
+
+
+def rank_phrase(db, model, phrase, text, ordered):
+    """Only compare eligible readings within the current verb group."""
+    pos, pairs = ordered[0]
+    if pos not in ("verb", "phrasal") or len(pairs) < 2:
+        return
+    line, gap = phrase_target(db, phrase, text)
+    if not line:
+        return
+    best = min(gap_priority(pos, s) for s, _ in pairs) if gap else None
+    eligible = [(s, entry) for s, entry in pairs
+                if (not gap or gap_priority(pos, s) == best)
+                and not s.get("inflection") and not LOW_PRIORITY.intersection(s["tags"])]
+    if not eligible or (not gap and eligible[0][0] is not pairs[0][0]):
+        return
+    if contextual.refine_line(model, eligible, line):
+        selected = {s["id"] for s, _ in eligible}
+        pairs[:] = eligible + [pair for pair in pairs if pair[0]["id"] not in selected]
+
+
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
            syntax_model=None, spelling_hint="", follow_case=True):
@@ -1178,10 +1231,15 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
     evidence = context
     # Only normalize a copy for sentence scoring. Reverse lookup can supply
     # an exact gloss, and the original text must still identify that reading.
-    if (grammar_weights and context
-            and not any(s["definition"] == context for pairs in groups.values() for s, _ in pairs)
-            and not any(row[2] == context for row in supplements)):
-        evidence = sentence_form(db, source, context)
+    phrase_model = sense_model if " " in source and context else None
+    if context and (grammar_weights or phrase_model):
+        if (any(s["definition"] == context for pairs in groups.values() for s, _ in pairs)
+                or any(row[2] == context for row in supplements)):
+            phrase_model = None
+        elif phrase_model:
+            evidence = phrase_context(db, source, context)
+        else:
+            evidence = sentence_form(db, source, context)
 
     def sense_priority(sense):
         return sense.get("inflection", False), bool(
@@ -1262,6 +1320,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 if other.get("variant") == source and other.get("groups"):
                     share_scores(pos, pairs, other["groups"][0])
 
+    if phrase_model and not selected_pos and ordered:
+        rank_phrase(db, phrase_model, source, context, ordered)
     if split_object:
         ordered.sort(key=lambda group: gap_priority(group[0], group[1][0][0]))
     if not context:

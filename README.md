@@ -146,7 +146,9 @@ const card = await dictionary.study(results[0].word)
 
 For a sentence containing an expression, look at `expression` before the single-word groups. For example, `bank` in “He banked on a quick recovery” can resolve to *bank on*. The selected headword stays available. Minor regional vowel variants appear in `ipaAlternatives` where supported.
 
-With the enriched data, try `engine.lookup("turned", context="She turned the light off.")` or enter `turned the light off` directly. LexCore checks for a separable reading of *turn off* and can also match the expression from *off*. This covers pronouns and some short noun phrases. Try *tripped him up* or *broke it apart*. When the source lacks a separation label, LexCore can use a transitive verb reading with a personal object pronoun and *up*, *down*, *off*, *out*, *away*, *back* or *apart* at the end of the query or before punctuation. An explicit inseparable label rules out that inference. A full entry such as *hear me out* still takes precedence. A preposition, long object or ambiguous verb can still cause a miss. Punctuation such as a full stop prevents a phrase from spanning two sentences. Pass the returned phrase definition as context when opening the link.
+With the enriched data, try `engine.lookup("turned", context="She turned the light off.")` or enter `turned the light off` directly. LexCore checks for a separable reading of *turn off* and can also match the expression from *off*. This covers pronouns and some short noun phrases. Try *tripped him up* or *broke it apart*. When the source lacks a separation label, LexCore can use a transitive verb reading with a personal object pronoun and *up*, *down*, *off*, *out*, *away*, *back* or *apart* at the end of the query or before punctuation. An explicit inseparable label rules out that inference. If two base verbs fit the same span, an explicit separation label takes priority. For example, *laid him off* links to *lay off*. A full entry such as *hear me out* still takes precedence. A preposition, long object or ambiguous verb can still cause a miss. Punctuation such as a full stop prevents a phrase from spanning two sentences. Pass the returned phrase definition as context when opening the link.
+
+With `--senses`, try `engine.lookup("turned", context="She turned down a generous job offer.")` and `engine.lookup("turned", context="The music was too loud, so he turned it down.")`. Both link to *turn down*. The optional model compares meanings using the complete expression in its original tense, including a supported pronoun when present. It requires a single recognised span within 5–100 words and competing verb readings. It skips ambiguous repetitions, explicit definition links and unsupported gaps. A plain search still skips the model.
 
 Use the comparison’s `senseId` to open its exact reading. The selector checks the part of speech and evidence in the definitions, favours reciprocal links and skips ties, duplicate glosses, inflection pointers and readings marked obsolete or otherwise unsuitable for a general comparison. A related meaning can still differ in scope, register or grammar.
 
@@ -779,9 +781,23 @@ An inherited meaning exposes `sourceSpelling` and, when a spelling label has bee
 
 ### Separated expressions
 
+#### Choosing a linked verb meaning
+
+With the enriched dictionary and `--senses`, run `PYTHONPATH=engine python3 -m builders.phrase_sense_audit --half 1`. Compare the same reader with scoring for the entire expression disabled and enabled. Each lookup selects the verb as it appeared in a sentence. The result must link to the expected dictionary reading. Missing links count as misses.
+
+| Phrases | Examples | Expected phrase found in both runs | Correct before | Correct after | Gains | Losses |
+|---|---:|---:|---:|---:|---:|---:|
+| Adjacent | 440 | 410 | 224 | 319 | 111 | 16 |
+| Pronoun between words | 60 | 25 | 9 | 11 | 3 | 1 |
+| **Total** | **500** | **435** | **233** | **330** | **114** | **17** |
+
+All 435 links to the expected phrase reopened the previewed reading by definition. This includes incorrect choices. A repeat run gave the same accuracy totals. On a local M2, the phrase scoring step took a median 43 ms and p95 106 ms across 479 calls, including quick exits. This is additional processing time, separate from analysing the selected word. Timings vary with system load.
+
+The change was +19.4 percentage points. The paired 95% interval was +15.29 to +24.05 points, resampling 276 distinct base verbs 2,000 times. The audit picks one dictionary example per expression with seed 49134. It masks matching sentences in both lookups. Headword buckets 0–4 were used for development and 5–9 for the comparison. This measures recovery of existing dictionary links. Source sentences can overlap training, similar definitions can both fit, and the sample favours expressions with several documented meanings. Evidence for separated forms is limited.
+
 Run `PYTHONPATH=engine python3 -m builders.pronoun_audit` with enriched data for a separate check of transitive entries without explicit separation labels. In 234 source examples across 181 expressions, direct matches to the underlying verb phrase rose from 0 to 226. The eight other queries resolved to more specific entries including *hear me out*. Links from the verb rose from 0 to 221 and from the particle from 2 to 220. No matching phrase crossed a sentence break in 234 artificial controls. The audit selects examples that fit the rule and measures phrase recognition only. It cannot estimate precision on unrestricted prose or distinguish meanings of the same phrase.
 
-Run `PYTHONPATH=engine python3 -m builders.phrase_audit` on enriched data. With local vectors, the new matcher linked the expected expression in 35 of 36 dictionary examples with intervening words, up from zero. It chose the exact source meaning in 29 of 36. Each tested sentence was removed from example scoring. This is a small development sample drawn from the same dictionary and excludes cases the extraction rules cannot recognise.
+Run `PYTHONPATH=engine python3 -m builders.phrase_audit` on enriched data. With local vectors, the new matcher linked the expected expression in 35 of 36 dictionary examples with intervening words, up from zero. It chose the exact source meaning in 29 of 36 in the earlier vector run and 33 of 36 with the optional sentence model and phrase scoring. Each tested sentence was removed from example scoring. This is a small development sample drawn from the same dictionary and excludes cases the extraction rules cannot recognise.
 
 A separate mechanical check inserted a pronoun into each of 106 indexed expressions labelled separable and selected each end in turn. All 212 checks returned the expected phrase and a compatible reading. This tests lookup mechanics only. Some generated combinations would be unnatural in conversation.
 

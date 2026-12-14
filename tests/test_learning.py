@@ -202,6 +202,16 @@ class StudyTest(unittest.TestCase):
                                  ("turn", "Turn it. Off we go.", "turn off")]:
             self.assertNotIn(wrong, self.engine.lookup(key, context=line)["expressions"])
 
+    def test_explicit_separation_beats_a_competing_lemma(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Needs competing enriched phrases")
+        result = self.engine.lookup("down", context="Do not let the delays grind you down.")
+        self.assertEqual(result["expression"]["word"], "grind down")
+        self.assertEqual(self.engine.lookup("laid him off")["key"], "lay off")
+        for word in ("lay", "off"):
+            result = self.engine.lookup(word, context="They lay it off.")
+            self.assertEqual(result["expression"]["word"], "lay off")
+
     def test_pronouns_in_transitive_phrases_without_separation_labels(self):
         if self.engine.data_profile != "enriched":
             self.skipTest("Requires enriched usage labels")

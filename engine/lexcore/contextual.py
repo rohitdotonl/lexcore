@@ -136,8 +136,12 @@ def extend_shortlist(predict, line, pairs, count, priors):
 def refine(predict, pairs, word, sentence, *, limit=8):
     if len(pairs) < 2:
         return False
-    line = marked(word, sentence)
-    if not line:
+    return refine_line(predict, pairs, marked(word, sentence), limit=limit)
+
+
+def refine_line(predict, pairs, line, *, limit=8):
+    """Score a validated sentence with a single marked target span."""
+    if len(pairs) < 2 or not line:
         return False
     options = definitions(pairs[:limit])
     if len(options) < 2:

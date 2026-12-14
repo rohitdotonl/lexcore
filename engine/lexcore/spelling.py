@@ -165,6 +165,14 @@ def allows_gap(db, phrase, gap, *, boundary=True):
             and phrase.partition(" ")[2] in RESULT_PARTICLES)
 
 
+def preferred_gaps(db, matches):
+    # An explicit separation label outranks an inferred gap on a competing
+    # lemma. Both "lie" and "lay" can appear among the candidates for "laid".
+    if len(matches) < 2:
+        return matches
+    return sorted(matches, key=lambda phrase: separation(db, phrase) != "separable")
+
+
 def object_gap(db, words):
     if len(words) == 1:
         if words[0] in OBJECTS:
@@ -194,10 +202,13 @@ def resolve(db, key):
     if 1 < len(words) <= 12:
         suffix = 2 if words[-2:] == ["out", "of"] else 1
         if words[-suffix] in PARTICLES and object_gap(db, words[1:-suffix]):
+            matches = []
             for verb in [words[0], *(r["lemma"] for r in lemmas(db, words[0])[:3])]:
                 phrase = " ".join([verb, *words[-suffix:]])
                 if allows_gap(db, phrase, words[1:-suffix]):
-                    return phrase, "phrase"
+                    matches.append(phrase)
+            if matches:
+                return preferred_gaps(db, matches)[0], "phrase"
         variants = [words]
         if len(words) > 2 and words[1] in OBJECTS and (
             len(words) > 3 or db.execute(
@@ -291,6 +302,9 @@ def expressions(db, key, context, *, separated=None):
                 span = parts[j:end + 1]
                 if any(len(t) == 1 and not t.isalpha() for t in span) or not object_gap(db, span[1:-1]):
                     continue
+                # Compare lemmas within this span only. A more distant verb
+                # may describe a different action with the same particle.
+                matches = []
                 for verb in variants(parts[j]):
                     suffixes = [parts[end]]
                     if parts[end:end + 2] == ["out", "of"]:
@@ -299,7 +313,9 @@ def expressions(db, key, context, *, separated=None):
                         phrase = verb + " " + suffix
                         boundary = end + 1 == len(parts) or parts[end + 1] in ".!?;:,\n"
                         if phrase not in split and allows_gap(db, phrase, span[1:-1], boundary=boundary):
-                            split.append(phrase)
+                            if phrase not in matches:
+                                matches.append(phrase)
+                split.extend(preferred_gaps(db, matches))
     checked = set(split) | unlikely
     for size in range(min(7, len(parts)), 1, -1):
         for i in indices:
