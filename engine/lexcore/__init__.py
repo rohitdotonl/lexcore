@@ -240,8 +240,10 @@ class LexCore:
                 first = entry["groups"][0]
                 reading = first["senses"][0]
                 if phrase in separated:
-                    first, reading = next(((g, s) for g in entry["groups"] for s in g["senses"]
-                                           if "separable" in s["tags"]), (first, reading))
+                    first, reading = min(
+                        ((g, s) for g in entry["groups"] for s in g["senses"]),
+                        key=lambda pair: core.gap_priority(pair[0]["pos"], pair[1]),
+                    )
                 if not reading.get("inflection") and not core.LOW_PRIORITY.intersection(reading["tags"]):
                     result["expression"] = dict(word=phrase, pos=first["pos"], id=reading["id"],
                                                 definition=reading["definition"], source=reading["source"])

@@ -134,14 +134,35 @@ DETERMINERS = set("a an the my your his her its our their some this that these t
 PARTICLES = set("up down on off in out apart away back through around over across along together forward aside into about".split())
 
 
+# In a short "verb + pronoun + particle" span, a transitive reading is
+# useful evidence when the dictionary gives no separation label. Exclude
+# ambiguous prepositions such as "on", "in" and "through".
+OBJECT_PRONOUNS = frozenset("me you him her it us them".split())
+RESULT_PARTICLES = frozenset("up down off out away back apart".split())
+
+
 def separation(db, phrase):
     """Check the dictionary's own usage labels before allowing a gap."""
     labels = set()
+    transitive = False
     for raw, in db.execute("select entry from entries where key=?", (phrase,)):
         entry = json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)
         for sense in entry["senses"]:
             labels.update(sense["tags"])
-    return "separable" if "separable" in labels else "inseparable" if "inseparable" in labels else ""
+            if entry["pos"] == "verb" and "transitive" in sense["tags"]:
+                transitive = True
+    for label in ("separable", "inseparable"):
+        if label in labels:
+            return label
+    return "transitive" if transitive else ""
+
+
+def allows_gap(db, phrase, gap, *, boundary=True):
+    label = separation(db, phrase)
+    if label == "separable":
+        return True
+    return (boundary and label == "transitive" and len(gap) == 1 and gap[0] in OBJECT_PRONOUNS
+            and phrase.partition(" ")[2] in RESULT_PARTICLES)
 
 
 def object_gap(db, words):
@@ -175,7 +196,7 @@ def resolve(db, key):
         if words[-suffix] in PARTICLES and object_gap(db, words[1:-suffix]):
             for verb in [words[0], *(r["lemma"] for r in lemmas(db, words[0])[:3])]:
                 phrase = " ".join([verb, *words[-suffix:]])
-                if separation(db, phrase) == "separable":
+                if allows_gap(db, phrase, words[1:-suffix]):
                     return phrase, "phrase"
         variants = [words]
         if len(words) > 2 and words[1] in OBJECTS and (
@@ -251,8 +272,8 @@ def expressions(db, key, context, *, separated=None):
         return roots[token]
     # Bound work on repetitive input while checking later uses of the word.
     indices = [i for i, token in enumerate(parts) if token == key][:16]
-    # A particle may follow a pronoun or a short object. Accept only explicitly
-    # separable entries and only when the selected word is one of the two ends.
+    # A particle may follow a pronoun or a short object. Check both ends
+    # of the expression and require a compatible dictionary entry.
     split = []
     unlikely = set()
     for i in indices:
@@ -276,7 +297,8 @@ def expressions(db, key, context, *, separated=None):
                         suffixes.insert(0, "out of")
                     for suffix in suffixes:
                         phrase = verb + " " + suffix
-                        if phrase not in split and separation(db, phrase) == "separable":
+                        boundary = end + 1 == len(parts) or parts[end + 1] in ".!?;:,\n"
+                        if phrase not in split and allows_gap(db, phrase, span[1:-1], boundary=boundary):
                             split.append(phrase)
     checked = set(split) | unlikely
     for size in range(min(7, len(parts)), 1, -1):

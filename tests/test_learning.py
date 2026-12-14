@@ -202,6 +202,26 @@ class StudyTest(unittest.TestCase):
                                  ("turn", "Turn it. Off we go.", "turn off")]:
             self.assertNotIn(wrong, self.engine.lookup(key, context=line)["expressions"])
 
+    def test_pronouns_in_transitive_phrases_without_separation_labels(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Requires enriched usage labels")
+        for query, expected in [("tripped him up", "trip up"), ("built it up", "build up"),
+                                ("broke it apart", "break apart"), ("wrote it off", "write off")]:
+            with self.subTest(query=query):
+                result = self.engine.lookup(query)
+                self.assertEqual(result["key"], expected)
+                group = result["groups"][0]
+                self.assertEqual(group["pos"], "verb")
+                self.assertIn("transitive", group["senses"][0]["tags"])
+                for word in (query.split()[0], query.split()[-1]):
+                    link = self.engine.lookup(word, context=f"They {query}.")["expression"]
+                    self.assertEqual(link["word"], expected)
+                    self.assertEqual(link["pos"], "verb")
+        for line in ("They tripped him up the hill.", "They tripped him up north.",
+                     "They tripped him. Up ahead.", "They tripped him and ran up."):
+            self.assertNotIn("trip up", self.engine.lookup("tripped", context=line)["expressions"])
+        self.assertFalse(self.engine.lookup("tripped him up", exact=True).get("word"))
+
     def test_reference_keeps_headword_and_credit(self):
         if self.engine.data_profile != "enriched":
             self.skipTest("Needs Wiktionary spelling references")

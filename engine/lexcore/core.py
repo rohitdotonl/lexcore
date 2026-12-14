@@ -980,6 +980,14 @@ def share_scores(pos, pairs, other):
     pairs.sort(key=lambda pair: -pair[0]["contextScore"])
 
 
+def gap_priority(pos, sense):
+    if "separable" in sense["tags"]:
+        return 0
+    if pos == "verb" and "transitive" in sense["tags"]:
+        return 1
+    return 2
+
+
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
            syntax_model=None, spelling_hint="", follow_case=True):
@@ -1206,9 +1214,10 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
     if source in ("lead", "does"):
         preferred_pos = "verb"
 
-    if strategy == "phrase" and len(query.split()) > len(source.split()) and not context:
-        for pairs in groups.values():
-            pairs.sort(key=lambda pair: "separable" not in pair[0]["tags"])
+    split_object = strategy == "phrase" and len(query.split()) > len(source.split()) and not context
+    if split_object:
+        for pos, pairs in groups.items():
+            pairs.sort(key=lambda pair: gap_priority(pos, pair[0]))
     selected_pos = select_supplement(groups, supplements, context, source) if context else None
     grammar_scores = adjustments(db, grammar_weights, source, evidence, groups)
     levels = dict(db.execute("select pos,level from levels where word=?", (source,)))
@@ -1253,6 +1262,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 if other.get("variant") == source and other.get("groups"):
                     share_scores(pos, pairs, other["groups"][0])
 
+    if split_object:
+        ordered.sort(key=lambda group: gap_priority(group[0], group[1][0][0]))
     if not context:
         if syntax_model and source == query:
             defaults.prefer_form(db, source, ordered, syntax_model[0], levels)
