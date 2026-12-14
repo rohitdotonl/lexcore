@@ -283,7 +283,7 @@ On the enriched installation, `PYTHONPATH=engine python3 -m builders.plural_audi
 
 When *malapropisms* opens on “An instance of such use”, the display now supplies the source explanation of that use first. The check requires the first two noun readings of one Wiktionary entry, only the uncountable and countable tags respectively, and a matching word in the earlier definition. This is a textual heuristic. A shared word does not prove the intended reference.
 
-Run `PYTHONPATH=engine python3 -m builders.standalone_audit` on enriched data. Of 278 matching source readings, 272 returned the expanded text in lookup and study, all with recall cues. Six capitalised spellings shared a key with a lowercase entry and the expected expansion was unavailable through that key. These are presentation counts, separate from sentence accuracy.
+Run `PYTHONPATH=engine python3 -m builders.standalone_audit` on enriched data. Of 278 matching source readings, 275 returned the expanded text in lookup and study, all with recall cues. Three capitalised spellings shared a key with a lowercase entry and the expected expansion was unavailable through that key. These are presentation counts, separate from sentence accuracy.
 
 With the optional sentence model, *She suffered many misfortunes* favours an instance of bad luck. After the noun category wins, a verified plural can move a countable-only second choice above an uncountable first choice when the score gap is below 12. The rule requires a single changed form in the sentence and an explicit plural link.
 
@@ -311,6 +311,10 @@ Add `--word-only` to both audit commands below. Both columns use the same update
 ### Choosing the part of speech
 
 #### Languages and nationalities
+
+A lowercase spelling can point to another capitalisation without explaining the word. When every lowercase reading points to the same spelling, LexCore checks that entry directly. Try *faq*, *CEO*, *DNA*, *BRB* or *Caps Lock*. The returned `word` and group `spelling` follow the source, and `key` stays lowercase. A separate lowercase meaning prevents the redirect. Without a sentence, a phrase or adverb that leads the source entry and also appears in the lowercase references can take priority over unrelated nouns.
+
+Run `PYTHONPATH=engine python3 -m builders.alias_audit` on enriched data. Of 1,904 keys with only matching case references, 1,892 opened the capitalised entry, exposing 3,279 readings. All 1,892 gave the same first ID for both spellings and retained that ID in Study. All 2,005 former spelling-reference IDs could still be retrieved in Study. This checks identity, not whether a definition makes a useful recall cue. Twelve keys did not switch. Of 32 opening definitions with another alternative form or spelling reference, 26 provided a linked explanation. These checks measure retrieval and leave the relevance of individual definitions open.
 
 In the enriched profile, *Polish* as a language has different definitions and regional pronunciations from *polish* as a verb. Try *They speak Polish at home* and *We studied Polish literature*. A capitalised query can select a distinct source entry. Each group then has a `spelling` field. Keep it when requesting a study card. The first eight suggestions can also reflect a capitalised prefix of two or more letters. The lowercase spelling is still the shared key.
 
@@ -490,7 +494,7 @@ The installed model is still Ettin-150m-WSD. A development experiment compares i
 | Adverb | 42 | 26 | 30 | 5 | 1 |
 | **Total** | **1,000** | **750** | **796** | **109** | **63** |
 
-Two local runs agreed on every total in the table. The net gain was 4.6 percentage points, with a paired 95% bootstrap interval of +2.0 to +7.2 points across headwords. Nineteen further choices changed between incorrect readings. The check samples 500 distinct headwords from each reserved grammar bucket and one example per word with seed 45615. It freezes the example links before editorial review, masks the test sentence during ranking and checks the selected dictionary ID. The buckets have been inspected previously. Their sentences may overlap model training, and other definitions may also fit. This measures internal consistency, with limited evidence for verbs and adverbs. It cannot establish accuracy on independent prose or a quality score for the dictionary.
+Two local runs agreed on every total in the table. Use [the evaluation revision](https://github.com/rohitdotonl/lexcore/tree/c0c0edb) to repeat this comparison. The net gain was 4.6 percentage points, with a paired 95% bootstrap interval of +2.0 to +7.2 points across headwords. Nineteen further choices changed between incorrect readings. The check samples 500 distinct headwords from each reserved grammar bucket and one example per word with seed 45615. It freezes the example links before editorial review, masks the test sentence during ranking and checks the selected dictionary ID. The buckets have been inspected previously. Their sentences may overlap model training, and other definitions may also fit. This measures internal consistency, with limited evidence for verbs and adverbs. It cannot establish accuracy on independent prose or a quality score for the dictionary.
 
 See [the experiment instructions](builders/README.md#larger-model-experiment) for the exact sample, the UK and US spelling check and the external pair comparisons. The larger model takes more memory and computation. No trial model is downloaded during installation.
 

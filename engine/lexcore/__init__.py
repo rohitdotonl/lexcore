@@ -351,6 +351,15 @@ class LexCore:
             for sense in group["senses"]:
                 if sense_id is None or sense["id"] == sense_id:
                     return dict(version=VERSION, card=study.material(self, result, group, sense))
+        # A bookmark may still hold the former spelling pointer's ID.
+        if sense_id and result.get("word") and result["word"] != result["key"]:
+            old = core.lookup(self.db, result["key"], exact=True, follow_case=False)
+            for group in old.get("groups", []):
+                if pos and group["pos"] != pos:
+                    continue
+                for sense in group["senses"]:
+                    if sense["id"] == sense_id and core.case_alias.ALIAS.fullmatch(sense["definition"]):
+                        return dict(version=VERSION, card=study.material(self, old, group, sense))
         return dict(version=VERSION, card=None)
 
     def _vectors(self):

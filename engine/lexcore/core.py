@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import capitalization, contextual, defaults, example_review, objects, plurals, pronunciation, register, syntax, vocabulary
+from . import capitalization, case_alias, contextual, defaults, example_review, objects, plurals, pronunciation, register, syntax, vocabulary
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -982,7 +982,7 @@ def share_scores(pos, pairs, other):
 
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
-           syntax_model=None, spelling_hint=""):
+           syntax_model=None, spelling_hint="", follow_case=True):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     language = capitalization.language_rows(db, key, spelling_hint, context, requested_pos) if key == query else None
@@ -990,6 +990,11 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
     source = key
     preferred_pos = ""
     original = decoded_entries(rows)
+    alias = case_alias.resolve(db, key, original) if follow_case and not language and key == query else None
+    if alias:
+        rows, original, alias_pos = alias
+        if not context:
+            language = capitalization.language_rows(db, key, rows[0][0], "", requested_pos)
     if (
         not exact
         and " " in source
@@ -1255,6 +1260,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         if source != query and key == query and query.isalpha() and query not in defaults.FIRST:
             plurals.prefer_plural(source, original, ordered, LOW_PRIORITY)
 
+    if alias and alias_pos and not context and source == query:
+        ordered.sort(key=lambda item: item[0] != alias_pos)
     if language and source == query and not selected_pos:
         capitalization.prefer_language(db, ordered, language[1], context, language[2], source, syntax_model)
 
@@ -1396,7 +1403,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         if compared and tuple(s["id"] for s in senses[:2]) == compared:
             if contextual.close_readings(senses[0], senses[1], LOW_PRIORITY):
                 output_groups[-1]["alternativeId"] = compared[1]
-    if names or language:
+    if names or language or alias:
         for group in output_groups:
             group["spelling"] = names[0]["spelling"] if names and group["pos"] == "name" else rows[0][0]
     # Keep the leading definition. A confirmed competing form can be offered separately.
