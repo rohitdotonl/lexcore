@@ -200,16 +200,37 @@ def base_reading(engine, word, base, pos, sentence):
 # Explicit complements only. Neither a shared stem nor an inferred synonym
 # is enough evidence for a link between two grammatical categories.
 COMPLEMENTS = {
-    "adv": ("adj", re.compile(r"In an? ([a-z]+) (?:way|manner)\.")),
-    "noun": ("adj", re.compile(
-        r"(?:The )?(?:[Qq]uality|[Ss]tate|[Cc]ondition|[Ss]tate or quality|"
-        r"[Qq]uality or state|[Pp]roperty) of being ([a-z]+)\."
-    )),
-    "adj": ("noun", re.compile(
-        r"(?:Of or (?:relating|pertaining) to|Pertaining to|Relating to|"
-        r"Characteristic of|Resembling) ([a-z]+)\."
-    )),
+    "adv": (
+        ("adj", re.compile(r"In an? ([a-z]+) (?:way|manner)\.")),
+        ("adj", re.compile(r"In a (?:way|manner) that is (?:not )?([a-z]+)\.")),
+        ("noun", re.compile(r"(?:In terms of|By means of|With regard to|In the manner of) (?:an? )?([a-z]+)\.")),
+    ),
+    "noun": (
+        ("adj", re.compile(
+            r"(?:The )?(?:[Qq]uality|[Ss]tate|[Cc]ondition|[Ss]tate or quality|[Ss]tate or condition|"
+            r"[Cc]ondition or state|[Qq]uality or state|[Pp]roperty) of being ([a-z]+)\."
+        )),
+        ("noun", re.compile(
+            r"(?:Absence of|Lack of|The absence of|The lack of|One who studies|The study of|"
+            r"(?:One|Someone|A person) who (?:studies or practi[cs]es|practi[cs]es|speciali[sz]es in)|"
+            r"A female|A male|A type of|A kind of|One who is not an?) ([a-z]+)\."
+        )),
+    ),
+    "adj": (
+        ("noun", re.compile(
+            r"(?:Of or (?:relating|pertaining) to|Pertaining to|Relating to|Without|"
+            r"Characteristic of|Resembling(?: or characteristic of)?) (?:(?:an?|the) )?([a-z]+)\."
+        )),
+        ("adj", re.compile(r"(?:Not|Excessively|Somewhat|Extremely|Very) ([a-z]+)\.")),
+    ),
 }
+
+
+def complement(pos, definition):
+    for category, pattern in COMPLEMENTS.get(pos, ()):
+        if match := pattern.fullmatch(definition):
+            return category, match[1]
+    return None
 
 
 def gloss_reading(db, word, pos, sense):
@@ -217,19 +238,23 @@ def gloss_reading(db, word, pos, sense):
     from . import core
     from .explanations import circular
 
-    if pos not in COMPLEMENTS or sense.get("inflection") or sense.get("reference"):
+    if sense.get("inflection"):
         return None
-    category, pattern = COMPLEMENTS[pos]
-    match = pattern.fullmatch(sense["definition"])
-    if not match or match[1] == word or len(match[1]) < 3:
+    # Use the definition actually displayed for an already resolved spelling.
+    # Never walk another reference while constructing the supporting term.
+    gloss = sense.get("reference", sense)["definition"]
+    link = complement(pos, gloss)
+    if not link:
         return None
-    target = match[1]
+    category, target = link
+    if target in (word, sense.get("reference", {}).get("word")) or len(target) < 3:
+        return None
     if not db.execute("select 1 from entries where key=? limit 1", (target,)).fetchone():
         return None
     entry = core.lookup(db, target, exact=True)
     if entry.get("key") != target:
         return None
-    if pos == "noun" and target.endswith(("ed", "ing")) and any(
+    if (pos == "noun" or category == pos) and target.endswith(("ed", "ing")) and any(
         group["pos"] == "verb" for group in entry.get("groups", [])
     ):
         return None
@@ -240,9 +265,10 @@ def gloss_reading(db, word, pos, sense):
     gloss = other["definition"]
     if (other.get("inflection") or core.LOW_PRIORITY.intersection(other["tags"])
             or {"offensive", "vulgar", "derogatory", "slur", "alt-of", "misspelling"}.intersection(other["tags"])
-            or len(gloss) > 160 or REFERENCE.fullmatch(gloss) or SHORT_FORM.fullmatch(gloss)
+            or len(gloss) > 160 or REFERENCE.fullmatch(gloss.rstrip(".") + ".") or SHORT_FORM.fullmatch(gloss)
+            or re.match(r"(?:alternative|misspelling|synonym|abbreviation|ellipsis|clipping)\b.*?\bof ", gloss, re.I)
             or re.search(r"\b(?:" + re.escape(word) + "|" + target + r")\b", gloss, re.I)
-            or circular(target, gloss) or COMPLEMENTS[category][1].fullmatch(gloss)):
+            or circular(target, gloss) or complement(category, gloss)):
         return None
     return dict(word=target, pos=category, id=other["id"], definition=gloss, source=other["source"])
 

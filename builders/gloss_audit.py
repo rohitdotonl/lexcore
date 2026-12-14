@@ -8,14 +8,18 @@ from lexcore import LexCore, vocabulary
 
 def candidates(db):
     words = set()
+    references = []
     for word, payload in db.execute("select key,entry from entries"):
         if not word.isalpha():
             continue
         entry = json.loads(zlib.decompress(payload) if isinstance(payload, bytes) else payload)
-        rule = vocabulary.COMPLEMENTS.get(entry["pos"])
-        if rule and any(rule[1].fullmatch(s["definition"]) for s in entry["senses"]):
+        if any(vocabulary.complement(entry["pos"], s["definition"]) for s in entry["senses"]):
             words.add(word)
-    return words
+        for sense in entry["senses"]:
+            gloss = sense["definition"]
+            if match := vocabulary.REFERENCE.fullmatch(gloss) or vocabulary.SHORT_FORM.fullmatch(gloss):
+                references.append((word, match[1].casefold()))
+    return words | {word for word, target in references if target in words}
 
 
 def audit(engine):

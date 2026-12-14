@@ -47,6 +47,27 @@ class ReferenceTests(unittest.TestCase):
             for line in ("In a light way.", "In an unusual manner, especially at work."):
                 self.assertIsNone(vocabulary.gloss_reading(reader.db, "test", "adv", {"definition": line}))
 
+    def test_supporting_terms_keep_negation_and_follow_resolved_spellings(self):
+        with LexCore() as engine:
+            if engine.data_profile != "enriched":
+                self.skipTest("Requires Wiktionary")
+            for word, target, category in (
+                ("palaeontologist", "paleontology", "noun"),
+                ("paleontologist", "paleontology", "noun"),
+                ("ungrandiloquent", "grandiloquent", "adj"),
+                ("lagoonless", "lagoon", "noun"),
+                ("olfactometrically", "olfactometry", "noun"),
+            ):
+                with self.subTest(word=word):
+                    sense = engine.lookup(word)["groups"][0]["senses"][0]
+                    link = sense["glossReading"]
+                    self.assertEqual((link["word"], link["pos"]), (target, category))
+                    target_sense = engine.lookup(target, pos=category)["groups"][0]["senses"][0]
+                    self.assertEqual(link["id"], target_sense["id"])
+                    self.assertNotEqual(sense["definition"], link["definition"])
+            for line in ("Not light.", "Not ratable.", "Not bright, unless heated.", "Without a bank."):
+                self.assertIsNone(vocabulary.gloss_reading(engine.db, "example", "adj", {"definition": line}))
+
     def test_optional_participle_requires_a_visible_verb_target(self):
         with LexCore() as reader:
             if not reader.syntax_model or reader.data_profile != "enriched":
