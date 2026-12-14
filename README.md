@@ -318,6 +318,26 @@ On the enriched installation with vectors at `ef03c5a`, LexCore got 380 of 638 d
 
 On the enriched installation with the optional sense pass, WiC test agreement rose from 854 to 955 of 1,400 (61.0% to 68.2%). Agreement on same-meaning pairs rose from 295 to 398 of 700. Different-meaning pairs slipped from 559 to 557 of 700. The audit masked overlapping examples on 602 pairs and missed one pair entirely. Development agreement was 446 of 638. The internal context check rose from 1,135 to 1,554 of 2,500. For a comparison with vectors alone, add `--without-senses`. The test set has been used for repeated evaluation.
 
+### Independent English sentence pairs
+
+The [MCL-WiC benchmark by Martelli, Kalach, Tola and Navigli](https://zenodo.org/records/5144515) provides a second external test. Download the authors’ `MCL-WiC.zip` under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [audit](builders/mcl_audit.py) verifies the archive and reads only the English–English task. It uses the same top-ID method, masking and limitations as the WiC audit above. No sentence pairs are installed, redistributed or used to fit the engine.
+
+```sh
+PYTHONPATH=engine python3 -m builders.mcl_audit /path/to/MCL-WiC.zip
+PYTHONPATH=engine python3 -m builders.mcl_audit /path/to/MCL-WiC.zip --split test
+```
+
+Add `--without-senses` to each command for the vector baseline. At [bb56e7d](https://github.com/rohitdotonl/lexcore/tree/bb56e7d), the enriched installation scored as follows.
+
+| English split | Vectors | With optional models | With models, same meaning | With models, different meanings |
+|---|---:|---:|---:|---:|
+| Development | 603 / 1,000 | 747 / 1,000 | 331 / 500 | 416 / 500 |
+| Test | 600 / 1,000 | 741 / 1,000 | 324 / 500 | 417 / 500 |
+
+The model test result includes 400 of 528 noun pairs, 213 of 298 verb pairs, 104 of 144 adjective pairs and 24 of 30 adverb pairs. There were no missing predictions or matching source examples to mask. This tests agreement on a distinction, not whether either definition is exactly right. Splitting near-identical meanings across IDs can yield a false disagreement. We cannot rule out overlap with upstream pretraining.
+
+A second pass adding grammar and register labels to close options gained 18 exact study meanings, 10 reserved meanings and two MCL-WiC test judgments. It lost 12 WiC test judgments and required extra inference, so it remains outside the engine. The MCL-WiC test split was first evaluated after fixing that experimental rule. Later comparisons reuse the split.
+
 ### Wikipedia contexts
 
 We used [CoarseWSD-20 by Loureiro, Rezaee, Pilehvar and Camacho-Collados](https://github.com/danlou/bert-disambiguation) for a separate grouping check. Download the [pinned archive](https://codeload.github.com/danlou/bert-disambiguation/zip/d8728bc5f0bbd2a14cdeb19aa71844fb89a31cb6) locally. No sentences are bundled.
