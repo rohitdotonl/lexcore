@@ -149,6 +149,9 @@ READINGS = {
     "read": [("ɛ", "r'Ed"), ("i", "r'i:d")],
     "lead": [("ɛ", "l'Ed"), ("i", "l'i:d")],
     "bass": [("æ", "b'as"), ("eɪ", "b'eIs")],
+    "lives": [("aɪ", "l'aIvz"), ("ɪ", "l'Ivz")],
+    "does": [("ʊ", "d'oUz"), ("əz", "d'Vz")],
+    "genomic": [("ˈn", "dZIn'oUmIk")],
     "live": [("aɪ", "l'aIv"), ("ɪ", "l'Iv")],
     "affect": [("ˈæ", "'afEkt"), ("ə", "@f'Ekt")],
     "wind": [("ɑj", "w'aInd"), ("ɪ", "w'Ind")],
@@ -156,14 +159,57 @@ READINGS = {
 }
 
 
+# eSpeak phonemes selected only for a known contrast. Let the ordinary
+# voice handle unknown IPA and words without an explicit reading.
+STRESS = {
+    "consult": ("k'0nsVlt", "k@ns'Vlt"),
+    "excise": ("'Eks,aIz", "Eks'aIz"),
+    "incense": ("'InsEns", "Ins'Ens"),
+    "object": ("'0bdZEkt", "@bdZ'Ekt"),
+    "permit": ("p'3:mIt", "p3m'It"),
+    "present": ("pr'Ez@nt", "prIz'Ent"),
+    "proceeds": ("pr'oUsi:dz", "pr@s'i:dz"),
+    "protest": ("pr'oUtEst", "pr@t'Est"),
+    "record": ("r'EkO@d", "rIk'o@d"),
+    "refund": ("r'i:fVnd", "rIf'Vnd"),
+    "subject": ("s'VbdZEkt", "s@bdZ'Ekt"),
+}
+
+ENDINGS = {
+    "aggregate": "'agrIg",
+    "deliberate": "dIl'Ib3r",
+    "duplicate": "dj'u:plIk",
+    "estimate": "'EstIm",
+    "separate": "s'Ep3r",
+    "underestimate": ",Vnd3r-'EstIm",
+}
+
+
+def voice_input(word, region, ipa):
+    if word in STRESS and ipa.count("ˈ") == 1:
+        initial = ipa.lstrip("/[").startswith("ˈ")
+        phones = STRESS[word][0 if initial else 1]
+        if region == "US":
+            phones = {"p'3:mIt": "p'3:r-mIt", "r'EkO@d": "r'Ek3d",
+                      "pr@t'Est": "proUt'Est", "pr'oUtEst": "pr'oUt2Est"}.get(phones, phones)
+        return f"[[{phones}]]"
+    if word in ENDINGS and ipa.endswith(("eɪt/", "ɛjt/", "ət/", "ɪt/")):
+        stem = ENDINGS[word]
+        if word == "duplicate" and region == "US":
+            stem = "d'u:pl@k"
+        ending = ",eIt" if ipa.endswith(("eɪt/", "ɛjt/")) else "@t"
+        return f"[[{stem}{ending}]]"
+    for token, phonemes in READINGS.get(word, []):
+        if token in ipa:
+            return f"[[{phonemes}]]"
+    return word
+
+
 def synthesize(word, region, ipa="", *, directory=None):
     word = normalized(word)
     if not word or region not in ("UK", "US"):
         raise ValueError("Expected a word and UK or US")
-    for token, phonemes in READINGS.get(word, []):
-        if token in ipa:
-            word = f"[[{phonemes}]]"
-            break
+    word = voice_input(word, region, ipa)
     private = Path(directory or data_path()) / "tts/usr"
     exe = private / "bin/espeak-ng"
     env = os.environ.copy()

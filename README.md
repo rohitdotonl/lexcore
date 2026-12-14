@@ -197,6 +197,20 @@ There are 2,631 definition questions. Of the 320 plain explanations, 270 are ori
 
 Reproduce these counts with `PYTHONPATH=engine python3 -m builders.coverage`. Run `PYTHONPATH=engine python3 -m builders.regional_audit` for the 87 listed UK/US spelling pairs. Of 174 first readings, all had both transcriptions and examples, and 87 had three examples. The first category matches across 86 pairs. *Cheque* opens on a noun and *check* on a verb. None was just a redirect to its partner or carried the opposite region’s label. This checks transcription presence, not phonetic accuracy.
 
+### Pronunciation by meaning
+
+All 2,637 enriched first study readings now include UK and US phonetic text, up from 2,617 with both. This measures presence only. Recordings are separate. [LexCore’s supplemental transcriptions](engine/lexcore/pronunciation.py) are AI-written broad phonemic readings marked `ipaSource="lexcore-ai"`. We checked pronunciation choices against the installed lexical sources, eSpeak NG output and reference entries including [duplicate](https://dictionary.cambridge.org/pronunciation/english/duplicate), [permit](https://dictionary.cambridge.org/pronunciation/english/permit), [genomic](https://dictionary.cambridge.org/pronunciation/english/genomic) and [underestimate](https://dictionary.cambridge.org/pronunciation/english/underestimate). No external lookup occurs at runtime.
+
+Run `PYTHONPATH=engine python3 -m builders.pronunciation_audit` with enriched data and eSpeak NG. The [audit](builders/pronunciation_audit.py) compares 18 contrasting pairs in both accents. For example, the noun *permit* has initial stress and the verb has final stress. The check reads recording labels and synthesises speech in memory without playing or downloading it.
+
+| Check | [dae4219](https://github.com/rohitdotonl/lexcore/tree/dae4219) | Reading-specific voices |
+|---|---:|---:|
+| Expected printed contrast | 16 / 36 | 36 / 36 |
+| Different synthesised audio samples | 0 / 36 | 36 / 36 |
+| Recording links with conflicting category labels | 9 / 34 | 0 / 25 |
+
+These are targeted regression examples. Different audio samples alone cannot establish naturalness or accuracy. File labels do not verify spoken content, and some recordings lack grammatical labels. Nine conflicting links were withheld. No recordings were added.
+
 ### Looking up a word on its own
 
 The full dictionary preserves separate noun and verb roots for forms such as *lives* and *leaves*. This keeps the matching pronunciation and link available when changing category. With the grammar upgrade, the most frequent training category for a spelling seen at least three times can promote a verified form. The link needs a matching definition, a form index record and a base entry. Learner-level headwords and editorial choices take priority. No definition model runs on a bare word.

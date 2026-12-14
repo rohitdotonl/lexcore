@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import contextual, defaults, syntax, vocabulary
+from . import contextual, defaults, pronunciation, syntax, vocabulary
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -1304,6 +1304,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 elif (extra and not row["recording"] and row["spelling"] == entry["spelling"]
                       and (matched := attested_ipa(extra, entry["sounds"]))):
                     row.update(ipa=matched, ipaSource="ipa-dict")
+                pronunciation.refine(source, pos, sense, row)
                 if source in ("offense", "offence") and pos == "noun":
                     offence_stress(sense["definition"], row)
             has_pronunciation = any(row["ipa"] or row["recording"] for row in regions)
