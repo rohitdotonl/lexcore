@@ -21,6 +21,23 @@ class ReferenceTests(unittest.TestCase):
         ):
             self.assertIsNone(vocabulary.SHORT_FORM.fullmatch(line))
 
+    def test_base_reading_keeps_the_verb_and_sentence(self):
+        with LexCore() as reader:
+            if not reader.grammar_weights or not reader._vectors():
+                self.skipTest("Requires the enriched vector profile")
+            sentence = "He broke the glass."
+            result = reader.lookup("broke", context=sentence)
+            sense = result["groups"][0]["senses"][0]
+            self.assertEqual(sense["baseWord"], "break")
+            self.assertEqual(sense["baseReading"]["pos"], "verb")
+            self.assertIn("fracture", sense["baseReading"]["definition"])
+            self.assertEqual(sense["definition"], "simple past of break")
+            projected = reader.lookup("broke", context=sentence, fields=["definition"])
+            self.assertNotIn("baseReading", projected["groups"][0]["senses"][0])
+            for text in ("", "He broke it and broke it again.", "The glass was fragile."):
+                entry = reader.lookup("broke", context=text)
+                self.assertFalse(any("baseReading" in s for g in entry["groups"] for s in g["senses"]))
+
     def test_preserve_short_form_and_exact_reading(self):
         with LexCore() as reader:
             if reader.data_profile != "enriched":

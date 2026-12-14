@@ -246,6 +246,12 @@ class LexCore:
                     sense["summarySource"] = linked["source"]
                 elif base := vocabulary.form_reference(self.db, word, group["pos"], sense):
                     sense["baseWord"] = base
+                    if (context and not offset and group is groups[0] and sense is page[0]
+                            and (fields is None or "baseReading" in fields)
+                            and context != sense["definition"] and not result.get("expression")):
+                        reading = vocabulary.base_reading(self, word, base, group["pos"], context)
+                        if reading:
+                            sense["baseReading"] = reading
                 if fields is None or "usageLabels" in fields:
                     sense["usageLabels"] = usage.labels(sense["tags"])
                 if fields is None or "explanation" in fields:

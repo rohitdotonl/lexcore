@@ -272,7 +272,16 @@ With vectors and the optional sense model, exact matches for the inflection chec
 
 A sense can include `baseWord` when its unqualified noun or verb form definition, the local form index and the grammatical category of a base entry agree. For example, *broke* can link to *break*. The link preserves the original gloss, pronunciation and sense ID. Clients can pass the original sentence to a new lookup of the base word. The link identifies the word, leaving the choice of meaning to that lookup.
 
-Run `PYTHONPATH=engine python3 -m builders.inflection_audit --surface` with enriched data and vectors. It searches the form in each of the same 2,401 sentences and hides matching examples during scoring. The first result directly recovered the source meaning in 635 cases. In 343 cases it was an inflection note. All 343 supplied the expected base word. These links do not count as exact meaning matches. The examples come from the same dictionary and the sample requires a recorded form.
+Run `PYTHONPATH=engine python3 -m builders.inflection_audit --surface` with enriched data and vectors. It searches the form in each of the same 2,401 sentences and hides matching examples during scoring. Before the short-form updates, the first result directly recovered the source meaning in 635 cases. In 343 cases it was an inflection note. All 343 supplied the expected base word. These links do not count as exact meaning matches. The examples come from the same dictionary and the sample requires a recorded form.
+
+When the first reading has a verified form link and the sentence contains a single matching form, `baseReading` can also identify a candidate definition within that same part of speech. It includes the word, part of speech, ID, source, definition and `preview` flag. Only show a preview for a sole candidate or a score gap of at least 12. This threshold came from development examples and is not a probability. Repeated forms, conflicting expressions and reference chains can suppress the preview.
+
+| Surface forms in 2,401 examples | Direct match | Correct base links | Correct target readings | Correct previews |
+|---|---:|---:|---:|---:|
+| Vectors only | 636 | 343 / 343 | 150 / 305 | 13 / 16 |
+| Vectors and sense model | 823 | 358 / 358 | 219 / 324 | 148 / 175 |
+
+Run the surface audit above with `--without-senses` for the lighter configuration. Counts are for the current dictionary. The 175 previews included 27 misses. These are possible meanings and the complete entry stays accessible. The audit hides the test sentence at both lookup steps. It measures dictionary example recovery and uses the same sample that informed the threshold.
 
 ### Pronouncing the entered form
 

@@ -151,3 +151,32 @@ def form_reference(db, word, pos, sense):
            for entry in entries):
         return target
     return None
+
+
+def base_reading(engine, word, base, pos, sentence):
+    """Keep the attested part of speech when following one form in context."""
+    from . import contextual, core
+
+    if not engine.grammar_weights or not contextual.marked(word, sentence):
+        return None
+    if core.sentence_form(engine.db, base, sentence) == sentence:
+        return None
+    # Call core once. Public lookup would recursively expand more form pointers.
+    result = core.lookup(engine.db, base, exact=True, context=sentence, requested_pos=pos,
+                         model=engine._vectors(), grammar_weights=engine.grammar_weights,
+                         sense_model=engine.sense_model)
+    if result.get("key") != base:
+        return None
+    for group in result.get("groups", []):
+        if group["pos"] != pos:
+            continue
+        readings = group["senses"]
+        best = readings[0]
+        if (best.get("inflection") or core.LOW_PRIORITY.intersection(best["tags"])
+                or REFERENCE.fullmatch(best["definition"]) or SHORT_FORM.fullmatch(best["definition"])):
+            return None
+        # A gap is evidence for a preview, never a calibrated probability.
+        gap = best["contextScore"] - readings[1]["contextScore"] if len(readings) > 1 else None
+        return {"word": base, "pos": pos, "id": best["id"], "definition": best["definition"],
+                "source": best["source"], "preview": gap is None or gap >= 12}
+    return None

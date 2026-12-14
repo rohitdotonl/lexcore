@@ -43,6 +43,12 @@ def audit(engine, surface=False):
                 counts["pointers"] += bool(result.get("inflection"))
                 counts["linked"] += bool(result.get("baseWord"))
                 counts["base"] += result.get("baseWord") == word
+                if reading := result.get("baseReading"):
+                    counts["targets"] += 1
+                    counts["target_matches"] += reading["id"] == sense["id"]
+                    if reading["preview"]:
+                        counts["previews"] += 1
+                        counts["preview_matches"] += reading["id"] == sense["id"]
                 continue
             with patch.object(core, "sentence_form", lambda db, key, text: text):
                 old = predict(engine, word, line)
