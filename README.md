@@ -182,6 +182,10 @@ Fewer previews appeared, with precision rising from 80.5% to 83.0%. The study re
 
 With `--senses`, when some definitions did not fit and the first two scores differ by less than 12 points, the worker compares those leaders against up to six unscored readings. A challenger must beat both leaders by at least 7.5 points. When the first pass scored fewer than eight readings, we require a 12-point margin because fewer readings were compared together. We keep decisive first choices after a wider trial misread “He broke the glass.” The cutoffs are development choices. Scores from separate prompts are never treated as probabilities.
 
+Run `PYTHONPATH=engine python3 -m builders.clusters` to build the optional cluster index after installing the enriched data with vectors. With the 150M model, `python3 -m builders.error_audit --bucket 0` (same `PYTHONPATH`) recorded 3,714 first choices and 240 additional preview hits in 5,390 cases, both before and after using the clusters. Bucket 1 recorded 3,797 first choices and 223 preview hits in 5,441 cases with clusters. These tests hide the example sentence during ranking.
+
+On a Linux x86-64 cloud machine with four CPUs worth of processing time, Python 3.13 and the installed 150M model, 1,300 warm contextual lookups took 72.6 ms at the median and 215.1 ms at the 95th percentile. This timing used ordinary lookups with examples available, mixing 500 sentences from each reserved bucket and 300 from study words. The optional 1B model was absent from this timing run.
+
 | Diagnostic | Previous shortlist | Wider comparison |
 |---|---:|---:|
 | WiC test pairs | 956 / 1,400 | 966 / 1,400 |
