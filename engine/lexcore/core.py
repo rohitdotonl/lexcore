@@ -10,8 +10,8 @@ from .examples import EVIDENCE_EXAMPLES
 from .grammar import adjustments, refine_usage
 from .ranking import identifier, order
 from .spelling import (
-    DETERMINERS, PARTICLES, PREPOSITIONS, allows_gap, correct, inflections_in,
-    lemmas, named_object, object_gap, particle_boundary, phrase_context, resolve,
+    DETERMINERS, PARTICLES, PREPOSITIONS, TAIL_PREPOSITIONS, allows_gap, correct, inflections_in,
+    intervening_adverb, lemmas, literal_use, named_object, object_gap, particle_boundary, phrase_context, resolve,
 )
 
 WORD = re.compile(r"[^\W\d_]+(?:[ '-][^\W\d_]+)*\Z")
@@ -1497,18 +1497,31 @@ def gap_priority(pos, sense):
 
 
 def phrase_target(db, phrase, text):
-    """Mark one two-word expression, preserving the original verb tense."""
+    """Mark one particle verb, preserving the original verb tense."""
     head, _, tail = phrase.partition(" ")
-    if tail not in PARTICLES or not head.isalpha() or contextual.RESERVED.search(text):
+    particle, _, prep = tail.partition(" ")
+    if (particle not in PARTICLES or (prep and prep not in TAIL_PREPOSITIONS)
+            or not head.isalpha() or contextual.RESERVED.search(text)):
         return "", False
     words = list(contextual.TARGET.finditer(text))
     if not 5 <= len(words) <= 100:
         return "", False
     forms = {head} | inflections_in(db, head, [token[0].casefold() for token in words])
     hits = []
+    parts = [w[0].casefold() for w in words]
     for i, token in enumerate(words):
-        if not i or token[0].casefold() != tail:
+        if not i or parts[i] != particle:
             continue
+        last = i
+        if prep:
+            last += 1
+            if last < len(parts) and intervening_adverb(db, parts[last]):
+                last += 1
+            if last >= len(parts) or parts[last] != prep:
+                continue
+            if any(not re.fullmatch(r"[ \t]+", text[words[k].end():words[k + 1].start()])
+                   for k in range(i, last)):
+                continue
         # Match the same object spans as expression lookup. Preserve the
         # inflected verb and object in the text passed to the offline model.
         for j in range(i - 1, max(-1, i - 6), -1):
@@ -1517,19 +1530,23 @@ def phrase_target(db, phrase, text):
             verb = words[j][0].casefold()
             if verb not in forms:
                 continue
-            gap = [match[0].casefold() for match in words[j + 1:i]]
+            if literal_use(head, parts[j + 1:j + 7]):
+                continue
+            gap = parts[j + 1:i]
+            if prep and len(gap) == 1 and intervening_adverb(db, gap[0]):
+                gap = []
             if gap:
                 rest = text[token.end():].lstrip(" \t")
                 following = re.search(r"[a-z]+(?:['-][a-z]+)*|[.!?;:,\n]", rest.casefold())
                 token_after = following[0] if following else ""
                 if tail in PREPOSITIONS and token_after in DETERMINERS:
                     continue
-                boundary = particle_boundary(token_after)
+                boundary = particle_boundary(token_after, *parts[i + 2:i + 3])
                 named = named_object(db, [m[0] for m in words[j + 1:i]], tail, boundary)
                 if not (named or object_gap(db, gap)) or not allows_gap(
                         db, phrase, gap, boundary=boundary, named=named):
                     continue
-            hits.append((words[j].start(), token.end(), bool(gap)))
+            hits.append((words[j].start(), words[last].end(), bool(gap)))
     if len(hits) != 1:
         return "", False
     start, end, gap = hits[0]

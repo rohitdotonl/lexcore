@@ -162,8 +162,10 @@ to by for with from as at into about without during despite since
 """.split())
 
 
-def particle_boundary(next_token):
-    return not next_token or next_token in ".!?;:,\n" or next_token in FOLLOWERS
+def particle_boundary(next_token, following=""):
+    return (not next_token or next_token in ".!?;:,\n" or next_token in FOLLOWERS
+            or next_token in {"last", "next", "this", "every"}
+            and following in {"morning", "evening", "night", "week", "month", "year"})
 
 
 def separation(db, phrase):
@@ -255,12 +257,92 @@ def object_gap(db, words):
     return noun_entry(db, words[-1])
 
 
+# A particle can instead introduce a route. Require a motion or sight
+# verb and a nearby path noun, so "turn down the offer" still qualifies.
+PATHS = frozenset("""
+street road lane avenue alley path trail stairs staircase steps slope hill mountain
+ramp driveway bridge tunnel chimney corridor hallway river track sidewalk highway
+""".split())
+MOTION = frozenset("turn walk drive run ride go come hurry climb head move look travel cycle march".split())
+POSSESSIVES = frozenset("my your his her its our their".split())
+TAIL_PREPOSITIONS = frozenset("of to with for on at from into".split())
+
+
+def literal_use(head, rest):
+    """Strong local evidence for a physical object, tool or direction."""
+    if head in MOTION and rest and rest[0] in PREPOSITIONS | {"across", "along"}:
+        if len(rest) > 2 and rest[1] in DETERMINERS:
+            for token in rest[2:5]:
+                if token in PATHS:
+                    return True
+                if token in FOLLOWERS or not token.isalpha():
+                    break
+    if head == "sit" and len(rest) >= 4 and rest[:3] == ["on", "the", "fence"]:
+        return rest[3] in {"beside", "above", "below", "behind", "near"}
+    if len(rest) < 3 or rest[0] != "the":
+        return False
+    if (head, rest[1]) in {("spill", "beans"), ("kick", "bucket")}:
+        return rest[2] in {"across", "onto", "into", "through", "against", "under"}
+    if (head, rest[1]) in {("break", "ice"), ("hit", "sack")} and rest[2] == "with":
+        for word in rest[3:6]:
+            if not word.isalpha() or word in FOLLOWERS:
+                break
+            if word in {"hammer", "axe", "pick", "shovel", "fist", "bat", "stick", "mallet"}:
+                return True
+    return False
+
+
+def intervening_adverb(db, token):
+    return token.endswith("ly") and db.execute(
+        "select pos from usage_hints where key=?", (token,)
+    ).fetchone() == ("adv",)
+
+
+def phrase_tails(db, tail, variants):
+    """Keep exact wording first. Try bounded dictionary templates, never a product of lemmas."""
+    yield tail
+    if len(tail) < 2:
+        return
+    if any(w in POSSESSIVES for w in tail):
+        template = ["one's" if w in POSSESSIVES else w for w in tail]
+        yield template
+        # Plural subjects often bring a plural object ("their acts together").
+        for i in range(1, len(template)):
+            if template[i - 1] == "one's" and template[i].endswith("s"):
+                for root in variants(template[i]):
+                    if root != template[i]:
+                        yield template[:i] + [root] + template[i + 1:]
+    if tail[0] == "and":
+        for root in variants(tail[1]):
+            if root != tail[1]:
+                yield ["and", root] + tail[2:]
+    for i in range(1, len(tail) - 1):
+        if tail[i - 1] == "than" and tail[i] in {"i", "you", "he", "she", "we", "they"}:
+            for modal in variants(tail[i + 1]):
+                yield tail[:i] + ["one", modal] + tail[i + 2:]
+    if len(tail) == 3 and tail[-1] in TAIL_PREPOSITIONS:
+        for i in (0, 1):
+            if tail[1 - i] in PARTICLES and intervening_adverb(db, tail[i]):
+                yield [tail[1 - i], tail[-1]]
+
+
 def resolve(db, key, *, original=""):
     if db.execute("select 1 from entries where key=?", (key,)).fetchone():
         return key, "exact"
     words = key.split()
     if 1 < len(words) <= 12:
-        suffix = 2 if words[-2:] == ["out", "of"] else 1
+        if len(words) >= 3:
+            def roots(token):
+                return [r["lemma"] for r in lemmas(db, token)[:3]] + [token]
+
+            for tail in phrase_tails(db, words[1:], roots):
+                if tail == words[1:]:
+                    continue
+                for head in roots(words[0]):
+                    phrase = " ".join([head, *tail])
+                    if db.execute("select 1 from entries where key=?", (phrase,)).fetchone():
+                        return phrase, "phrase"
+        suffix = 2 if words[-2] in PARTICLES and words[-1] in TAIL_PREPOSITIONS else 1
         named = named_object(db, original.split()[1:-suffix], words[-1], True) if suffix == 1 else False
         if words[-suffix] in PARTICLES and (named or object_gap(db, words[1:-suffix])):
             matches = []
@@ -349,9 +431,15 @@ def expressions(db, key, context, *, separated=None):
     # of the expression and require a compatible dictionary entry.
     split = []
     unlikely = set()
-    for i in indices:
+    anchors = set(indices)
+    if key in TAIL_PREPOSITIONS:
+        anchors.update(i - 1 for i in indices if i and parts[i - 1] in PARTICLES)
+    for i in sorted(anchors):
         for distance in range(2, 6):
-            for j in (i, i - distance) if key in PARTICLES else (i,):
+            starts = [i] if i in indices else []
+            if parts[i] in PARTICLES:
+                starts.append(i - distance)
+            for j in starts:
                 end = j + distance
                 if j < 0 or end >= len(parts) or parts[end] not in PARTICLES:
                     continue
@@ -362,7 +450,7 @@ def expressions(db, key, context, *, separated=None):
                         unlikely.update(verb + " " + parts[j + 1] for verb in variants(parts[j]))
                     continue
                 span = parts[j:end + 1]
-                boundary = end + 1 == len(parts) or particle_boundary(parts[end + 1])
+                boundary = end + 1 == len(parts) or particle_boundary(*parts[end + 1:end + 3])
                 named = named_object(db, tokens[j + 1:end], parts[end], boundary)
                 if any(len(t) == 1 and not t.isalpha() for t in span) or not (named or object_gap(db, span[1:-1])):
                     continue
@@ -370,9 +458,9 @@ def expressions(db, key, context, *, separated=None):
                 # may describe a different action with the same particle.
                 matches = []
                 for verb in variants(parts[j]):
-                    suffixes = [parts[end]]
-                    if parts[end:end + 2] == ["out", "of"]:
-                        suffixes.insert(0, "out of")
+                    suffixes = [parts[end]] if i in indices else []
+                    if end + 1 < len(parts) and parts[end + 1] in TAIL_PREPOSITIONS:
+                        suffixes.insert(0, " ".join(parts[end:end + 2]))
                     for suffix in suffixes:
                         phrase = verb + " " + suffix
                         if phrase not in split and allows_gap(db, phrase, span[1:-1], boundary=boundary, named=named):
@@ -380,19 +468,29 @@ def expressions(db, key, context, *, separated=None):
                                 matches.append(phrase)
                 split.extend(preferred_gaps(db, matches))
     checked = set(split) | unlikely
+    # Suppress shorter overlaps too, e.g. "sit on" inside a literal fence scene.
+    blocked = set()
+    for i in indices:
+        for start in range(max(0, i - 3), i + 1):
+            rest = parts[start + 1:start + 7]
+            if any(literal_use(head, rest) for head in variants(parts[start])):
+                blocked.update(range(start, start + (4 if rest[:3] == ["on", "the", "fence"] else 2)))
     for size in range(min(7, len(parts)), 1, -1):
         for i in indices:
             for j in range(max(i - size + 1, 0), min(i + 1, len(parts) - size + 1)):
-                if any(len(t) == 1 and not t.isalpha() for t in parts[j:j + size]):
+                if j in blocked or any(len(t) == 1 and not t.isalpha() for t in parts[j:j + size]):
                     continue
-                forms = variants(parts[j])
-                for form in forms:
-                    phrase = " ".join([form] + parts[j + 1 : j + size])
-                    if phrase in checked:
-                        continue
-                    checked.add(phrase)
-                    if db.execute("SELECT 1 FROM entries WHERE key=?", (phrase,)).fetchone():
-                        found.append(phrase)
+                for tail in phrase_tails(db, parts[j + 1:j + size], variants):
+                    for form in variants(parts[j]):
+                        phrase = " ".join([form, *tail])
+                        if phrase in checked:
+                            continue
+                        checked.add(phrase)
+                        if db.execute("SELECT 1 FROM entries WHERE key=?", (phrase,)).fetchone():
+                            found.append(phrase)
     if separated is not None:
         separated.update(split)
-    return split + found
+    # An attested full idiom outranks an inferred gap within it.
+    if split:
+        return sorted(split + found, key=lambda phrase: -phrase.count(" "))
+    return found

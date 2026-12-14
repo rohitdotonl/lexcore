@@ -4,6 +4,7 @@ import json
 import re
 from hashlib import sha256
 
+from . import contextual
 from .grammar import PARTS
 
 LEGACY = "a197e1f1be169af5e61289ffa10d07ac349eae944b6036c5e4ae0de8e3d1eb95"
@@ -110,13 +111,12 @@ def preferred_with_margin(model, word, context, evidence, groups, grammar_scores
     if (word in {"may", "can", "will", "would", "shall", "could", "might", "should", "must"}
             and "verb" in groups and context.rstrip().endswith("?")
             and re.match(r"^\s*" + word + r"\s+(?:i|we|they|you|he|she|it)\s+", context, re.I)
-            and (span is None or span[0] == len(context) - len(context.lstrip()))):
+            and (span or contextual.unique_span(word, context)) == re.search(r"\S+", context).span()):
         return "verb", None
     if not model or not word.isascii() or not word.isalpha() or len(set(groups) & set(PARTS)) < 2:
         return None, None
     target_index = None
     if span is not None:
-        from . import contextual
         context, span = contextual.focus_window(context, span)
         target_index = contextual.token_index(WORD, context.casefold(), span)
         if target_index < 0:
@@ -129,6 +129,11 @@ def preferred_with_margin(model, word, context, evidence, groups, grammar_scores
             if len(changes) != 1:
                 return None, None
             word = changes[0]
+        if len(contextual.TARGET.findall(context)) > 80:
+            anchor = contextual.unique_span(word, context)
+            if anchor is None:
+                return None, None
+            context, _ = contextual.focus_window(context, anchor)
         words = terms(context)
     if not 3 <= len(words) <= 120:
         return None, None

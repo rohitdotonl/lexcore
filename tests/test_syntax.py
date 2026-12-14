@@ -126,3 +126,16 @@ class SyntaxTests(TestCase):
             "noun",
         )
 
+    def test_long_paragraph_keeps_local_grammar(self):
+        model = ({}, {"bplease": [0, 4, 0, 0], "ba": [4, 0, 0, 0]})
+        groups = ("noun", "verb")
+        pad = "The rain stopped just before we reached the old town square. " * 15
+        sentence = "Please book a room near the station."
+        for text in (sentence + " " + pad, pad + sentence + " " + pad, pad + sentence):
+            self.assertEqual(syntax.preferred(model, "book", text, text, groups), "verb")
+        for text in (pad + "Please book a book.", sentence + " " + pad + "A book fell."):
+            self.assertIsNone(syntax.preferred(model, "book", text, text, groups))
+            i = text.rindex("book")
+            self.assertEqual(syntax.preferred(model, "book", text, text, groups, span=(i, i + 4)), "noun")
+        self.assertIsNone(syntax.preferred(model, "can", "Can you open the can?",
+                                           "Can you open the can?", groups))

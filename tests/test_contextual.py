@@ -236,6 +236,46 @@ class ContextualTests(TestCase):
         self.assertIn("*bank*", marked)
         self.assertLessEqual(len(contextual.TARGET.findall(marked)), 80)
 
+    def test_unique_paragraph_target_at_either_edge_and_middle(self):
+        pad = "The rain stopped just before we reached the old town square. " * 15
+        sentence = "Please book a room near the station."
+        for text in (sentence + " " + pad, pad + sentence + " " + pad, pad + sentence):
+            with self.subTest(start=text.index("book")):
+                start = text.index("book")
+                line = contextual.marked("book", text)
+                self.assertEqual(line, contextual.marked("book", text, (start, start + 4)))
+                self.assertIn("Please *book* a room near the station.", line)
+                self.assertTrue(line.startswith(("The rain", "Please")))
+                self.assertTrue(line.endswith(("square.", "station.")))
+                self.assertLessEqual(len(contextual.TARGET.findall(line)), 80)
+                worker = Mock(return_value=[1, 2, -1])
+                contextual.rank_sentence(worker, self.pairs[:2], "book", text, text)
+                self.assertEqual(worker.call_args_list[0].args[0], line)
+
+    def test_sentence_edges_and_surface_offsets(self):
+        for sep in (". ", "? ", "! ", "\n"):
+            sentence = "Book a room beside the very last station"
+            text = "A long walk from home" + sep + sentence + sep + "We arrived at noon"
+            start = text.index("Book")
+            window, span = contextual.focus_window(text, (start, start + 4), 8)
+            self.assertEqual(window, sentence + sep.strip())
+            self.assertEqual(window[slice(*span)], "Book")
+
+    def test_full_paragraph_ambiguity_and_reserved_tokens(self):
+        pad = "Some guests arrived early. " * 42
+        for text in ("I book a book. " + pad, "Please book now. " + pad + "A book fell.",
+                     "[MASK] " + pad + "Please book now.", "Please book now. " + pad + "*"):
+            self.assertEqual(contextual.marked("book", text), "")
+        text = "Please book now. " + pad + "A book fell."
+        start = text.rindex("book")
+        self.assertIn("A *book* fell.", contextual.marked("book", text, (start, start + 4)))
+
+    def test_over_budget_target_sentence(self):
+        text = "We set off. " + "rain " * 90 + "bank " + "wind " * 90 + "stopped."
+        line = contextual.marked("bank", text)
+        self.assertEqual(len(line.split()), 80)
+        self.assertIn("*bank*", line)
+
     def test_rescue_pos_promotes_only_decisive_alternative(self):
         ordered = [
             ("noun", [({"definition": "a metal container", "contextScore": 5}, None)]),
@@ -324,3 +364,20 @@ class ClusterShortlistTests(TestCase):
                                  clusters={0: "a", 2: "b", 3: "b", 5: "a", 7: "c"})
         worker.assert_called_with("They *lead* us.", list("01467893"))
         self.assertEqual([index for _, index in pairs], list(range(10)))
+
+
+class ParagraphScoringTests(TestCase):
+    def test_automatic_paragraph_shortlist_still_expands_on_close_scores(self):
+        text = "We walked for an hour. " * 35 + "We deposited money at the bank."
+        pairs = [(dict(id=i, definition=str(i), contextScore=10-i), i) for i in range(8)]
+        worker = Mock(side_effect=[[1, 1, 0, 0, -1], None])
+        contextual.rank_sentence(worker, pairs, "bank", text, text)
+        self.assertEqual(worker.call_args_list[0].args,
+                         ("We deposited money at the *bank*.", list("0123")))
+        self.assertEqual(worker.call_args_list[1].args[1], list("014567"))
+
+    def test_short_target_keeps_neighbouring_evidence(self):
+        text = "The money arrived today. " * 35 + "Bank it!"
+        self.assertEqual(contextual.marked("bank", text), "The money arrived today. *Bank* it!")
+        text = "rain " * 101 + "stopped. Bank it! " + "wind " * 105
+        self.assertIn("*Bank* it!", contextual.marked("bank", text))

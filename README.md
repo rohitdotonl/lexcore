@@ -82,7 +82,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 ## Reading a result
 
 - The `confused` field covers 109 commonly confused pairs. Each note links two distinct headwords and gives a marked example for each.
-- A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. LexCore skips blank definitions and lone full stops. If no readings remain, it reports the entry as missing. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters. Pass optional `span=(start, end)` (or CLI `--span START:END` / JSON `"span": [start, end]`) to mark a specific occurrence in repeated-word sentences or long paragraphs; LexCore centers a window around the span for syntax and sense scoring. The confidence field describes headword resolution only. An exact headword can still have several plausible meanings.
+- A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. LexCore skips blank definitions and lone full stops. If no readings remain, it reports the entry as missing. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters. Pass optional `span=(start, end)` (or CLI `--span START:END` / JSON `"span": [start, end]`) to mark a specific occurrence in repeated-word sentences or long paragraphs; LexCore uses up to 80 words for syntax and sense scoring in long contexts. It keeps the target sentence intact when it fits and adds neighbouring sentences for very short targets. If the sentence itself exceeds the budget, the window centers on the selected word. Without a span, a unique word in a multi-sentence paragraph can also trigger both models. Above 100 words the automatic sense comparison starts with four readings and can expand on close scores. Repeated targets still require a span, even in the same sentence. The confidence field describes headword resolution only. An exact headword can still have several plausible meanings.
 - Match reports exact, lemma, phrase, spacing, correction or missing. Confidence describes the headword match. Context scores describe sense evidence before the separate part-of-speech adjustment, with no probability interpretation. The engine uses definition, example and synonym overlap, neighboring words and a small set of reviewed cues. Short or ambiguous sentences can give the wrong sense. Explicit pos filters the results. Exact mode keeps the original spelling and bypasses redirection.
 - Groups represent parts of speech. Each has id, pos, level, total, offset, senses and regions. Offset and limit apply per group after ranking. An exhausted page has an empty senses list. An absent part of speech returns an empty groups list.
 - A nested Wiktionary meaning may include `parentDefinition`, the source entry’s immediately preceding level. That relationship can be figurative. For presentation, prefer `displayDefinition` when present. It repairs a dangling introduction or spacing, or joins a dependent fragment to its parent. A countable reading such as *An instance of such use* can also include the immediately preceding uncountable definition for context. Recall cues mask the answer after this expansion. The original `definition`, source and ID stay intact for links and exact requests. Pass both display and source fields if filtering.
@@ -841,6 +841,27 @@ Run `PYTHONPATH=engine python3 -m builders.spelling_audit` to compare exact look
 An inherited meaning exposes `sourceSpelling` and, when a spelling label has been suppressed, `sourceTags`. Examples retain their original text and credits. Examples with the requested spelling come first when available. Practice prompts mask the spelling actually used. The engine can preserve local readings alongside an inherited definition, such as the regional cinema meaning of *theatre*.
 
 ### Separated expressions
+
+#### Idioms and paragraph context
+
+The enriched matcher checks dictionary templates for possessives, plurals and inflected verbs. For example, *changed our minds* can open *change one's mind*, and *bit off more than he could chew* can open *bite off more than one can chew*. In three-word verbs it accepts a dictionary-confirmed adverb ending in *-ly* on either side of the particle, as in *ran completely out of*. An object still needs a compatible separation label or transitivity evidence. The model can mark the complete three-word verb in the original text.
+
+Local clues can rule out a link. Compare *turned down the quiet street* with *turned down the offer*, or *broke the ice with a hammer* with *broke the ice with a joke*. These are limited checks for paths, physical tools and locations. Unusual wording and missing dictionary entries can still lead to errors.
+
+For a single sentence with a confirmed idiom or particle verb, LexCore can skip an extra neural comparison of the isolated verb head. The word groups still receive dictionary and syntax scores. An explicit part of speech or span keeps the independent word comparison available. This shortcut also stays off for multi-sentence contexts and ordinary verb links such as *attached to*.
+
+The following development checks compare [b77b951](https://github.com/rohitdotonl/lexcore/commit/b77b951) with the updated matcher. Run `PYTHONPATH=engine python3 -m unittest discover -s tests -p test_phrases.py` with enriched data. The 60 sentences check the primary expression headword or the absence of a link. They were used to develop the rules and do not measure definition accuracy on unseen prose.
+
+| Check | Before | After |
+|---|---:|---:|
+| Phrasal verbs linked correctly | 17/20 | 20/20 |
+| Idioms linked correctly | 13/20 | 20/20 |
+| Literal sentences with a false link | 12/20 | 0/20 |
+| Total correct | 38/60 | 60/60 |
+
+The same 60 lookups with the offline 150M model enabled took a warm median of 128 ms before and 68 ms after in one Linux x86-64 run. Hardware and load affect timings.
+
+For paragraph checks, place each of *Please book a room near the station.*, *They deposited cash at the bank.* and *Our chef will lead the tour.* before, between or after blocks of 15 repetitions of *The rain stopped just before we reached the old town square.* Select *book*, *bank* or *lead* without a span. The syntax classifier and Ettin both ran in 9/9 cases, up from 0/9. The same intended readings led in both runs. Warm median latency was 75 ms with the updated engine. These examples check model activation and window selection.
 
 #### Finding separated phrases in outside prose
 

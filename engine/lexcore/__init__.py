@@ -256,20 +256,12 @@ class LexCore:
         key = normalized(query)
         if not key:
             return {"version": VERSION, "invalid": True, "query": ""}
-        result = core.lookup(self.db, key, context=context, exact=exact,
-                             model=self._vectors() if context else None,
-                             grammar_weights=self.grammar_weights if context else None,
-                             sense_model=self.sense_model, requested_pos=pos,
-                             syntax_model=self.syntax_model, spelling_hint=query.strip(),
-                             span=span, cluster_ids=self._cluster_ids)
-        result.update(version=VERSION)
-        if not result.get("word"):
-            return dict(result, match="missing", confidence="none")
-        word = result["key"]
+        phrase_links = {}
+        idiomatic = False
         if context:
             separated = set()
-            result["expressions"] = expressions(self.db, key, context, separated=separated)
-            for phrase in result["expressions"][:3]:
+            phrase_links["expressions"] = expressions(self.db, key, context, separated=separated)
+            for phrase in phrase_links["expressions"][:3]:
                 evidence = context if self.sense_model else phrase_context(self.db, phrase, context)
                 entry = core.lookup(self.db, phrase, exact=True, context=evidence,
                                     model=self._vectors(), sense_model=self.sense_model,
@@ -279,10 +271,34 @@ class LexCore:
                 first = entry["groups"][0]
                 reading = first["senses"][0]
                 if not reading.get("inflection") and not core.LOW_PRIORITY.intersection(reading["tags"]):
-                    result["expression"] = dict(word=phrase, pos=first["pos"], id=reading["id"],
-                                                definition=reading["definition"], source=reading["source"],
-                                                usageLabels=usage.labels(reading["tags"]))
+                    idiomatic = (first["pos"] in {"idiom", "phrasal"} or phrase in separated
+                                 or "idiomatic" in reading["tags"])
+                    phrase_links["expression"] = dict(
+                        word=phrase, pos=first["pos"], id=reading["id"], definition=reading["definition"],
+                        source=reading["source"], usageLabels=usage.labels(reading["tags"]))
                     break
+        # For a confirmed idiom or particle verb the expression is the
+        # contextual reading. Avoid another neural pass on its isolated head.
+        # Explicit selections and paragraphs still receive both passes.
+        link = phrase_links.get("expression")
+        word_model = self.sense_model
+        if (word_model and idiomatic
+                and not pos and span is None and not contextual.BREAK.search(context.rstrip(".!? "))
+                and contextual.unique_span(key, context)):
+            head = link["word"].split()[0]
+            if head == key or any(r["lemma"] == head for r in lemmas(self.db, key)):
+                word_model = None
+        result = core.lookup(self.db, key, context=context, exact=exact,
+                             model=self._vectors() if context else None,
+                             grammar_weights=self.grammar_weights if context else None,
+                             sense_model=word_model, requested_pos=pos,
+                             syntax_model=self.syntax_model, spelling_hint=query.strip(),
+                             span=span, cluster_ids=self._cluster_ids)
+        result.update(version=VERSION)
+        if not result.get("word"):
+            return dict(result, match="missing", confidence="none")
+        word = result["key"]
+        result.update(phrase_links)
         if " " not in word:
             primary_pos = result["groups"][0]["pos"] if result["groups"] else None
             links = self.language_links(word, pos or primary_pos)

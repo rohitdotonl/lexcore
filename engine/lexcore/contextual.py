@@ -17,26 +17,56 @@ from . import register
 
 TARGET = re.compile(r"\b[^\W\d_]+\b")
 RESERVED = re.compile(r"\*|\[(?:MASK|CLS|SEP|PAD|UNK|unused\d+)\]", re.IGNORECASE)
+BREAK = re.compile(r"[.!?\n]")
+
+
+def unique_span(word, text):
+    """Check the whole paragraph before cropping, even for repeats in one sentence."""
+    matches = (h.span() for h in TARGET.finditer(text) if h[0].casefold() == word)
+    first = next(matches, None)
+    return first if next(matches, None) is None else None
 
 
 def focus_window(text, span, max_words=80):
-    """Return a window of at most max_words centered on span, with adjusted offsets."""
+    """Grow from the target sentence, keeping complete neighbours when they fit."""
     start, end = span
     hits = list(TARGET.finditer(text))
     if len(hits) <= max_words:
         return text, span
-    target = next((i for i, h in enumerate(hits) if h.start() <= start and end <= h.end()), -1)
+    target = next((i for i, h in enumerate(hits) if h.span() == span), -1)
     if target < 0:
         return text, span
-    half = max_words // 2
-    lo = max(0, min(target - half, len(hits) - max_words))
-    hi = min(len(hits), lo + max_words)
-    left = hits[lo].start()
-    right = hits[hi - 1].end()
-    # Expand slightly to include trailing punctuation if adjacent.
-    if right < len(text) and text[right] in ".!?":
-        right += 1
-    return text[left:right], (start - left, end - left)
+    edges = [0]
+    for i in range(1, len(hits)):
+        if BREAK.search(text, hits[i - 1].end(), hits[i].start()):
+            edges.append(i)
+    edges.append(len(hits))
+    right = next(i for i, edge in enumerate(edges) if edge > target)
+    left = right - 1
+    # Keep the five-token syntax neighbourhood when the sentence is
+    # very short. Longer sentences already provide their own context.
+    while edges[right] - edges[left] < 5:
+        before = left > 0 and edges[right] - edges[left - 1] <= max_words
+        after = right + 1 < len(edges) and edges[right + 1] - edges[left] <= max_words
+        if before and (not after or target - edges[left] < edges[right] - target):
+            left -= 1
+        elif after:
+            right += 1
+        else:
+            break
+    lo, hi = edges[left], edges[right]
+    if hi - lo > max_words:
+        # Only the target sentence itself is too long. Stay within it.
+        lo = max(lo, min(target - max_words // 2, hi - max_words))
+        hi = lo + max_words
+    elif hi - lo < 3 and max_words >= 3:
+        # A very short target between two oversized neighbours still
+        # needs three words for scoring. Trim only the neighbours.
+        lo = max(0, min(target - max_words // 2, len(hits) - max_words))
+        hi = lo + max_words
+    a = hits[lo].start() if lo else 0
+    b = hits[hi].start() if hi < len(hits) else len(text)
+    return text[a:b].rstrip(), (start - a, end - a)
 
 
 def token_index(pattern, text, span):
@@ -54,24 +84,21 @@ def marked(word, text, span=None):
     """Mark one occurrence, reject ambiguous or pre-marked text."""
     if not word.isalpha() or RESERVED.search(text):
         return ""
-    if span is not None:
-        text, span = focus_window(text, span)
-        start, end = span
+    if span is None:
+        span = unique_span(word, text)
+        if span is None:
+            return ""
         hits = list(TARGET.finditer(text))
-        if not 3 <= len(hits) <= 100:
+        # Keep the existing safety limit for a single long unsegmented input.
+        if len(hits) > 100 and not BREAK.search(text, hits[0].end(), hits[-1].start()):
             return ""
-        idx = token_index(TARGET, text, span)
-        if idx < 0:
-            return ""
-        hit = hits[idx]
-        return text[: hit.start()] + "*" + hit[0] + "*" + text[hit.end() :]
+    text, span = focus_window(text, span)
     hits = list(TARGET.finditer(text))
-    if not 3 <= len(hits) <= 100:
+    if not 3 <= len(hits) <= 80:
         return ""
-    matches = [hit for hit in hits if hit[0].casefold() == word]
-    if len(matches) != 1:
+    hit = next((h for h in hits if h.span() == span), None)
+    if hit is None:
         return ""
-    hit = matches[0]
     return text[: hit.start()] + "*" + hit[0] + "*" + text[hit.end() :]
 
 
@@ -112,7 +139,10 @@ def rank_sentence(predict, pairs, word, evidence, original, span=None, clusters=
         line = marked(word, original, span=span)
         return refine_line(predict, pairs, line, limit=8, clusters=clusters)
     if original == evidence:
-        return refine(predict, pairs, word, original, clusters=clusters)
+        # For automatically anchored paragraphs start with four readings.
+        # The usual shortlist extension still checks close alternatives.
+        limit = 4 if len(TARGET.findall(original)) > 100 else 8
+        return refine(predict, pairs, word, original, limit=limit, clusters=clusters)
     # sentence_form replaced one attested inflection. Preserve its spelling
     # in the model prompt. Keep a short list when the lexical evidence is strong.
     form = surface_form(word, evidence, original)
