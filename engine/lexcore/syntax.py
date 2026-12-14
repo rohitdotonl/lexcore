@@ -7,7 +7,8 @@ from hashlib import sha256
 from .grammar import PARTS
 
 LEGACY = "a197e1f1be169af5e61289ffa10d07ac349eae944b6036c5e4ae0de8e3d1eb95"
-DIGEST = "4710c7ee394b3e7ffd1ac555924a8c3e7a10b95f6a1d9c9b3968ddab0fead04f"
+DIGEST = "a9f640ed2a0dfc08a4d777641dae4cd8c654b26a28c59da5c967a5dd65ba6334"
+NAMES = "4710c7ee394b3e7ffd1ac555924a8c3e7a10b95f6a1d9c9b3968ddab0fead04f"
 
 
 def load(path):
@@ -17,7 +18,7 @@ def load(path):
         data = path.read_bytes()
     except OSError:
         return None
-    return json.loads(data) if sha256(data).hexdigest() in (DIGEST, LEGACY) else None
+    return json.loads(data) if sha256(data).hexdigest() in (DIGEST, NAMES, LEGACY) else None
 
 
 WORD = re.compile("[a-z]+|[.,:;!?]|[0-9]+")

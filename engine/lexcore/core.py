@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import capitalization, contextual, defaults, example_review, pronunciation, syntax, vocabulary
+from . import capitalization, contextual, defaults, example_review, objects, pronunciation, syntax, vocabulary
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -1212,6 +1212,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         if sense_model is not None:
             selected = groups.get(requested_pos) if requested_pos else ordered[0][1]
             if contextual.rank_sentence(sense_model, selected, source, evidence, context):
+                if selected is groups.get("verb"):
+                    objects.refine(syntax_model, selected, source, evidence)
                 compared = tuple(s["id"] for s, _ in selected[:2])
         # Keep local IDs, examples and audio. An exact counterpart lookup cannot
         # trigger another spelling comparison or a fuzzy spelling correction.

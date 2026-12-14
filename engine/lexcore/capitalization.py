@@ -25,7 +25,7 @@ def candidate(word, spelling, context, requested, model):
     form = terms[i]
     if form == word or not any(t.islower() for t in terms):
         return None
-    if i and model and len(model) == 3:
+    if i and model and len(model) >= 3:
         match = list(WORDS.finditer(context))[i]
         before = context[:match.start()].rstrip()
         if before.endswith((".", "?", "!", "/", ":")):

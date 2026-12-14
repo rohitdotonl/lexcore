@@ -40,7 +40,7 @@ class CapitalizationTest(unittest.TestCase):
             self.assertFalse(card[field])
 
     def test_context_uses_capitalized_word_in_sentence(self):
-        if len(self.reader.syntax_model or ()) != 3:
+        if len(self.reader.syntax_model or ()) < 3:
             self.skipTest("Needs upgraded syntax")
         result = self.reader.lookup("turkey", context="We went to Turkey on holiday.")
         self.assertEqual(result["word"], "Turkey")

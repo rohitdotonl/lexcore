@@ -118,5 +118,6 @@ The underlying LDC2012T13 texts have separate rights, including portions
 © 2012 Google Inc., © 2011 Yahoo! Inc., © 2012 Trustees of the University
 of Pennsylvania and other original authors. See the upstream README.
 LexCore uses the training split locally to derive POS hints and feature
-weights for four grammatical categories and proper-name detection. Keep this attribution and
+weights for four grammatical categories, proper names and verb object patterns.
+Keep this attribution and
 sources/CC-BY-SA-4.0.txt with syntax.json. No corpus files are bundled.

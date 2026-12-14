@@ -22,7 +22,7 @@ For optional offline semantic ranking, replace `| bash` in the install command w
 
 For a lightweight grammar upgrade, use `| bash -s -- --syntax`. This selects the part of speech from a sentence, as in *The sun rose at six* and *The red rose was beautiful*. It can also recognise a common form like *asked* or *books* without a sentence when the dictionary confirms the base word. It needs the full dictionary and adds about 2.5 MB. It works without the vector index or a separate inference runtime. The shell installer upgrades compact data to full.
 
-For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the grammar upgrade, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain installed options. If you installed the sense model before the grammar upgrade, run the installer once with `--syntax` to add it.
+For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the grammar upgrade, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain installed options. If you already have the sense model, rerun the installer with `--syntax` to upgrade older grammar files. When two close verb meanings differ over whether the verb takes an object, LexCore checks the surrounding words. Compare *We tried to budge the wardrobe* with *The wardrobe would not budge*. This runs offline.
 
 The extra model compares competing definitions when you supply a sentence. It starts on the first eligible lookup and runs locally on the CPU. A plain word search skips it. It can still pick the wrong meaning, so other readings remain available. If the model cannot load, ordinary ranking continues.
 
@@ -706,6 +706,25 @@ An inherited meaning exposes `sourceSpelling` and, when a spelling label has bee
 Run `PYTHONPATH=engine python3 -m builders.phrase_audit` on enriched data. With local vectors, the new matcher linked the expected expression in 35 of 36 dictionary examples with intervening words, up from zero. It chose the exact source meaning in 29 of 36. Each tested sentence was removed from example scoring. This is a small development sample drawn from the same dictionary and excludes cases the extraction rules cannot recognise.
 
 A separate mechanical check inserted a pronoun into each of 106 indexed expressions labelled separable and selected each end in turn. All 212 checks returned the expected phrase and a compatible reading. This tests lookup mechanics only. Some generated combinations would be unnatural in conversation.
+
+### Close verb meanings
+
+With the sense model and upgraded grammar file, the engine can reconsider the first two verb readings after sentence scoring. Both must have a single, opposing transitivity label and be less than 12 points apart. If the absolute object classifier score reaches 2 and favours the runner-up, readings with the conflicting label lose 12 points. The classifier uses surrounding words, grammatical hints and word endings. It adds 110,545 bytes to the local grammar file. Older verified files still work without this step.
+
+| Fixed comparison | [Before](https://github.com/rohitdotonl/lexcore/tree/7c668f1) | With object evidence |
+|---|---:|---:|
+| Reserved example IDs | 7,376 / 10,786 | 7,394 / 10,786 |
+| Study example IDs | 1,572 / 2,500 | 1,581 / 2,500 |
+| UK spelling | 302 / 439 | 308 / 439 |
+| US spelling | 298 / 439 | 304 / 439 |
+| Both spellings correct | 294 / 439 | 300 / 439 |
+| WiC test pairs | 966 / 1,400 | 964 / 1,400 |
+| English MCL-WiC test pairs | 750 / 1,000 | 752 / 1,000 |
+| DWUG English balanced accuracy | 65.47% | 65.49% |
+
+Use both `builders.error_audit` buckets below and `PYTHONPATH=engine python3 -m builders.placement_regression` for the fixed dictionary checks. The external pair commands appear above. We examined the reserved examples during development and compared several score margins. These are regression results. External results are mixed. The evidence supports a narrow improvement on the dictionary tasks. A duration such as *eight hours* can look like a direct object, and quoted speech can hide one.
+
+Run `PYTHONPATH=engine python3 -m builders.object_audit EWT.conllu GUM.conllu PUD.conllu` with the three pinned test files from the part-of-speech evaluation. Training and evaluation use ASCII alphabetic verbs and treebank token boundaries. Direct or indirect objects, passive subjects and passive auxiliaries count as positive. We omit verbs with only clausal evidence among these alternatives. The classifier matched 5,899 of 6,586 grammatical labels. At the deployed threshold it matched 1,601/1,671 EWT, 1,736/1,820 GUM and 1,206/1,258 PUD labels. This assesses a grammatical clue. Dictionary senses can admit multiple constructions.
 
 ### Where the reference meaning appears
 

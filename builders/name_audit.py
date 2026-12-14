@@ -46,7 +46,7 @@ if __name__ == "__main__":
     parser.add_argument("files", type=Path, nargs="+")
     args = parser.parse_args()
     with LexCore(use_senses=False, use_syntax=True) as reader:
-        if len(reader.syntax_model or ()) != 3:
+        if len(reader.syntax_model or ()) < 3:
             parser.error("Rebuild the syntax model with --syntax")
         total = Counter()
         for path in args.files:
