@@ -281,6 +281,12 @@ Add `--word-only` to both audit commands below. Both columns use the same update
 
 ### Choosing the part of speech
 
+#### Languages and nationalities
+
+In the enriched profile, *Polish* as a language has different definitions and regional pronunciations from *polish* as a verb. Try *They speak Polish at home* and *We studied Polish literature*. A capitalised query can select a distinct source entry. Each group then has a `spelling` field. Keep it when requesting a study card. The first eight suggestions can also reflect a capitalised prefix of two or more letters. The lowercase spelling is still the shared key.
+
+`PYTHONPATH=engine python3 -m builders.language_audit` found 64 capitalised entries with lowercase competitors matching the language or nationality rules. In 34 constructed English examples per pattern the first gloss mentioned “language” 34 times for the standalone query, 34 after *speak* and the first category was adjective 34 times before *literature*. These are development checks of specific patterns. They do not establish that every returned gloss is correct. Source wording and capitalisation vary, and an initial capital can also mark a sentence boundary.
+
 #### Names that share a spelling with common words
 
 Try *Turkey* and *turkey*, or compare *May I help you?* with *We depart in May.* The full dictionary checks for an exact case match with a proper name. An initial capital alone provides little evidence in a sentence. To upgrade an older grammar file, run `python3 install.py --syntax`. The previous weights still load.
@@ -290,11 +296,11 @@ Run `PYTHONPATH=engine python3 -m builders.name_audit *-ud-test.conllu` on the t
 | Split | Cases | Proper nouns | Name available | Correct name first | Incorrect name first |
 |---|---:|---:|---:|---:|---:|
 | EWT | 3,290 | 479 | 369 | 179 | 5 |
-| GUM | 3,414 | 539 | 511 | 211 | 8 |
-| PUD | 2,789 | 530 | 515 | 220 | 32 |
-| Total | 9,493 | 1,548 | 1,395 | 610 | 45 |
+| GUM | 3,414 | 539 | 511 | 211 | 6 |
+| PUD | 2,789 | 530 | 515 | 217 | 31 |
+| Total | 9,493 | 1,548 | 1,395 | 607 | 42 |
 
-Binary accuracy rose from 7,945 to 8,510 of 9,493. The first name choice had 93.1% precision and 39.4% recall. The labels do not tell us whether the selected place, person or other meaning is correct. Test results informed threshold selection, so treat this as a regression check. Only EWT training data supplied learned parameters.
+Binary accuracy rose from 7,945 to 8,510 of 9,493. The first name choice had 93.5% precision and 39.2% recall. The labels do not tell us whether the selected place, person or other meaning is correct. Test results informed threshold selection, so treat this as a regression check. Only EWT training data supplied learned parameters.
 
 #### Grammatical categories in sentences
 

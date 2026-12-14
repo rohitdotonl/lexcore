@@ -92,10 +92,10 @@ def recall(word, sense, forms):
 
 def material(engine, result, group, sense):
     word = result["key"]
-    if group["pos"] == "name" and group.get("spelling"):
+    if group.get("spelling", word) != word:
         # A folded key can describe a different common word, including its forms.
         spelling = group["spelling"]
-        return dict(word=spelling, pos="name", level=None, sense=sense,
+        return dict(word=spelling, pos=group["pos"], level=None, sense=sense,
                     recall=recall(spelling, sense, []), grammar=guidance(sense["tags"]),
                     patterns=[], combinations=[], family=[], expressions=[], prompt=None,
                     phrases=[], inflections=[], alternatives=[])

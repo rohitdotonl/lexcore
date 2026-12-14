@@ -136,7 +136,22 @@ class LexCore:
             )]
         else:
             options = core.prefix(self.db, key, limit) if key else []
-        return {"version": VERSION, "query": key, **core.suggestions(self.db, options)}
+        result = core.suggestions(self.db, options)
+        # Keep a verified capital spelling when the user chooses a suggestion.
+        # Restrict full entry reads to the visible part of a capitalised prefix.
+        if len(key) >= 2 and key.isalpha() and query.strip() != key:
+            for index, word in enumerate(result["suggestions"][:8]):
+                if not word.isalpha():
+                    continue
+                title = query.strip() if word == key else word.title()
+                if not self.db.execute("select 1 from entries where key=? and word=?", (word, title)).fetchone():
+                    continue
+                entry = core.lookup(self.db, word, exact=True, spelling_hint=title)
+                if entry.get("word") == title:
+                    result["suggestions"][index] = title
+                    result["parts"].pop(word)
+                    result["parts"][title] = [g["pos"] for g in entry["groups"][:3]]
+        return {"version": VERSION, "query": key, **result}
 
     def forms(self, query):
         key = normalized(query)

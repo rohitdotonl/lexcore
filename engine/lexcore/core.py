@@ -967,7 +967,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            syntax_model=None, spelling_hint=""):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
-    rows = entry_rows(db, key)
+    language = capitalization.language_rows(db, key, spelling_hint, context, requested_pos) if key == query else None
+    rows = language[0] if language else entry_rows(db, key)
     source = key
     preferred_pos = ""
     original = decoded_entries(rows)
@@ -1228,6 +1229,9 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             defaults.prefer_form(db, source, ordered, syntax_model[0], levels)
         defaults.prefer(query, ordered)
 
+    if language and source == query and not selected_pos:
+        capitalization.prefer_language(db, ordered, language[1], context, language[2], source, syntax_model)
+
     # Isolate case-specific readings from the common word's examples, IPA,
     # grammatical choices and relations. Keep the ordinary groups available.
     names = []
@@ -1302,7 +1306,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                             and not ipa_lookup.get(row["spelling"].casefold(), {}).get(row["region"])):
                         regions[index] = local_row
             for row in regions:
-                extra = "" if names and pos == "name" else ipa_lookup.get(row["spelling"].casefold(), {}).get(
+                extra = "" if language or (names and pos == "name") else ipa_lookup.get(row["spelling"].casefold(), {}).get(
                     row["region"], ""
                 )
                 if row["ipa"]:
@@ -1364,9 +1368,9 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         if compared and tuple(s["id"] for s in senses[:2]) == compared:
             if contextual.close_readings(senses[0], senses[1], LOW_PRIORITY):
                 output_groups[-1]["alternativeId"] = compared[1]
-    if names:
+    if names or language:
         for group in output_groups:
-            group["spelling"] = names[0]["spelling"] if group["pos"] == "name" else rows[0][0]
+            group["spelling"] = names[0]["spelling"] if names and group["pos"] == "name" else rows[0][0]
     # Keep the leading definition. A confirmed competing form can be offered separately.
     if (context and context == evidence and source == query and not requested_pos
             and ordered[0][0] in ("noun", "adj", "adv") and not selected_pos

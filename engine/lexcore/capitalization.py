@@ -90,3 +90,102 @@ def features(terms, index, hints):
         "ll" + case(b) + tag(b), "rr" + case(c) + tag(c), "v" + h + case(b) + case(c),
         "sfx" + form[-2:], "sf" + form[-3:],
     )
+
+
+LANGUAGE = re.compile(
+    r"^(?:(?:The|An?) (?:[\w()-]+ ){0,5}language\b|[\w -]+, an? official language\b|Modern Standard [\w -]+, [^.;]{0,90}\blanguage\b)", re.I,
+)
+ORIGIN = re.compile(r"^(?:Of,?|In or relating to|From|Native to|Relating to|Related to|Pertaining to) [^.;]{0,75}\b[A-Z][a-z]{2,}\b")
+SPEECH = re.compile(
+    r"\b(?:speak(?:s|ing)?|spoke|spoken|learn(?:s|ing|ed|t)?|study|studying|studied|"
+    r"teach(?:es|ing)?|taught|understand|understood|fluent in|translated? into) (?:some |a little )?$", re.I,
+)
+
+
+def current_language(sense):
+    from .core import LOW_PRIORITY
+
+    gloss = sense["definition"]
+    if LOW_PRIORITY.intersection(sense["tags"]) or set(sense["tags"]) & {
+        "dated", "offensive", "derogatory", "historical", "with-definite-article"
+    }:
+        return False
+    return LANGUAGE.match(gloss) and not re.search(
+        r"\b(?:programming|scripting|computer|markup|extinct|jargon|formerly|dead|attested only)\b",
+        gloss, re.I) and not re.search(r"\bancient\b", gloss.split(",")[0], re.I)
+
+
+def language_rows(db, word, spelling, context, requested):
+    """Choose a title-case language or demonym backed by source definitions."""
+    from .core import decoded_entries
+
+    if not word.isascii() or not word.isalpha() or len(word) < 3:
+        return None
+    title = word.title()
+    speech = False
+    if context:
+        if title not in context:
+            return None
+        matches = list(re.finditer(r"\b" + word + r"\b", context, re.I))
+        if len(matches) != 1 or matches[0][0] != title:
+            return None
+        hit = matches[0]
+        before = context[:hit.start()].strip()
+        speech = bool(SPEECH.search(before + " "))
+        if not before and requested != "adj" and re.match(
+                r"\s+(?:the|a|an|your|my|his|her|our|their|it|them|this|these)\b", context[hit.end():], re.I):
+            return None
+    elif spelling != title:
+        return None
+    rows = db.execute("select word,entry from entries where key=? and word=? order by rowid",
+                      (word, title)).fetchall()
+    entries = decoded_entries(rows)
+    if requested and not any(e["pos"] == requested for e in entries):
+        return None
+    adjective = any(e["pos"] == "adj" and ORIGIN.match(e["senses"][0]["definition"]) for e in entries)
+    language = next((s["definition"] for e in entries if e["pos"] in ("noun", "name")
+                     for s in e["senses"] if current_language(s)), "")
+    demonym = any(e["pos"] == "noun" and re.match(
+        r"^(?:An? |The )?(?:native|inhabitant|citizen|person|resident|people) (?:of|from) (?:the (?:country of )?)?[A-Z]",
+        e["senses"][0]["definition"]) for e in entries)
+    # A dated sense can identify a distinct spelling without becoming the first reading.
+    older = any(e["pos"] == "name" and LANGUAGE.match(e["senses"][0]["definition"])
+                and not re.search(r"\b(?:extinct|attested only)\b", e["senses"][0]["definition"], re.I)
+                for e in entries)
+    if not (adjective and (language or demonym or older) or language and (speech or "official language" in language)):
+        return None
+    if not language and not db.execute(
+            "select 1 from entries where key=? and word=?", (word, word)).fetchone():
+        return None
+    if context and not before and not requested and any(
+            e["pos"] == "verb" for e in decoded_entries(db.execute(
+                "select word,entry from entries where key=? and word=?", (word, word)))
+    ) and not re.match(r"\s+(?:[a-z]+\s+)?(?:is|are|was|were|has|have)\b", context[hit.end():]):
+        return None
+    return rows, language, speech
+
+
+def prefer_language(db, ordered, definition, context, speech, word, model):
+    title = word.title()
+    if context and re.search(r"\b[Tt]he " + title + r"\s+(?:are|have|were|do|did|will|can)\b", context):
+        ordered.sort(key=lambda row: row[0] != "noun")
+        return
+    if context:
+        following = re.search(r"\b" + title + r"\s+([a-z]+)\b", context)
+        if following and following[1] not in {"today", "yesterday", "tomorrow"}:
+            next_word = following[1]
+            hint = db.execute("select pos from usage_hints where key=?", (next_word,)).fetchone()
+            if (hint and hint[0] == "noun") or (not hint and model and model[0].get(next_word) == "NOUN"):
+                ordered.sort(key=lambda row: row[0] != "adj")
+                return
+        if not speech and not re.search(r"\b(?:in|into|from) " + title + r"\b|^" + title + r" is ", context):
+            return
+    if not definition:
+        ordered.sort(key=lambda row: row[0] != "adj")
+        return
+    for i, (_, pairs) in enumerate(ordered):
+        for j, (sense, _) in enumerate(pairs):
+            if sense["definition"] == definition:
+                pairs.insert(0, pairs.pop(j))
+                ordered.insert(0, ordered.pop(i))
+                return

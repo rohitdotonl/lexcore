@@ -46,3 +46,39 @@ class CapitalizationTest(unittest.TestCase):
         self.assertEqual(result["word"], "Turkey")
         self.assertIn("country", result["groups"][0]["senses"][0]["definition"])
         self.assertEqual(self.reader.lookup("turkey", context="They cooked a turkey.")["word"], "turkey")
+
+    def test_language_names_and_capitalised_suggestions(self):
+        for word in ("English", "French", "Spanish", "German", "Greek", "Dutch", "Welsh", "Polish", "Arabic"):
+            with self.subTest(word=word):
+                result = self.reader.lookup(word)
+                self.assertEqual(result["word"], word)
+                self.assertIn("language", result["groups"][0]["senses"][0]["definition"])
+                suggestions = self.reader.suggest(word)
+                self.assertIn(word, suggestions["suggestions"])
+                self.assertIn(result["groups"][0]["pos"], suggestions["parts"][word])
+        self.assertIn("polish", self.reader.suggest("polish")["suggestions"])
+        self.assertIn("Britain", self.reader.lookup("British")["groups"][0]["senses"][0]["definition"])
+        self.assertIn("India", self.reader.lookup("Indian")["groups"][0]["senses"][0]["definition"])
+
+    def test_language_ipa_and_card_are_distinct_from_common_word(self):
+        spoken = self.reader.lookup("polish", context="She speaks Polish.")
+        self.assertEqual(spoken["groups"][0]["pos"], "noun")
+        self.assertEqual(self.reader.lookup("polish", context="We tried Polish food.")["groups"][0]["pos"], "adj")
+        common = self.reader.lookup("Polish", context="Polish the silver before dinner.")
+        self.assertEqual(common["groups"][0]["pos"], "verb")
+        self.assertEqual([row["region"] for row in spoken["regions"]], ["UK", "US"])
+        for a, b in zip(spoken["regions"], common["regions"], strict=True):
+            self.assertTrue(a["ipa"] and b["ipa"])
+            self.assertNotEqual(a["ipa"], b["ipa"])
+        card = self.reader.study("Polish")["card"]
+        self.assertEqual(card["word"], "Polish")
+        self.assertEqual(card["inflections"], [])
+
+    def test_subject_of_study_or_modifier(self):
+        for word in ("French", "Polish", "Hindi", "English"):
+            with self.subTest(word=word):
+                spoken = self.reader.lookup(word, context=f"They speak {word} at home.")["groups"][0]
+                self.assertIn("language", spoken["senses"][0]["definition"])
+                self.assertNotIn("obsolete", spoken["senses"][0]["tags"])
+                category = self.reader.lookup(word, context=f"We studied {word} literature.")["groups"][0]
+                self.assertEqual(category["pos"], "adj")
