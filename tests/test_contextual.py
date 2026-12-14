@@ -27,6 +27,23 @@ class ContextualTests(TestCase):
         self.worker = Mock(return_value=values)
         return contextual.refine(self.worker, self.pairs, "lead", "They lead us.")
 
+    def test_prompt_normalization_preserves_canonical_sense(self):
+        sense = dict(id="original", definition="A  legal\nclaim.", tags=["law"],
+                     parentDefinition="A demand.", synonyms=["assertion"])
+        pairs = [(sense, None)]
+        self.assertEqual(contextual.definitions(pairs), ["A legal claim."])
+        self.assertEqual(sense["definition"], "A  legal\nclaim.")
+        self.assertEqual(sense["id"], "original")
+
+    def test_reordered_scores_keep_ids_with_their_definitions(self):
+        pairs = [(dict(id=i, definition=text, contextScore=0), None)
+                 for i, text in enumerate(("Metal.", "A clue.", "To guide."))]
+        worker = Mock(return_value=[1, 2, 6, 0])
+        self.assertTrue(contextual.refine(worker, pairs, "lead", "They lead us home."))
+        worker.assert_called_once_with("They *lead* us home.", ["Metal.", "A clue.", "To guide."])
+        self.assertEqual([(s["id"], s["definition"]) for s, _ in pairs],
+                         [(2, "To guide."), (1, "A clue."), (0, "Metal.")])
+
     def test_shortlist_and_truncated_prompt(self):
         self.assertTrue(self.refine([0, 2, -1]))
         self.assertEqual(self.worker.call_count, 2)
@@ -59,6 +76,32 @@ class ContextualTests(TestCase):
     def test_decisive_shortlist_skips_the_extra_pass(self):
         self.assertTrue(self.refine([5, 2, 0, -1]))
         self.assertEqual(self.worker.call_count, 1)
+
+    def test_close_leader_competes_with_actual_runner_up(self):
+        pairs = [(dict(id=i, definition=str(i), contextScore=score), None)
+                 for i, score in enumerate((3.5, 2, 1))]
+        worker = Mock(side_effect=[[2, 0, 2, -1], [4, 0, -1]])
+        self.assertTrue(contextual.refine(worker, pairs, "lead", "They lead us."))
+        self.assertEqual(worker.call_count, 2)
+        worker.assert_called_with("They *lead* us.", ["2", "0"])
+        self.assertEqual([s["id"] for s, _ in pairs], [2, 0, 1])
+        self.assertEqual([s["contextScore"] for s, _ in pairs], [16, 8.5, 2])
+
+    def test_multi_sense_recheck_preserves_abstentions(self):
+        for response in (None, [0, 1], [1, 2, 3], [1, 2, 3, 0], [float("nan"), 1, 0]):
+            with self.subTest(response=response):
+                pairs = [(dict(s), i) for s, i in self.pairs[:3]]
+                worker = Mock(side_effect=[[2, 2, 0, -1], response])
+                self.assertTrue(contextual.refine(worker, pairs, "lead", "They lead us."))
+                self.assertEqual(worker.call_count, 2)
+                self.assertEqual([s["contextScore"] for s, _ in pairs], [20, 19, 8])
+
+    def test_skip_recheck_after_overtake_or_wide_margin(self):
+        for values in ([2, 2.4, 0, -1], [2, 1.69, 0, -1]):
+            pairs = [(dict(s), i) for s, i in self.pairs[:3]]
+            worker = Mock(return_value=values)
+            self.assertTrue(contextual.refine(worker, pairs, "lead", "They lead us."))
+            self.assertEqual(worker.call_count, 1)
 
     def test_close_binary_comparison_reverses_both_definitions(self):
         pairs = self.pairs[:2]

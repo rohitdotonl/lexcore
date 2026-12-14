@@ -397,6 +397,35 @@ The sample used `grammar_audit.held_out` and `context_audit.audit` with example 
 
 On this Linux ARM64 installation, data, code, native packages and Lemma together occupied about 1.35 GB before audio caching. The worker consumes additional RAM. The full installer and test procedure are in the [build guide](builders/README.md#optional-offline-sense-model).
 
+#### Gloss hints and order effects
+
+We replayed the same masked examples on [353c947](https://github.com/rohitdotonl/lexcore/tree/353c947) using the offline 150M worker. Each run started with ten warmup lookups. We tested domain and usage tags, parent text for glosses under 60 characters, and up to two synonyms for glosses of four words or fewer. Tags alone had the highest combined score among the seven gloss trials. No combination improved exact matches in all three samples, so prompts retain the original definitions.
+
+For lists of at least three fully scored definitions, we tested a second prompt with the two leading senses. Reversing their score order can repeat their original order when a later option overtakes the first. We also tried reversing their order in the original prompt and limiting the comparison to cases where the first option still led. Each threshold measures the gap after scoring, including the original context evidence.
+
+LexCore keeps the 2.5-point check only when the first option still leads. The worker compares the runner-up first and the leader second, then averages the two score margins while preserving their midpoint. Invalid or abstaining replies leave the original scores intact. The existing two-sense comparison and incomplete shortlists are unchanged.
+
+This rule corrected one first choice in bucket 0 and three in bucket 1 without losing any previously correct choices in either bucket. On the study sample it corrected *alphabetical* and missed *anticipate*, leaving the total unchanged. The broader 4.0-point check tied the baseline in bucket 0. The small gains need confirmation on fresh examples.
+
+Each sample cell gives **exact first IDs / wrong categories / second-place targets**, followed by **median / p95 milliseconds** in parentheses. The last column pools all 1,300 timings. These are repeated development measurements on one machine. Load varied between runs.
+
+| Trial | Reserved 0 (500) | Reserved 1 (500) | Study (300) | Pooled median / p95 (ms) |
+|---|---:|---:|---:|---:|
+| C1 baseline | 339/29/83 (72.8/244.0) | 357/28/69 (87.1/258.9) | 199/16/57 (104.4/340.1) | 86.2/270.7 |
+| Tags | 344/28/80 (79.3/260.8) | 358/28/65 (83.7/250.8) | 199/17/56 (99.3/345.5) | 86.9/277.0 |
+| Parent | 335/30/90 (73.2/254.8) | 359/28/66 (69.6/206.6) | 198/16/59 (70.3/216.8) | 70.8/230.3 |
+| Synonyms | 337/29/83 (76.1/257.1) | 358/28/67 (77.4/230.4) | 200/16/56 (91.2/297.8) | 81.2/259.0 |
+| Tags + parent | 342/29/85 (64.1/222.8) | 358/27/66 (70.4/220.6) | 198/17/58 (91.5/324.3) | 73.5/239.3 |
+| Tags + synonyms | 343/28/80 (70.7/232.1) | 357/29/65 (64.2/190.7) | 198/18/55 (72.9/215.8) | 69.4/214.5 |
+| Parent + synonyms | 336/30/87 (65.1/226.8) | 359/28/65 (63.7/183.1) | 199/16/58 (83.4/277.0) | 70.6/221.9 |
+| All three | 344/29/82 (78.1/263.5) | 356/28/67 (69.4/215.7) | 197/18/57 (87.0/293.1) | 76.9/254.8 |
+| Reverse score order, 2.5 | 340/29/82 (67.7/230.1) | 364/28/62 (68.2/192.7) | 198/16/58 (102.2/311.2) | 76.1/229.9 |
+| Reverse score order, 4.0 | 341/29/81 (71.4/212.9) | 366/28/59 (88.5/257.2) | 197/16/59 (108.7/314.6) | 86.5/251.1 |
+| Reverse prompt order, 2.5 | 341/29/81 (72.3/228.2) | 360/28/65 (78.1/220.0) | 197/16/59 (98.7/290.8) | 80.0/236.3 |
+| Reverse prompt order, 4.0 | 340/29/82 (71.4/210.4) | 362/28/62 (62.0/171.5) | 195/16/62 (77.1/217.9) | 69.6/198.0 |
+| First option still leads, 2.5 | 340/29/82 (67.2/251.2) | 360/28/66 (80.9/223.4) | 199/16/57 (92.9/276.5) | 79.3/249.9 |
+| First option still leads, 4.0 | 339/29/83 (68.8/225.0) | 362/28/64 (66.0/193.4) | 200/16/56 (92.5/278.4) | 73.5/221.4 |
+
 #### Ranking evaluation
 
 The following comparisons isolate the grammar upgrade at [533304b](https://github.com/rohitdotonl/lexcore/tree/533304b). Each column uses the same on-device definition model. The middle column shows an experiment in which a valid treebank prediction always took priority over dictionary scores. It helped with surface forms but overrode useful clues about unfamiliar words.

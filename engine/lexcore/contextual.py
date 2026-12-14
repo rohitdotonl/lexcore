@@ -204,6 +204,27 @@ def definitions(pairs):
     return options
 
 
+def balance_top_two(predict, line, options, pairs, values):
+    """Recheck only close leaders after scoring a complete multi-sense list."""
+    if len(pairs) < 3 or len(values) != len(pairs) + 1:
+        return values
+    scores = [pair[0]["contextScore"] + 5 * score for pair, score in zip(pairs, values)]
+    first, second = sorted(range(len(scores)), key=scores.__getitem__, reverse=True)[:2]
+    # Only challenge a possible first-position advantage. A later option
+    # that already overtook the first one has overcome that advantage.
+    if first != 0 or round(scores[first] - scores[second], 4) > 2.5:
+        return values
+    reverse = predict(line, [options[second], options[first]])
+    if not valid_scores(reverse, 2):
+        return values
+    # Average the margins, keeping their midpoint on the original prompt's scale.
+    shift = ((reverse[1] - reverse[0]) - (values[first] - values[second])) / 4
+    balanced = values.copy()
+    balanced[first] += shift
+    balanced[second] -= shift
+    return balanced
+
+
 def extend_shortlist(predict, line, pairs, count, priors, clusters=None):
     """Compare unscored definitions with both leaders in the same prompt."""
     # Keep a decisive result, using the same separation as the base-form preview.
@@ -252,6 +273,7 @@ def refine_line(predict, pairs, line, *, limit=8, clusters=None):
     if not valid_scores(values, len(options)):
         return False
     values = balance_pair(predict, line, options, pairs, values)
+    values = balance_top_two(predict, line, options, pairs, values)
     count = len(values) - 1
     priors = {id(s): s["contextScore"] for s, _ in pairs} if count < len(pairs) else {}
     for (sense, _), value in zip(pairs, values[:-1]):
