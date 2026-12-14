@@ -321,9 +321,13 @@ FILES = {
     "tokenizer.json": "c4d6854a74370769dcf674360468feb68f80d5c14ab4e9ebe388914f1e646a34",
     "answer_letters.json": "02915f504301a324efb024fafe468944c652d684ea4092655abfb37f112c8650",
 }
+# Skip obsolete bundles without reading hundreds of MB during a plain lookup.
+# The worker still verifies all three SHA-256 hashes before loading.
+TEACHER_GRAPH_BYTES = 452_624_295
 TEACHER_FILES = {
     **FILES,
-    "sense.onnx": "5e8c905969dbf8118793ef700f16bb7b8babfe404407d92cd88f1056374b2c28",
+    "sense.onnx": "c9b096c8552cdf78ba4ae6eab10adf4f120fe6b1d6f2eca6f6144acaaa5facfe",
+    "tokenizer.json": "bf93057989e0429779f90ed9c66615b5ee9eaef029ddb27896533a24735f81b1",
 }
 
 
@@ -378,11 +382,11 @@ class LocalModel:
         self.disabled = False
         self._scores = OrderedDict()
         teacher_dir = bundle / "teacher"
-        self.teacher = (
-            LocalModel(teacher_dir, self.runtime, files=TEACHER_FILES)
-            if files is FILES and (teacher_dir / "sense.onnx").is_file()
-            else None
-        )
+        self.teacher = None
+        if files is FILES:
+            with suppress(OSError):
+                if (teacher_dir / "sense.onnx").stat().st_size == TEACHER_GRAPH_BYTES:
+                    self.teacher = LocalModel(teacher_dir, self.runtime, files=TEACHER_FILES)
 
     @cached_property
     def register_weights(self):

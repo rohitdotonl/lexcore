@@ -46,7 +46,8 @@ def publish(directory, data, files):
 
 
 def install(stage=None, *, public=False, archive=None, full=False, inputs=None, semantic=False,
-            senses=False, syntax=False, parents=False):
+            senses=False, syntax=False, parents=False, fallback=False):
+    senses = senses or fallback
     if not site.ENABLE_USER_SITE:
         raise SystemExit("Use the system Python with user packages enabled.")
     data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "dictionary"
@@ -128,6 +129,9 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None, 
         build_syntax(data, inputs)
         from builders.register import build as build_register
         build_register(data)
+    if fallback:
+        from builders.senses import build_fallback
+        build_fallback(data, inputs)
     copy_notices(data)
     for path in (ROOT / "docs/sources").glob("*.txt"):
         if path.is_file():
@@ -160,9 +164,12 @@ if __name__ == "__main__":
     parser.add_argument("--semantic", action="store_true", help="Install offline English vectors")
     parser.add_argument("--syntax", action="store_true", help="Fit the lightweight English syntax model")
     parser.add_argument("--senses", action="store_true", help="Include vectors and the offline English sense model")
+    parser.add_argument("--fallback", action="store_true",
+                        help="Include --senses and the optional ModernBERT 395M fallback")
     parser.add_argument("--parents", action="store_true", help="Rebuild broader meanings for existing enriched data")
     parser.add_argument("--inputs", type=Path, help="Local source directory for enriched data or optional features")
     args = parser.parse_args()
+    args.senses = args.senses or args.fallback
     if args.stage and (args.auto or args.public or args.full):
         parser.error("Use one data source at a time")
     if (args.archive and not args.public) or (args.inputs and not (
@@ -180,6 +187,6 @@ if __name__ == "__main__":
     try:
         install(args.stage, public=args.public, archive=args.archive, full=args.full,
                 inputs=args.inputs, semantic=args.semantic, senses=args.senses, syntax=args.syntax,
-                parents=args.parents)
+                parents=args.parents, fallback=args.fallback)
     except (OSError, ValueError) as error:
         raise SystemExit(f"Installation stopped. {error}") from error

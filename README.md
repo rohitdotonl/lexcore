@@ -26,6 +26,8 @@ For a lightweight grammar upgrade, use `| bash -s -- --syntax`. This selects the
 
 For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the grammar upgrade, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain installed options. If you already have the sense model, rerun the installer with `--syntax` to upgrade older grammar files. When two close verb meanings differ over whether the verb takes an object, LexCore checks the surrounding words. Compare *We tried to budge the wardrobe* with *The wardrobe would not budge*. This runs offline. The same upgrade uses sentence style to reconsider an archaic or obsolete first choice in contemporary writing. It can still misread short sentences and historical quotations.
 
+To add a second opinion on uncertain lookups, use `| bash -s -- --fallback` or run `python3 install.py --fallback` from the checkout. This includes `--senses` and the 395M [ModernBERT-Large-Instruct-WSD](https://huggingface.co/sign/ModernBERT-Large-Instruct-WSD/tree/e26867fb25a86e7491b9f08a0216e93dcff3dec0) fallback. It adds about 456 MB to the 150M profile and shares its CPU runtime. The two models run offline. On a fresh install, `--senses` alone uses only the 150M model. Existing installations with a legacy 1B fallback continue with the primary model until you run `--fallback`. The installer verifies the replacement before overwriting the three old model files. Restart readers after upgrading.
+
 The extra model compares competing definitions when you supply a sentence. It starts on the first eligible lookup and runs locally on the CPU. A plain word search skips it. It can still pick the wrong meaning, so other readings remain available. If the model cannot load, ordinary ranking continues.
 
 Fresh full builds use a shared zlib dictionary for individual entries (lexicon format 3). The reader also accepts existing format 2 enriched and compact data. Updating code leaves existing lexicon files in their original format. To compress an existing enriched dictionary in a separate directory, follow the [staging guide](builders/README.md#compress-an-existing-enriched-dictionary). Older readers need the original format 2 files.
@@ -252,7 +254,7 @@ With `--senses`, when some definitions did not fit and the first two scores diff
 
 Run `PYTHONPATH=engine python3 -m builders.clusters` to build the optional cluster index after installing the enriched data with vectors. With the 150M model, `python3 -m builders.error_audit --bucket 0` (same `PYTHONPATH`) recorded 3,714 first choices and 240 additional preview hits in 5,390 cases, both before and after using the clusters. Bucket 1 recorded 3,797 first choices and 223 preview hits in 5,441 cases with clusters. These tests hide the example sentence during ranking.
 
-On a Linux x86-64 cloud machine with four CPUs worth of processing time, Python 3.13 and the installed 150M model, 1,300 warm contextual lookups took 72.6 ms at the median and 215.1 ms at the 95th percentile. This timing used ordinary lookups with examples available, mixing 500 sentences from each reserved bucket and 300 from study words. The optional 1B model was absent from this timing run.
+On a Linux x86-64 cloud machine with four CPUs worth of processing time, Python 3.13 and the installed 150M model, 1,300 warm contextual lookups took 72.6 ms at the median and 215.1 ms at the 95th percentile. This timing used ordinary lookups with examples available, mixing 500 sentences from each reserved bucket and 300 from study words. This timing used no fallback.
 
 | Diagnostic | Previous shortlist | Wider comparison |
 |---|---:|---:|
@@ -624,9 +626,13 @@ The model test result includes 400 of 528 noun pairs, 213 of 298 verb pairs, 104
 
 A second pass adding grammar and register labels to close options gained 18 exact study meanings, 10 reserved meanings and two MCL-WiC test judgments. It lost 12 WiC test judgments and required extra inference, so it remains outside the engine. The MCL-WiC test split was first evaluated after fixing that experimental rule. Later comparisons reuse the split.
 
-### Testing a larger model on the same definitions
+### Current fallback
 
-The installed model is still Ettin-150m-WSD. A development experiment compares it with [Rylo Sign’s Ettin-1B-WSD](https://huggingface.co/sign/Ettin-1B-WSD/tree/e6fc37a7e11fee91a600a0cd8e7423bcc639a1cc). Both use the same dictionary, grammar and ranking rules. We converted the larger model locally, with four bits per transformer weight and a scale per 32 weights. The experimental graph occupies 780,820,106 bytes, compared with 191,155,184 for the installed graph.
+On 1,000 held-out headwords, switching from the former 1B fallback to 395M reduced warm P95 from 1,997 to 536 ms and saved 328 MB. Exact first choices fell from 776 to 761, with 38 gains and 53 losses. These measurements used an experimental native CPU worker on one Linux x86-64 host. They do not predict timings for the standard Python worker. The sample favoured longer dictionary examples.
+
+### Historical comparison of standalone models
+
+An earlier development experiment compared Ettin-150m-WSD with [Rylo Sign’s Ettin-1B-WSD](https://huggingface.co/sign/Ettin-1B-WSD/tree/e6fc37a7e11fee91a600a0cd8e7423bcc639a1cc). Both use the same dictionary, grammar and ranking rules. We converted the larger model locally, with four bits per transformer weight and a scale per 32 weights. The experimental graph occupies 780,820,106 bytes, compared with 191,155,184 for the installed graph.
 
 | One part of speech per headword | Examples | Current correct | Candidate correct | Gains | Losses |
 |---|---:|---:|---:|---:|---:|
@@ -638,7 +644,7 @@ The installed model is still Ettin-150m-WSD. A development experiment compares i
 
 Two local runs agreed on every total in the table. Use [the evaluation revision](https://github.com/rohitdotonl/lexcore/tree/c0c0edb) to repeat this comparison. The net gain was 4.6 percentage points, with a paired 95% bootstrap interval of +2.0 to +7.2 points across headwords. Nineteen further choices changed between incorrect readings. The check samples 500 distinct headwords from each reserved grammar bucket and one example per word with seed 45615. It freezes the example links before editorial review, masks the test sentence during ranking and checks the selected dictionary ID. The buckets have been inspected previously. Their sentences may overlap model training, and other definitions may also fit. This measures internal consistency, with limited evidence for verbs and adverbs. It cannot establish accuracy on independent prose or a quality score for the dictionary.
 
-See [the experiment instructions](builders/README.md#larger-model-experiment) for the exact sample, the UK and US spelling check and the external pair comparisons. The larger model takes more memory and computation. No trial model is downloaded during installation.
+See [the original experiment instructions](https://github.com/rohitdotonl/lexcore/blob/c0c0edb/builders/README.md#larger-model-experiment) for the exact sample, the UK and US spelling check and the external pair comparisons. The larger model takes more memory and computation. No trial model is downloaded during installation.
 
 #### Accuracy and speed outside the internal sample
 

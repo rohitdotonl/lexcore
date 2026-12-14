@@ -108,13 +108,13 @@ The tokenizer and answer labels are unchanged. Model weights are downloaded
 only on request. See sources/Apache-2.0.txt for the license. Runtime wheels
 retain their own notices in the private _lexcore_ettin installation.
 
-Development comparison only
-Rylo Sign, Ettin-1B-WSD, Apache License 2.0.
-https://huggingface.co/sign/Ettin-1B-WSD/tree/e6fc37a7e11fee91a600a0cd8e7423bcc639a1cc
-Based on https://huggingface.co/jhu-clsp/ettin-encoder-1b
-The audit converts the checkpoint locally to ONNX with four-bit transformer
-matrices and 16-bit embeddings. It retains the tokenizer and answer labels.
-Weights are excluded from installations and from Git.
+Optional English fallback
+Rylo Sign, ModernBERT-Large-Instruct-WSD, Apache License 2.0.
+https://huggingface.co/sign/ModernBERT-Large-Instruct-WSD/tree/e26867fb25a86e7491b9f08a0216e93dcff3dec0
+Based on https://huggingface.co/answerdotai/ModernBERT-Large-Instruct
+The installer converts the checkpoint locally to ONNX with 8-bit transformer
+matrices, 16-bit embeddings and embedded local rotary tables. It retains the
+original tokenizer and answer labels. See sources/Apache-2.0.txt.
 
 Optional English syntax coefficients
 Universal Dependencies English Web Treebank annotations © 2013–2021

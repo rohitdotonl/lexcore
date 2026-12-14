@@ -63,6 +63,8 @@ For a scratch profile, build the discovery index first. Then run `PYTHONPATH=eng
 
 Run `python3 install.py --full --senses` with system Python and uv on a machine with compatible binary wheels. For local inputs, supply the full and semantic files above plus `ettin/model.safetensors`, `ettin/tokenizer.json` and `ettin/answer_letters.json` under the same `--inputs` directory. Use the exact [pinned revision](senses.py). For a disconnected installation also prepopulate the uv wheel cache for the target Python and platform and export `UV_OFFLINE=1`. A model checkpoint alone is insufficient.
 
+Run `python3 install.py --fallback` for the two-model profile. For local builds include the same three filenames under `modernbert/` from the pinned fallback revision. Both workers use the same runtime. The installer checks the 395M bundle independently and replaces the old files in `senses/teacher` only after the new model passes its smoke check.
+
 The installer checks the three inputs, converts the checkpoint with [sense_graph.py](sense_graph.py), verifies the graph digest and runs a CPU smoke test before publishing the model. Conversion needs extra memory and disk space. The original checkpoint is temporary. Native packages live in a private folder under the Python user site. Data under `$XDG_DATA_HOME/dictionary/senses` cannot supply Python modules. Re-run the sense installer after changing Python versions. Close any long-lived readers before testing an upgrade.
 
 Use `LexCore(use_senses=False)` for a per-reader comparison without the extra model. The context, inflection, paired spelling and WiC audits accept `--without-senses`. The grammar audit disables this step on both sides. The separate sense audit measures the whole lookup by default. Add `--replay` to apply the raw eight-choice step to the existing first category after spelling comparison, without the production guards for explicit form links. Replay is a component diagnostic.
@@ -94,12 +96,12 @@ These measurements compare staged upgrades to their original databases. File siz
 
 ## Larger model experiment
 
-Use a working enriched installation with `--senses` and a separate development directory. The following commands use the same Linux ARM64, Python 3.14 and wheel versions as the local experiment. Set `WORK` to a fresh absolute path outside the checkout. The downloaded model is [Ettin-1B-WSD](https://huggingface.co/sign/Ettin-1B-WSD/tree/e6fc37a7e11fee91a600a0cd8e7423bcc639a1cc) under Apache 2.0. Allow several GB of temporary disk space and memory. The converter checks the SHA-256 hashes of the checkpoint, tokenizer, answer labels and output graph. It loads no model scripts. Keep all data, weights and archives out of Git.
+Use a working enriched installation with `--senses` and a separate development directory. These commands compare the standalone 395M model with the primary model. Use a primary-only installation for the control. Set `WORK` to a fresh absolute path outside the checkout. The downloaded model is [ModernBERT-Large-Instruct-WSD](https://huggingface.co/sign/ModernBERT-Large-Instruct-WSD/tree/e26867fb25a86e7491b9f08a0216e93dcff3dec0) under Apache 2.0. Allow several GB of temporary disk space and memory. The converter checks the SHA-256 hashes of the checkpoint, tokenizer, answer labels and output graph. It loads no model scripts. Keep all data, weights and archives out of Git.
 
 ```sh
 set -eu
 mkdir -p "$WORK/source"
-url=https://huggingface.co/sign/Ettin-1B-WSD/resolve/e6fc37a7e11fee91a600a0cd8e7423bcc639a1cc
+url=https://huggingface.co/sign/ModernBERT-Large-Instruct-WSD/resolve/e26867fb25a86e7491b9f08a0216e93dcff3dec0
 for file in model.safetensors tokenizer.json answer_letters.json
 do
   curl -fLsS "$url/$file" -o "$WORK/source/$file"
@@ -124,7 +126,7 @@ The exact and paired reports include a paired 95% bootstrap interval for the cha
 
 ### Timing and direct definition checks
 
-To measure the lookup the reader waits for, run this separately on an otherwise idle machine. Both graphs use the installed offline worker runtime. Keep the two readers open. Warm each with one bank lookup, then alternate which model goes first on the first sentence of each of 60 random development pairs per archive. The script reports the initial call separately, warm median and p95 milliseconds, and final per-worker Linux RSS in KiB. RSS includes shared pages and excludes the client. The process temporarily changes the expected graph hash during candidate startup only. Run the script in its own process.
+To measure the lookup the reader waits for, run this separately on an otherwise idle machine. Both graphs use the installed offline worker runtime. Keep the two readers open. Warm each with one bank lookup, then alternate which model goes first on the first sentence of each of 60 random development pairs per archive. The script reports the initial call separately, warm median and p95 milliseconds, and final per-worker Linux RSS in KiB. RSS includes shared pages and excludes the client. Each reader verifies its own graph, tokenizer and answer labels. Run the script in its own process.
 
 ```sh
 "$py" -m builders.teacher_timing "$WORK/model" "$WORK/WiC_dataset.zip" "$WORK/MCL-WiC.zip"

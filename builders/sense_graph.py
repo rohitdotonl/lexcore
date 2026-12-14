@@ -1,4 +1,4 @@
-"""Convert the pinned Ettin checkpoint to a single-session CPU graph.
+"""Convert a pinned WSD checkpoint to a single-session CPU graph.
 
 Called after SHA-256 verification by the installer or the teacher audit. The graph takes
 one unpadded sequence plus rotary tables and a local attention mask. Only the
@@ -16,7 +16,7 @@ def convert(f=Path("model.safetensors"), output=Path("sense.onnx"), *, teacher=F
     from onnx import helper as h
     from onnx import numpy_helper, save
 
-    layers, heads = (28, 28) if teacher else (22, 12)
+    layers, heads = (28, 16) if teacher else (22, 12)
     with f.open("rb") as fh:
         header = json.loads(fh.read(int.from_bytes(fh.read(8), "little")))
         offset = fh.tell()
@@ -47,14 +47,6 @@ def convert(f=Path("model.safetensors"), output=Path("sense.onnx"), *, teacher=F
 
     def dense(x, name):
         w = read(name + ".weight").T.copy()
-        if teacher and name.startswith("model.layers"):
-            # Signed 4-bit weights, 32 input channels per scale, low nibble first.
-            blocks = w.T.reshape(w.shape[1], -1, 32)
-            scales = np.maximum(abs(blocks).max(axis=2), 1e-8) / 7
-            q = np.clip(np.rint(blocks / scales[:, :, None]) + 8, 0, 15).astype(np.uint8)
-            packed = q[:, :, ::2] | (q[:, :, 1::2] << 4)
-            return op("MatMulNBits", x, data(packed), data(scales.flatten()), domain="com.microsoft",
-                      K=w.shape[0], N=w.shape[1], bits=4, block_size=32, accuracy_level=4)
         if name.startswith("model.layers"):
             scale = np.maximum(abs(w).max(axis=0), 1e-8) / 127
             w = np.rint(w / scale).astype(np.int8)
@@ -66,7 +58,8 @@ def convert(f=Path("model.safetensors"), output=Path("sense.onnx"), *, teacher=F
     def rotate(x):
         a, b = op("Split", x, axis=-1, n=2, num_outputs=2)
         rotated = op("Concat", op("Neg", b), a, axis=-1)
-        return op("Add", op("Mul", x, "cos"), op("Mul", rotated, "sin"))
+        prefix = "local_" if teacher and layer % 3 else ""
+        return op("Add", op("Mul", x, prefix + "cos"), op("Mul", rotated, prefix + "sin"))
 
     emb = read("model.embeddings.tok_embeddings.weight")
     x = op("Cast", op("Gather", data(emb.astype("float16")), "tokens"), to=T.FLOAT)
@@ -101,10 +94,18 @@ def convert(f=Path("model.safetensors"), output=Path("sense.onnx"), *, teacher=F
     g = h.make_graph(nodes, "wsd", inputs, [val(y, T.FLOAT, [1, 128])], constants)
     opsets = [h.make_opsetid("", 20)]
     if teacher:
-        opsets.append(h.make_opsetid("com.microsoft", 1))
+        # ModernBERT uses a different rotary base for sliding attention.
+        # Embed the local tables so both models use the same worker inputs.
+        angles = np.tile(np.outer(np.arange(256), 10000.0 ** (-np.arange(0, 64, 2) / 64)), (1, 2))
+        g.initializer.append(numpy_helper.from_array(np.array([0], dtype="int64"), "local_start"))
+        for name, trig in (("local_sin", np.sin), ("local_cos", np.cos)):
+            table = numpy_helper.from_array(trig(angles).astype("float32"), name + "_table")
+            g.initializer.append(table)
+            g.node.insert(0, h.make_node("Slice", [table.name, "local_start", "local_length"], [name]))
+        g.node.insert(0, h.make_node("Shape", ["tokens"], ["local_length"]))
     save(h.make_model(g, opset_imports=opsets, ir_version=9), output)
 
 
 if __name__ == "__main__":
     sys.path.insert(0, sys.argv[1])
-    convert()
+    convert(teacher=sys.argv[2:] == ["--fallback"])

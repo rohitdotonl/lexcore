@@ -116,8 +116,8 @@ def main():
     args = parser.parse_args()
     with LexCore() as engine:
         replay_audit.require_models(engine)
-        if not engine.sense_model.teacher:
-            parser.error("Install the optional 1B fallback for comparable results")
+        if not engine.sense_model or not engine.sense_model.teacher:
+            parser.error("Install the 395M model with --fallback before running this audit")
         if args.section in ("timing", "vocabulary"):
             if not args.ud:
                 parser.error("Supply --ud")

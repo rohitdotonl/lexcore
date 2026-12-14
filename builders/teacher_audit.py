@@ -1,4 +1,4 @@
-"""Compare a pinned four-bit Ettin-1B candidate without changing the installed worker."""
+"""Compare the pinned ModernBERT 395M model without changing the installed worker."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -10,11 +10,11 @@ from unittest.mock import patch
 
 from lexcore import LexCore, contextual, core, example_review
 from lexcore.sense_worker import Predictor
-from . import context_audit, grammar_audit, inventory_audit, mcl_audit, paired_audit, sense_graph, wic_audit
+from . import context_audit, grammar_audit, inventory_audit, mcl_audit, paired_audit, sense_graph, senses, wic_audit
 from .spelling_audit import candidates
 
-CHECKPOINT = "d6aa45ae9bc6e3192f652ac036a48a85727831cc1c8642dd9750a950ec4f14e5"
-GRAPH = "5e8c905969dbf8118793ef700f16bb7b8babfe404407d92cd88f1056374b2c28"
+CHECKPOINT = senses.FALLBACK_WEIGHTS
+GRAPH = contextual.TEACHER_FILES["sense.onnx"]
 SHARED = ("answer_letters.json", "tokenizer.json")
 
 
@@ -28,7 +28,7 @@ def build(inputs, output):
     weights = inputs / "model.safetensors"
     verify(weights, CHECKPOINT)
     for name in SHARED:
-        verify(inputs / name, contextual.FILES[name])
+        verify(inputs / name, contextual.TEACHER_FILES[name])
     output.mkdir()
     for name in SHARED:
         shutil.copyfile(inputs / name, output / name)
@@ -45,7 +45,7 @@ class Candidate:
     def __init__(self, bundle, original):
         verify(bundle / "sense.onnx", GRAPH)
         for name in SHARED:
-            verify(bundle / name, contextual.FILES[name])
+            verify(bundle / name, contextual.TEACHER_FILES[name])
         self.register_weights = original.register_weights
         self.predict = Predictor(bundle)
 

@@ -4,10 +4,9 @@ from pathlib import Path
 from random import Random
 from statistics import median, quantiles
 from time import perf_counter
-from unittest.mock import patch
 
 from lexcore import LexCore, contextual
-from . import mcl_audit, teacher_audit, wic_audit
+from . import mcl_audit, wic_audit
 
 
 def sample(wic, mcl):
@@ -42,11 +41,7 @@ def timing(current, teacher, rows):
     times = {name: [] for name, _ in readers}
     results = {}
     for name, reader in readers:
-        graph = teacher_audit.GRAPH if name == "candidate" else contextual.FILES["sense.onnx"]
-        # The benchmark runs in one thread. Scope the expected graph digest to
-        # the worker's initial validation. Keep tokenizer and label checks intact.
-        with patch.dict(contextual.FILES, {"sense.onnx": graph}):
-            cold = elapsed(reader, "bank", "noun", "She put her money in the bank.")
+        cold = elapsed(reader, "bank", "noun", "She put her money in the bank.")
         if reader.sense_model.worker is None:
             raise RuntimeError("Warmup did not start the worker")
         results[name] = dict(cold_ms=round(cold, 1))
@@ -70,6 +65,6 @@ if __name__ == "__main__":
     with LexCore() as current, LexCore() as teacher:
         if not current.sense_model or not current.sense_model.register_weights:
             parser.error("Install --senses before evaluation")
-        teacher.sense_model = contextual.LocalModel(args.bundle.resolve())
+        teacher.sense_model = contextual.LocalModel(args.bundle.resolve(), files=contextual.TEACHER_FILES)
         teacher.sense_model.register_weights = current.sense_model.register_weights
         print(timing(current, teacher, sample(args.wic, args.mcl)))
