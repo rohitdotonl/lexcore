@@ -414,6 +414,33 @@ The model test result includes 400 of 528 noun pairs, 213 of 298 verb pairs, 104
 
 A second pass adding grammar and register labels to close options gained 18 exact study meanings, 10 reserved meanings and two MCL-WiC test judgments. It lost 12 WiC test judgments and required extra inference, so it remains outside the engine. The MCL-WiC test split was first evaluated after fixing that experimental rule. Later comparisons reuse the split.
 
+### Independent human judgments across time
+
+The [DWUG EN 3.0.0 dataset](https://zenodo.org/records/14028531) by Dominik Schlechtweg, Haim Dubossarsky, Simon Hengchen, Barbara McGillivray and Nina Tahmasebi provides graded judgments for English word uses from different periods. See [DWUG](https://aclanthology.org/2021.emnlp-main.567/) and the [dataset licence](https://creativecommons.org/licenses/by-nd/4.0/). Download the original archive separately. We distribute no source sentences, annotations or modified data and use none for fitting.
+
+```sh
+PYTHONPATH=engine python3 -m builders.dwug_audit dwug_en.zip --without-senses
+PYTHONPATH=engine python3 -m builders.dwug_audit dwug_en.zip
+```
+
+The [audit](builders/dwug_audit.py) verifies the digest and reads only the usage and judgment tables. It pools unordered pairs, discards self-pairs and zero votes, takes the median per voter, then requires two or more voters. Median ratings of 3 or more count as related, 2 or less as distinct. We exclude intermediate ratings. The lookup receives the lemma, grammatical category and sentence. We hide matching dictionary examples. If the top IDs match, the prediction is related. Balanced accuracy averages the two class rates with equal weight.
+
+| Enriched profile | Related, same ID | Distinct, different ID | Balanced accuracy |
+|---|---:|---:|---:|
+| Current vectors and grammar without the sense model | 1,874 / 8,088 | 6,655 / 7,331 | 56.97% |
+| With sense model at [5a0cb90](https://github.com/rohitdotonl/lexcore/tree/5a0cb90) | 3,218 / 8,088 | 6,690 / 7,331 | 65.52% |
+| With sense model at [5d2226c](https://github.com/rohitdotonl/lexcore/tree/5d2226c) | 3,247 / 8,088 | 6,663 / 7,331 | 65.52% |
+
+For the older result run the current audit with the older engine on the Python path and the same enriched data. The two model runs traded gains for losses. Among different IDs, treating equal parent or resolved definition text as identical would recover 383 related pairs and lose 282 distinct ones. Shared synonyms would recover 282 and lose 80. Neither shortcut is used in scoring. The 15,419 pairs share 7,170 contexts and only 46 headwords. Their errors are correlated. The task measures agreement with a grouping decision, including closely related senses and historical language. It cannot establish that either selected definition is correct. There may also be overlap with upstream model training.
+
+### Transfer check on different words
+
+The [transfer audit](builders/unseen_audit.py) reserves 537 English words in the WiC training archive for evaluation here. It excludes the enriched study list, the WiC and English MCL-WiC development and test headwords, and the DWUG EN targets. It uses a deterministic hash over each pair without its label to choose one pair per alphabetic ASCII headword. These cases have not been used to choose a ranking rule. The source split is public training material and overlap with external training or dictionary content is possible. Use the original archives under their respective terms.
+
+```sh
+PYTHONPATH=engine python3 -m builders.unseen_audit WiC_dataset.zip MCL-WiC.zip dwug_en.zip
+```
+
 ### Wikipedia contexts
 
 We used [CoarseWSD-20 by Loureiro, Rezaee, Pilehvar and Camacho-Collados](https://github.com/danlou/bert-disambiguation) for a separate grouping check. Download the [pinned archive](https://codeload.github.com/danlou/bert-disambiguation/zip/d8728bc5f0bbd2a14cdeb19aa71844fb89a31cb6) locally. No sentences are bundled.
