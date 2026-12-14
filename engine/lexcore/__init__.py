@@ -243,6 +243,8 @@ class LexCore:
             senses = group["senses"]
             group.update(total=len(senses), offset=offset)
             page = senses[offset : None if limit is None else offset + limit]
+            if offset or len(page) < 2:
+                group.pop("alternativeId", None)
             group["senses"] = page
             group["regions"] = page[0]["regions"] if page else []
             for sense in page:

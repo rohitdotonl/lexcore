@@ -80,6 +80,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 - A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. LexCore skips blank definitions and lone full stops. If no readings remain, it reports the entry as missing. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters. The confidence field describes headword resolution only. An exact headword can still have several plausible meanings.
 - Match reports exact, lemma, phrase, spacing, correction or missing. Confidence describes the headword match. Context scores describe sense evidence before the separate part-of-speech adjustment, with no probability interpretation. The engine uses definition, example and synonym overlap, neighboring words and a small set of reviewed cues. Short or ambiguous sentences can give the wrong sense. Explicit pos filters the results. Exact mode keeps the original spelling and bypasses redirection.
 - Groups represent parts of speech. Each has id, pos, level, total, offset, senses and regions. Offset and limit apply per group after ranking. An exhausted page has an empty senses list. An absent part of speech returns an empty groups list.
+- A group can include `alternativeId` when the first two meanings are close in context and both are in the response. It identifies the second sense. Clients can offer that reading without another lookup. The score gap is a heuristic and carries no probability guarantee.
 - Sense fields include id, definition, tags, usageLabels, examples, synonyms, antonyms, regions, source and exampleSources. Optional fields include summary, contextScore and wordnetCount. Pass fields as a list to restrict sense output. The ID is always returned. Set example_limit=None in Python for all retained examples. Source data may itself be truncated. IDs depend on normalized headword, part of speech and definition, so ordering changes preserve them and edited glosses get new IDs.
 - The enriched profile also uses Wiktionary, EnglishCue, Simple English Wiktionary, Open English WordNet, Tatoeba and editorial examples. Older imported multiword entries combine sources under simple/wn. For ambiguous readings, a regional IPA supplement can fill a gap when exactly one transcription agrees with that lexical entry, ignoring syllable separators and tie bars. Synthetic voices can still mispronounce unusual words. The optional wordnetCount is matched conservatively by overlapping glosses.
 - In the enriched profile, frequency comes from wordfreq. English Zipf scores of 5 and above are labeled very common, 4 to under 5 common, 3 to under 4 less common and lower values rare. CEFR-J and Octanove levels apply to the word and part of speech. Neither field is a rating of an individual sense. Missing values stay null.
@@ -147,6 +148,26 @@ Run `PYTHONPATH=engine python3 -m builders.comparison_audit` to check the links.
 `engine.study_words()` returns an ordered tuple of candidate words from example-bearing entries or the enriched proficiency and frequency indexes. `engine.example_forms(result)` returns attested spellings grouped by headword token for a successful unprojected lookup.
 
 ## Quality checks
+
+### Comparing close meanings
+
+With `--senses`, when exactly two meanings compete and their combined scores differ by at most 6.25, the engine also tries the definitions in reverse order. It averages the two model scores for each meaning if the second comparison accepts a candidate. A separate 5-point cutoff controls the optional alternative link. This also works for longer lists when the two leading readings remain in place after regional matching.
+
+The following enriched results compare [a63eee1](https://github.com/rohitdotonl/lexcore/tree/a63eee1) with the second comparison enabled. Reproduce with the audit commands below, including both reserved buckets. During development we reused identical local model calls keyed by model, tokenizer, marked sentence and ordered options. This cache is absent from the installed engine.
+
+| Check | Before | With second comparison |
+|---|---:|---:|
+| Reserved exact first meaning | 7,348 / 10,813 | 7,370 / 10,813 |
+| Single grammatical category | 2,999 / 4,123 | 3,017 / 4,123 |
+| Multiple categories | 4,349 / 6,690 | 4,353 / 6,690 |
+| Study examples | 1,564 / 2,500 | 1,563 / 2,500 |
+| Both UK and US spellings correct | 294 / 440 | 294 / 440 |
+| Direct inflected lookup | 946 / 2,402 | 945 / 2,402 |
+| WiC development | 447 / 638 | 448 / 638 |
+| WiC test | 955 / 1,400 | 956 / 1,400 |
+
+Of 1,400 reserved examples where the engine offered an alternative, 574 matched the first meaning, 473 the second and 353 neither. Only first matches count toward accuracy. The interface can suppress a link further. In a wider experiment, comparing just the leaders even when more meanings competed improved study examples to 1,580 but reduced WiC test agreement to 948. We kept the narrower rule. These checks informed development, so small gains on repeated tests need fresh independent confirmation. The remaining tables below describe earlier snapshots.
+
 
 [GitHub Actions](https://github.com/rohitdotonl/lexcore/actions) runs the compact build, engine tests, 4,000 sampled lookups and [content benchmark](builders/benchmark.py) on every push and pull request. To score your own installation, run `PYTHONPATH=engine python3 -m builders.benchmark` from this checkout.
 

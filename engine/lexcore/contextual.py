@@ -30,6 +30,20 @@ def marked(word, text):
     return text[: hit.start()] + "*" + hit[0] + "*" + text[hit.end() :]
 
 
+def close_readings(first, second, excluded):
+    """Flag a close pair after a real model comparison. Scores are not probabilities."""
+    if not 0 <= first["contextScore"] - second["contextScore"] <= 5:
+        return False
+    for sense in (first, second):
+        if sense.get("inflection") or excluded.intersection(sense["tags"]):
+            return False
+        if set(sense["tags"]) & {"offensive", "vulgar", "derogatory", "slur"}:
+            return False
+        if re.match(r"alternative |misspelling |synonym of |abbreviation of ", sense["definition"], re.I):
+            return False
+    return len(second["definition"]) <= 100
+
+
 def rank_sentence(predict, pairs, word, evidence, original):
     """Keep explicit form links and use the reader's original verb tense."""
     if not pairs or pairs[0][0].get("inflection"):
@@ -44,6 +58,29 @@ def rank_sentence(predict, pairs, word, evidence, original):
         if a[0] != b[0] and b[0] == word
     ]
     return len(forms) == 1 and refine(predict, pairs, forms[0], original, limit=4)
+
+
+def valid_scores(values, count):
+    return (
+        isinstance(values, list)
+        and 3 <= len(values) <= count + 1
+        and all(type(x) in (float, int) and math.isfinite(x) for x in values)
+        and values[-1] < max(values[:-1])
+    )
+
+
+def balance_pair(predict, line, options, pairs, values):
+    """Average both presentation orders only for a complete, close binary choice."""
+    if len(pairs) != 2:
+        return values
+    prior = pairs[0][0]["contextScore"] - pairs[1][0]["contextScore"]
+    gap = prior + 5 * (values[0] - values[1])
+    if abs(gap) > 6.25:
+        return values
+    reverse = predict(line, options[::-1])
+    if not valid_scores(reverse, 2):
+        return values
+    return [(values[0] + reverse[1]) / 2, (values[1] + reverse[0]) / 2, values[-1]]
 
 
 def refine(predict, pairs, word, sentence, *, limit=8):
@@ -61,16 +98,9 @@ def refine(predict, pairs, word, sentence, *, limit=8):
     if len(options) < 2:
         return False
     values = predict(line, options)
-    if (
-        not isinstance(values, list)
-        or not 3 <= len(values) <= len(options) + 1
-        or any(type(x) not in (float, int) or not math.isfinite(x) for x in values)
-    ):
+    if not valid_scores(values, len(options)):
         return False
-    # The last slot means that none of the displayed definitions fits.
-    best = max(values[:-1])
-    if values[-1] >= best:
-        return False
+    values = balance_pair(predict, line, options, pairs, values)
     for (sense, _), value in zip(pairs, values[:-1]):
         # A nonnegative adjustment keeps unscored tail readings behind the shortlist.
         sense["contextScore"] = round(sense["contextScore"] + 5 * (value - min(values[:-1])), 4)

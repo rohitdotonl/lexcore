@@ -1192,6 +1192,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         ),
     )
 
+    compared = ()
     if (grammar_weights and evidence and not selected_pos
             and not any(pairs[0][0]["definition"] == context for _, pairs in ordered)):
         refine_usage(ordered, source, evidence)
@@ -1199,7 +1200,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             model.refine_definitions(ordered, source, evidence)
         if sense_model is not None:
             selected = groups.get(requested_pos) if requested_pos else ordered[0][1]
-            contextual.rank_sentence(sense_model, selected, source, evidence, context)
+            if contextual.rank_sentence(sense_model, selected, source, evidence, context):
+                compared = tuple(s["id"] for s, _ in selected[:2])
         # Keep local IDs, examples and audio. An exact counterpart lookup cannot
         # trigger another spelling comparison or a fuzzy spelling correction.
         pos, pairs = ordered[0]
@@ -1329,6 +1331,9 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 "senses": senses,
             }
         )
+        if compared and tuple(s["id"] for s in senses[:2]) == compared:
+            if contextual.close_readings(senses[0], senses[1], LOW_PRIORITY):
+                output_groups[-1]["alternativeId"] = compared[1]
     # Phrases become links only when the dictionary can resolve them.
     for group in output_groups:
         for sense in group["senses"]:

@@ -24,7 +24,12 @@ def compare(engine, bucket, *, replay=False):
                 if replay:
                     counts["ranked"] += contextual.refine(model, pairs, word, sentence)
                 else:
-                    actual = ranked_groups(engine, word, sentence)[0]["senses"]
+                    group = ranked_groups(engine, word, sentence)[0]
+                    actual = group["senses"]
+                    if alternative := group.get("alternativeId"):
+                        counts["offered"] += 1
+                        counts["first"] += actual[0]["id"] == target
+                        counts["second"] += alternative == target
                     pairs = [(s, None) for s in actual]
                 if model.disabled:
                     raise RuntimeError("Offline model failed during evaluation")

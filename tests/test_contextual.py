@@ -32,6 +32,59 @@ class ContextualTests(TestCase):
         self.worker.assert_called_once_with("They *lead* us.", list("01234567"))
         self.assertEqual([i for _, i in self.pairs], [1, 0, *range(2, 10)])
 
+    def test_never_drop_other_definitions_to_recheck_a_pair(self):
+        worker = Mock(return_value=[3, 3, 1, 0])
+        self.assertTrue(contextual.refine(worker, self.pairs, "lead", "They lead us."))
+        self.assertEqual(worker.call_count, 1)
+        self.assertEqual([i for _, i in self.pairs], list(range(10)))
+
+    def test_close_binary_comparison_reverses_both_definitions(self):
+        pairs = self.pairs[:2]
+        worker = Mock(side_effect=[[2, 1.5, -1], [3, 0, -1]])
+        self.assertTrue(contextual.refine(worker, pairs, "lead", "They lead us."))
+        worker.assert_called_with("They *lead* us.", ["1", "0"])
+        self.assertEqual(pairs[0][1], 1)
+        self.assertEqual(pairs[0][0]["contextScore"], 15.25)
+
+    def test_decisive_binary_comparison_stays_single_pass(self):
+        worker = Mock(return_value=[2, 0, -1])
+        self.assertTrue(contextual.refine(worker, self.pairs[:2], "lead", "They lead us."))
+        self.assertEqual(worker.call_count, 1)
+
+    def test_abstention_on_second_pass_preserves_first_pass(self):
+        for missing in (None, [1, 2, 3], [0, 1], [float("nan"), 1, 0]):
+            pairs = [({"definition": str(i), "contextScore": 0}, i) for i in range(2)]
+            worker = Mock(side_effect=[[1, 2, 0], missing])
+            self.assertTrue(contextual.refine(worker, pairs, "lead", "They lead us."))
+            self.assertEqual([(s["contextScore"], i) for s, i in pairs], [(5, 1), (0, 0)])
+
+    def test_close_choice_filters_and_gap(self):
+        a = {"tags": [], "contextScore": 9, "definition": "Shape."}
+        b = {"tags": [], "contextScore": 4, "definition": "Style."}
+        self.assertTrue(contextual.close_readings(a, b, {"rare"}))
+        for change in (dict(tags=["rare"]), dict(tags=["vulgar"]), dict(contextScore=3),
+                       dict(definition="a" * 101), dict(inflection=True),
+                       dict(definition="Synonym of style.")):
+            self.assertFalse(contextual.close_readings(a, dict(b, **change), {"rare"}))
+
+    def test_alternative_id_must_be_on_the_same_page(self):
+        def close(model, pairs, *args):
+            pairs[0][0]["contextScore"] = 10
+            pairs[1][0]["contextScore"] = 9
+            return True
+
+        with LexCore(use_senses=False) as engine, patch.object(contextual, "rank_sentence", close):
+            if not engine.grammar_weights:
+                self.skipTest("Requires enriched readings")
+            engine.sense_model = Mock()
+            def lookup(**kwargs):
+                return engine.lookup("bank", pos="noun", context="They visited the bank.", **kwargs)["groups"][0]
+            group = lookup(limit=2)
+            self.assertEqual(group["alternativeId"], group["senses"][1]["id"])
+            self.assertNotIn("alternativeId", lookup(limit=1))
+            self.assertNotIn("alternativeId", lookup(offset=1))
+            self.assertNotIn("alternativeId", engine.lookup("bank")["groups"][0])
+
     def test_form_scoring_preserves_the_surface_word_and_links(self):
         predict = Mock(return_value=None)
         contextual.rank_sentence(predict, self.pairs, "go", "He go home.", "He went home.")
