@@ -42,3 +42,29 @@ class ComparisonTests(TestCase):
             self.assertEqual(matching[0]["definition"], target["definition"])
             self.assertIn("price", target["definition"])
             self.assertIn("UK", target["usageLabels"])
+
+    def test_reject_register_variants_and_empty_cross_references(self):
+        for changes in ({"tags": ["rare"]}, {"tags": ["offensive"]},
+                        {"baseWord": "quick"}, {"definition": "Quick."}):
+            self.assertIsNone(self.choose(self.other | changes))
+
+    def test_card_rank_and_schema(self):
+        with LexCore(use_senses=False) as reader:
+            if reader.data_profile != "enriched":
+                self.skipTest("Requires enriched comparisons")
+            for word, expected, excluded in (
+                ("optional", "elective", "facultative"),
+                ("craving", "hunger", "appetency"),
+                ("deceive", "lead astray", "jiff"),
+                ("diarrhea", "looseness of the bowels", "diarrhoea"),
+            ):
+                with self.subTest(word=word):
+                    choices = reader.study(word)["card"]["alternatives"]
+                    self.assertIn(expected, [x["word"] for x in choices])
+                    self.assertNotIn(excluded, [x["word"] for x in choices])
+                    self.assertLessEqual(len(choices), 3)
+                    for choice in choices:
+                        self.assertEqual(set(choice), {"word", "senseId", "definition", "tags",
+                                                       "usageLabels", "examples", "exampleSources", "source"})
+            choices = reader.study("derelict")["card"]["alternatives"]
+            self.assertFalse({"desert", "deserted"} <= {x["word"] for x in choices})

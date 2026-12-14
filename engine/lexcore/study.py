@@ -2,7 +2,7 @@
 import re
 
 from .explanations import circular
-from .comparison import select
+from .comparison import comparisons
 from .ranking import tokens
 from .study_prompts import PROMPTS
 from .vocabulary import example_forms
@@ -45,25 +45,10 @@ def passage(db, word, sense):
     return prompt, [{"pattern": k, "example": v} for k, v in patterns.items()]
 
 
-def alternatives(engine, word, pos, sense):
+def alternatives(engine, word, pos, sense, forms=()):
     """Compare a linked reading, never blindly take a synonym's first sense."""
     found = []
-    seen = set()
-    for label in (sense["synonyms"] + sense.get("peers", []))[:10]:
-        term = sense["relationTargets"].get(label, label).casefold()
-        if term in seen or term == word:
-            continue
-        seen.add(term)
-        # A missing comparison is not a spelling request. Avoid the fuzzy index.
-        if not engine.db.execute("select 1 from entries where key=? limit 1", (term,)).fetchone():
-            continue
-        other = engine.lookup(term, pos=pos, exact=True, example_limit=1)
-        if other.get("key") != term:
-            continue
-        readings = [s for group in other["groups"] for s in group["senses"]]
-        best = select(word, sense, term, readings)
-        if best is None:
-            continue
+    for term, best in comparisons(engine, word, pos, sense, forms):
         found.append(dict(word=term, senseId=best["id"], definition=best["definition"],
                           tags=best["tags"], usageLabels=best["usageLabels"], examples=best["examples"],
                           exampleSources=best["exampleSources"], source=best["source"]))
@@ -119,4 +104,4 @@ def material(engine, result, group, sense):
                 patterns=patterns, combinations=result["combinations"], family=family,
                 expressions=result.get("expressions", []), expression=result.get("expression"), prompt=prompt,
                 phrases=result.get("phrases", []), inflections=forms,
-                alternatives=alternatives(engine, word, group["pos"], sense))
+                alternatives=alternatives(engine, word, group["pos"], sense, forms))

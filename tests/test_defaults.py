@@ -82,3 +82,30 @@ class FirstReadingTest(TestCase):
         self.assertEqual(self.engine.lookup("attached")["groups"][0]["pos"], "adj")
         books = self.engine.lookup("books", pos="noun")["groups"][0]["senses"]
         self.assertTrue(any("Accounting" in s["definition"] for s in books))
+
+    def test_dialect_and_circular_choices_are_bare_only(self):
+        for word, old, new in (("crank", "An ailment", "A bent piece"),
+                               ("fortunately", "In a fortunate", "It is (or was")):
+            with self.subTest(word=word):
+                group = self.engine.lookup(word)["groups"][0]
+                first, previous = group["senses"][:2]
+                self.assertTrue(first["definition"].startswith(new))
+                self.assertTrue(previous["definition"].startswith(old))
+                explicit = self.engine.lookup(word, context=previous["definition"])
+                self.assertEqual(explicit["groups"][0]["senses"][0]["id"], previous["id"])
+                with patch.dict(defaults.FIRST, {word: (group["pos"], previous["id"])}):
+                    selected = self.engine.lookup(word, limit=1)["groups"][0]["senses"][0]
+                self.assertEqual(selected["id"], previous["id"])
+
+    def test_unsupported_or_specialized_challengers_stay_put(self):
+        from lexcore.core import modern_reading
+
+        first = dict(definition="An old use.", tags=["archaic"])
+        other = dict(definition="A small container.", tags=[], examples=[])
+        for changes in ({}, {"inflection": True, "wordnetCount": 9},
+                        {"tags": ["regional"], "wordnetCount": 5},
+                        {"definition": "A container.", "wordnetCount": 3}):
+            pairs = [(first, None), (other | changes, None)]
+            self.assertIsNone(modern_reading("container", pairs))
+        other["wordnetCount"] = 2
+        self.assertEqual(modern_reading("container", [(first, None), (other, None)]), 1)

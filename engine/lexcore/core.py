@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import capitalization, case_alias, contextual, defaults, example_review, objects, plurals, pronunciation, register, syntax, vocabulary
+from . import capitalization, case_alias, contextual, defaults, example_review, explanations, objects, plurals, pronunciation, register, syntax, vocabulary
 from .alignment import align
 from .examples import EVIDENCE_EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -673,6 +673,321 @@ CONFUSED = [
         "[Your] shows possession. [You’re] means “you are.”",
         "Is this [your] bag?",
         "[You’re] welcome to stay.",
+    ),
+    (
+        "A [board] can be a flat piece of wood. [Bored] describes someone who lacks interest.",
+        "We cut the [board] in half.",
+        "The children looked [bored].",
+    ),
+    (
+        "A [bough] is a tree branch. A [bow] can be a knot with loops.",
+        "An owl perched on the [bough].",
+        "Tie the ribbon in a [bow].",
+    ),
+    (
+        "A [berry] is a small fruit. To [bury] something is to put it underground.",
+        "She picked a ripe [berry].",
+        "Dogs sometimes [bury] bones.",
+    ),
+    (
+        "A [birth] is the start of a life. A [berth] can be a bed on a train or ship.",
+        "We celebrated the [birth] of our son.",
+        "I booked a lower [berth].",
+    ),
+    (
+        "A [beach] is a stretch of sand or pebbles by water. A [beech] is a tree.",
+        "We walked along the [beach].",
+        "A tall [beech] shaded the house.",
+    ),
+    (
+        "A [bench] is a long seat. A [bunch] is a group of things together.",
+        "We sat on a [bench].",
+        "I bought a [bunch] of grapes.",
+    ),
+    (
+        "A [cell] can be a small room. To [sell] is to give something in exchange for money.",
+        "The prisoner returned to his [cell].",
+        "We plan to [sell] the car.",
+    ),
+    (
+        "A [cent] is a hundredth of a dollar. A [scent] is a smell.",
+        "It cost one [cent].",
+        "I love the [scent] of pine.",
+    ),
+    (
+        "A [chord] is a combination of musical notes. A [cord] is a length of string or cable.",
+        "Play a major [chord].",
+        "Unplug the power [cord].",
+    ),
+    (
+        "A [cereal] is a grain or a breakfast food made from grain. A [serial] is a story told in parts.",
+        "I poured milk on my [cereal].",
+        "She wrote a radio [serial].",
+    ),
+    (
+        "[Choose] is the present form. [Chose] is the simple past.",
+        "Please [choose] a seat.",
+        "I [chose] the window seat.",
+    ),
+    (
+        "To [climb] is to go up. A [clime] is a region with a particular climate.",
+        "We can [climb] that hill.",
+        "They moved to a warmer [clime].",
+    ),
+    (
+        "[Cloth] is fabric. [Clothes] are things you wear.",
+        "Cut the [cloth] carefully.",
+        "Pack some warm [clothes].",
+    ),
+    (
+        "A [colonel] is a military officer. A [kernel] can be the edible part of a nut.",
+        "The [colonel] retired last year.",
+        "The shell protects the [kernel].",
+    ),
+    (
+        "A [customer] buys goods or services. A [costumer] supplies costumes.",
+        "The [customer] asked for a receipt.",
+        "The [costumer] fitted the actors for wigs.",
+    ),
+    (
+        "[Dear] can mean much loved. A [deer] is a hoofed animal.",
+        "She is a [dear] friend.",
+        "A [deer] crossed the road.",
+    ),
+    (
+        "To [die] is to stop living. To [dye] is to change the colour of something.",
+        "Plants [die] without water.",
+        "I want to [dye] my hair.",
+    ),
+    (
+        "A [draft] can be an early version of a text. In British English a [draught] can be a current of air.",
+        "Send me the first [draft].",
+        "A cold [draught] came through the gap.",
+    ),
+    (
+        "[Earn] means to receive in return for work. An [urn] is a container.",
+        "How much do you [earn]?",
+        "The ashes were in an [urn].",
+    ),
+    (
+        "[Especially] singles something out. [Specially] often means for a particular purpose.",
+        "I love fruit, [especially] peaches.",
+        "The ramp was built [specially] for her.",
+    ),
+    (
+        "[Find] means to discover. A [fine] can be money paid as a penalty.",
+        "Can you [find] my keys?",
+        "He paid a parking [fine].",
+    ),
+    (
+        "[Flew] is the past of fly. [Flu] is an illness.",
+        "The birds [flew] south.",
+        "I stayed home with the [flu].",
+    ),
+    (
+        "[For] can indicate purpose. [Four] is the number after three.",
+        "This bag is [for] books.",
+        "I borrowed [four] books.",
+    ),
+    (
+        "[Forty] is the number after thirty-nine. [Fourth] marks position after third.",
+        "The bus seats [forty] people.",
+        "We live on the [fourth] floor.",
+    ),
+    (
+        "[Foul] can mean unpleasant or unfair. A [fowl] is a bird, often a chicken.",
+        "A [foul] smell filled the room.",
+        "The farmer keeps domestic [fowl].",
+    ),
+    (
+        "[Hair] grows on the body. A [hare] is an animal similar to a rabbit.",
+        "She brushed her [hair].",
+        "A [hare] raced across the field.",
+    ),
+    (
+        "To [heal] is to recover from injury. A [heel] is the back part of a foot.",
+        "The cut will [heal] soon.",
+        "My shoe rubs my [heel].",
+    ),
+    (
+        "[Higher] means further up. To [hire] someone is to employ them.",
+        "Move the shelf a little [higher].",
+        "We need to [hire] a driver.",
+    ),
+    (
+        "[Idle] means inactive. An [idol] can be someone greatly admired.",
+        "The machines stood [idle].",
+        "I met my childhood [idol].",
+    ),
+    (
+        "[Know] means to be aware of something. [No] can give a negative answer.",
+        "Do you [know] the way?",
+        "She said [no].",
+    ),
+    (
+        "A [knight] is a person given a title of honour. [Night] is the dark part of the day.",
+        "The king made him a [knight].",
+        "We travelled at [night].",
+    ),
+    (
+        "A [knot] is made by tying something. [Not] makes a statement negative.",
+        "Tie a tight [knot].",
+        "The rope is [not] long enough.",
+    ),
+    (
+        "[Mail] can mean letters and parcels. [Male] describes sex.",
+        "Has the [mail] arrived?",
+        "The [male] bird has bright feathers.",
+    ),
+    (
+        "A [main] road is a major one. A [mane] is long hair on an animal’s neck.",
+        "Take the [main] road.",
+        "The horse shook its [mane].",
+    ),
+    (
+        "[Meat] is animal flesh used as food. To [meet] is to come together.",
+        "They eat no [meat].",
+        "Let’s [meet] at noon.",
+    ),
+    (
+        "A [minute] is sixty seconds. [Minuet] names a dance.",
+        "Wait a [minute].",
+        "The orchestra played a [minuet].",
+    ),
+    (
+        "[Morning] is the early part of the day. [Mourning] is grief after a death.",
+        "We left early in the [morning].",
+        "The family is in [mourning].",
+    ),
+    (
+        "[One] is a number. [Won] is the past of win.",
+        "Only [one] ticket remained.",
+        "Our team [won] the match.",
+    ),
+    (
+        "A [pail] is a bucket. [Pale] means light in colour.",
+        "Fill the [pail] with water.",
+        "The walls are [pale] blue.",
+    ),
+    (
+        "A [pair] is a set of two. A [pear] is a fruit.",
+        "I bought a [pair] of gloves.",
+        "She sliced a ripe [pear].",
+    ),
+    (
+        "A [pane] is a sheet of glass. [Pain] is a feeling of hurt.",
+        "We replaced the broken [pane].",
+        "He felt a sharp [pain].",
+    ),
+    (
+        "To [pause] is to stop briefly. [Paws] are the feet of animals such as dogs.",
+        "Please [pause] the film.",
+        "The dog has muddy [paws].",
+    ),
+    (
+        "A [peer] can be an equal. A [pier] extends from land over water.",
+        "Ask a [peer] for feedback.",
+        "We walked along the [pier].",
+    ),
+    (
+        "A [profit] is a financial gain. A [prophet] delivers a religious message or prediction.",
+        "The shop made a [profit].",
+        "The [prophet] warned of a flood.",
+    ),
+    (
+        "[Right] can mean correct. To [write] is to put words on a page or screen.",
+        "That answer is [right].",
+        "Please [write] your name.",
+    ),
+    (
+        "A [road] is a route for travel. [Rode] is the past of ride.",
+        "The [road] was closed.",
+        "We [rode] our bikes home.",
+    ),
+    (
+        "A [sail] catches the wind. A [sale] can be an event with reduced prices.",
+        "They raised the [sail].",
+        "I bought it in the [sale].",
+    ),
+    (
+        "[Sea] means a large body of salt water. [See] means to perceive with the eyes.",
+        "The [sea] was calm.",
+        "I can [see] the coast.",
+    ),
+    (
+        "A [sign] can give information. A [sine] is a mathematical function.",
+        "Read the [sign].",
+        "Calculate the [sine] of the angle.",
+    ),
+    (
+        "[Soar] means to rise high. [Sore] means painful.",
+        "Eagles [soar] above the cliffs.",
+        "My feet are [sore].",
+    ),
+    (
+        "[Some] refers to an unspecified amount. A [sum] can be the result of addition.",
+        "We need [some] help.",
+        "Find the [sum] of these numbers.",
+    ),
+    (
+        "A [stair] is a step. To [stare] is to look steadily.",
+        "The bottom [stair] creaks.",
+        "It’s rude to [stare].",
+    ),
+    (
+        "A [tail] is a body part. A [tale] is a story.",
+        "The dog wagged its [tail].",
+        "He told a funny [tale].",
+    ),
+    (
+        "A [tide] is a regular rise or fall in sea level. [Tied] can mean fastened.",
+        "The [tide] is coming in.",
+        "He [tied] his shoes.",
+    ),
+    (
+        "A [toe] is part of a foot. To [tow] is to pull a vehicle along.",
+        "I stubbed my [toe].",
+        "They had to [tow] the car.",
+    ),
+    (
+        "A [vain] person admires their own appearance too much. A [vein] carries blood towards the heart.",
+        "He is [vain] about his hair.",
+        "The nurse found a [vein].",
+    ),
+    (
+        "To [wait] is to stay until something happens. [Weight] tells how heavy something is.",
+        "Please [wait] outside.",
+        "Check the [weight] of the parcel.",
+    ),
+    (
+        "A [waist] is the middle of the body. To [waste] is to use carelessly.",
+        "The belt fits my [waist].",
+        "Don’t [waste] water.",
+    ),
+    (
+        "To [wear] clothing is to have it on. [Where] asks about location.",
+        "I [wear] glasses.",
+        "[Where] are my glasses?",
+    ),
+    (
+        "[Weak] means lacking strength. A [week] lasts seven days.",
+        "The signal is [weak].",
+        "I’ll return next [week].",
+    ),
+    (
+        "[Which] asks about a choice. A [witch] is someone said to practise magic.",
+        "[Which] bus goes downtown?",
+        "The story features a [witch].",
+    ),
+    (
+        "[Wood] comes from trees. [Would] can express a hypothetical result.",
+        "The table is made of [wood].",
+        "I [would] go if I could.",
+    ),
+    (
+        "[Whose] asks about possession. [Who’s] means who is or who has.",
+        "[Whose] coat is this?",
+        "[Who’s] at the door?",
     ),
 ]
 
@@ -1610,6 +1925,46 @@ def rank_phrase(db, model, phrase, text, ordered):
         pairs[:] = eligible + [pair for pair in pairs if pair[0]["id"] not in selected]
 
 
+# Domain labels are evidence only when the source explicitly supplies them.
+SPECIALIZED = LOW_PRIORITY | {
+    "dialectal", "regional", "medicine", "anatomy", "biology", "computing",
+    "law", "mathematics", "physics", "chemistry", "linguistics", "botany",
+}
+GRAMMATICAL = {"transitive", "intransitive", "ambitransitive", "countable",
+               "uncountable", "not-comparable", "comparable"}
+
+
+def modern_reading(word, pairs):
+    """Find a supported replacement within the leading part of speech."""
+    first = pairs[0][0]
+    if len(pairs) < 2 or first.get("inflection"):
+        return None
+    marked = SPECIALIZED.intersection(first["tags"])
+    # A short cognate gloss may still name the normal meaning. Require
+    # stronger evidence and protect reviewed explanations in that case.
+    if not marked and (first["examples"] or first["id"] in explanations.PARAPHRASES
+                       or not explanations.circular(word, first["definition"])):
+        return None
+    for index, (sense, _) in enumerate(pairs[1:], 1):
+        if not marked and index > 1:
+            break
+        gloss = sense["definition"]
+        if (sense.get("inflection") or set(sense["tags"]) - GRAMMATICAL
+                or explanations.circular(word, gloss)
+                or gloss.lower().startswith(("alternative ", "synonym of ", "abbreviation of ", "plural of "))):
+            continue
+        if re.search(r"\b(?:dated|offensive|obsolete|archaic|derogatory|slur)\b", gloss, re.I):
+            continue
+        examples = sum(
+            not any(example_quality(line, sense["exampleSources"], display=True)[:2])
+            and bool(re.search(r"\b" + re.escape(word) + r"\b", line, re.I))
+            for line in sense["examples"]
+        )
+        if examples >= (1 if marked else 3) or sense.get("wordnetCount", 0) >= (1 if marked else 5):
+            return index
+    return None
+
+
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
            syntax_model=None, spelling_hint="", follow_case=True, separated=False, span=None, cluster_ids=None):
@@ -1941,6 +2296,10 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         if syntax_model and source == query:
             defaults.prefer_form(db, source, ordered, syntax_model[0], levels)
         defaults.prefer(query, ordered)
+        if ordered and source == query and query.isalpha() and query not in defaults.FIRST:
+            pairs = ordered[0][1]
+            if index := modern_reading(query, pairs):
+                pairs.insert(0, pairs.pop(index))
         if source != query and key == query and query.isalpha() and query not in defaults.FIRST:
             plurals.prefer_plural(source, original, ordered, LOW_PRIORITY)
 

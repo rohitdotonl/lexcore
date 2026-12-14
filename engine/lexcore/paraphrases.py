@@ -9066,6 +9066,66 @@ PARAPHRASES = {
     "a094d282ea7c3601990a9681": (
         "decide", "To settle a question or choose between possibilities."
     ),
+    "bbb069e4d5c1c8f4db9e00fe": (
+        "world", "Earth as a planet or as a place where people and cultures interact."
+    ),
+    "336dd30c5717ff2a34c1300c": (
+        "between", "In the space separating two things, or at a level somewhere in the middle."
+    ),
+    "a2d31c8ea3be06eff121aef3": (
+        "guy", "An informal way to refer to a man or boy."
+    ),
+    "266374a40968beadd428ad6c": (
+        "win", "To beat the opposition in a contest or conflict."
+    ),
+    "e750c3a84d3e72d1b888049b": (
+        "term", "A word or phrase for an idea, especially in a particular field."
+    ),
+    "24a9a5913a9d51df829035a3": (
+        "visit", "To go and spend time with someone socially."
+    ),
+    "2464d9b2fac7d480c704848e": (
+        "beginning", "The first part of something that continues."
+    ),
+    "bff5a7437815bb4a406a01a9": (
+        "centre", "The part in the middle, away from the edges."
+    ),
+    "d05699d1faec4bee4481b1d5": (
+        "regular", "Happening repeatedly with the same amount of time in between."
+    ),
+    "709fbe07544bf1ab098936a1": (
+        "unit", "A standard amount used to measure something."
+    ),
+    "007647e617678339d08cf4c6": (
+        "active", "Working, happening or currently in effect."
+    ),
+    "0238e0311c2b3e8d1524f084": (
+        "wonder", "To think about a question you’re curious or unsure about."
+    ),
+    "12cdcbd1e63ed356b5052323": (
+        "foot", "The part of your body below the ankle that you stand and walk on."
+    ),
+    "7abdb232251bdc3b4353a187": (
+        "serve", "To help someone or meet a need."
+    ),
+    "14178475c0b0f0574de07406": (
+        "solution", "A way to deal with a problem, whether proposed or already used."
+    ),
+    "cc5bd3b617043dfacec71248": (
+        "target", "Something you want to achieve."
+    ),
+    "62ac39a5bb6ecbb2c7150133": (
+        "smoking", "Breathing in smoke from burning tobacco or another drug."
+    ),
+    "4d4624c518fc928bbc0d66c3": (
+        "controlling", "Directing what someone or something does."
+    ),
+    "fcd226a4eec008cad5332963": (
+        "packaging", "Materials used to wrap or protect goods."
+    ),
+    "9c95dcfc2ef5bdae3225cd39": (
+        "printer", "A machine that puts words or pictures on paper, or builds objects in three dimensions."
+    ),
 }
 
 # These synonym glosses depend on the exact linked reading as well.
