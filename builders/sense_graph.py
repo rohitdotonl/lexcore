@@ -1,6 +1,6 @@
 """Convert the pinned Ettin checkpoint to a single-session CPU graph.
 
-Called only by builders.senses after SHA-256 verification. The graph takes
+Called after SHA-256 verification by the installer or the teacher audit. The graph takes
 one unpadded sequence plus rotary tables and a local attention mask. Only the
 masked position goes through the classifier. No PyTorch or remote model code.
 """
@@ -10,14 +10,13 @@ import sys
 from pathlib import Path
 
 
-def convert():
-    sys.path.insert(0, sys.argv[1])
+def convert(f=Path("model.safetensors"), output=Path("sense.onnx"), *, teacher=False):
     import numpy as np
     from onnx import TensorProto as T
     from onnx import helper as h
     from onnx import numpy_helper, save
 
-    f = Path("model.safetensors")
+    layers, heads = (28, 28) if teacher else (22, 12)
     with f.open("rb") as fh:
         header = json.loads(fh.read(int.from_bytes(fh.read(8), "little")))
         offset = fh.tell()
@@ -48,6 +47,14 @@ def convert():
 
     def dense(x, name):
         w = read(name + ".weight").T.copy()
+        if teacher and name.startswith("model.layers"):
+            # Signed 4-bit weights, 32 input channels per scale, low nibble first.
+            blocks = w.T.reshape(w.shape[1], -1, 32)
+            scales = np.maximum(abs(blocks).max(axis=2), 1e-8) / 7
+            q = np.clip(np.rint(blocks / scales[:, :, None]) + 8, 0, 15).astype(np.uint8)
+            packed = q[:, :, ::2] | (q[:, :, 1::2] << 4)
+            return op("MatMulNBits", x, data(packed), data(scales.flatten()), domain="com.microsoft",
+                      K=w.shape[0], N=w.shape[1], bits=4, block_size=32, accuracy_level=4)
         if name.startswith("model.layers"):
             scale = np.maximum(abs(w).max(axis=0), 1e-8) / 127
             w = np.rint(w / scale).astype(np.int8)
@@ -66,12 +73,12 @@ def convert():
     del emb
     x = norm(x, "model.embeddings.norm")
     # Every third layer attends globally. Other layers see 64 tokens either side.
-    for layer in range(22):
+    for layer in range(layers):
         name = f"model.layers.{layer}."
         v = norm(x, name + "attn_norm") if layer else x
         qkv = dense(v, name + "attn.Wqkv")
         q, k, v = [
-            op("Transpose", op("Reshape", b, data([-1, 12, 64])), perm=[1, 0, 2])
+            op("Transpose", op("Reshape", b, data([-1, heads, 64])), perm=[1, 0, 2])
             for b in op("Split", qkv, axis=-1, n=3, num_outputs=3)
         ]
         att = op("MatMul", rotate(q), op("Transpose", rotate(k), perm=[0, 2, 1]))
@@ -79,7 +86,7 @@ def convert():
         if layer % 3:
             att = op("Add", att, "mask")
         att = op("MatMul", op("Softmax", att, axis=-1), v)
-        mix = op("Reshape", op("Transpose", att, perm=[1, 0, 2]), data([-1, 768]))
+        mix = op("Reshape", op("Transpose", att, perm=[1, 0, 2]), data([-1, heads * 64]))
         x = op("Add", x, dense(mix, name + "attn.Wo"))
         v = dense(norm(x, name + "mlp_norm"), name + "mlp.Wi")
         a, b = op("Split", v, axis=-1, n=2, num_outputs=2)
@@ -92,8 +99,12 @@ def convert():
         val(k, T.FLOAT, ["n", 64]) for k in ["sin", "cos"]
     ]
     g = h.make_graph(nodes, "wsd", inputs, [val(y, T.FLOAT, [1, 128])], constants)
-    save(h.make_model(g, opset_imports=[h.make_opsetid("", 20)], ir_version=9), "sense.onnx")
+    opsets = [h.make_opsetid("", 20)]
+    if teacher:
+        opsets.append(h.make_opsetid("com.microsoft", 1))
+    save(h.make_model(g, opset_imports=opsets, ir_version=9), output)
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, sys.argv[1])
     convert()

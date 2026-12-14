@@ -74,3 +74,33 @@ The audit compares the three pair streams in sorted order and the ranked correct
 | Compact | 84,402,176 → 38,420,480 | 2,189,360 | 300 / 300 | 2.69, 5.57 → 2.73, 5.59 |
 
 These measurements compare staged upgrades to their original databases. File sizes depend on SQLite and source versions. Suggestions matching the original list establish consistency on these inputs. They do not measure the linguistic accuracy of corrections.
+
+## Larger model experiment
+
+Use a working enriched installation with `--senses` and a separate development directory. The following commands use the same Linux ARM64, Python 3.14 and wheel versions as the local experiment. Set `WORK` to a fresh absolute path outside the checkout. The downloaded model is [Ettin-1B-WSD](https://huggingface.co/sign/Ettin-1B-WSD/tree/e6fc37a7e11fee91a600a0cd8e7423bcc639a1cc) under Apache 2.0. Allow several GB of temporary disk space and memory. The converter checks the SHA-256 hashes of the checkpoint, tokenizer, answer labels and output graph. It loads no model scripts. Keep all data, weights and archives out of Git.
+
+```sh
+set -eu
+mkdir -p "$WORK/source"
+url=https://huggingface.co/sign/Ettin-1B-WSD/resolve/e6fc37a7e11fee91a600a0cd8e7423bcc639a1cc
+for file in model.safetensors tokenizer.json answer_letters.json
+do
+  curl -fLsS "$url/$file" -o "$WORK/source/$file"
+done
+uv venv --python /usr/bin/python3 "$WORK/env"
+py="$WORK/env/bin/python"
+uv pip install --python "$py" --only-binary=:all: onnx==1.23.2 onnxruntime==1.32.0 tokenizers==0.23.3 numpy==2.5.5
+export PYTHONPATH="$PWD/engine:$PWD" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false HF_HUB_OFFLINE=1
+"$py" -m builders.teacher_audit "$WORK/model" --build "$WORK/source"
+"$py" -m builders.teacher_audit "$WORK/model" --exact
+"$py" -m builders.teacher_audit "$WORK/model" --regional
+```
+
+For external comparisons, supply the local archives described in the [evaluation notes](../README.md). Run each command from the same shell. These use the development splits and preserve both sentences’ example exclusions.
+
+```sh
+"$py" -m builders.teacher_audit "$WORK/model" --wic "$WORK/WiC_dataset.zip"
+"$py" -m builders.teacher_audit "$WORK/model" --mcl "$WORK/MCL-WiC.zip"
+```
+
+The exact and paired reports include a paired 95% bootstrap interval for the change in percentage points, resampling whole headwords 2,000 times. The regional check substitutes spellings in otherwise identical sentences, masks both forms and scores each variant independently against the shared gloss. Agreement can include shared mistakes. The candidate runs directly in the evaluation process while the regular model uses its own worker. Use the same worker configuration for both models in a separate timing test.

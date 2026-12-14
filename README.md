@@ -478,6 +478,22 @@ The model test result includes 400 of 528 noun pairs, 213 of 298 verb pairs, 104
 
 A second pass adding grammar and register labels to close options gained 18 exact study meanings, 10 reserved meanings and two MCL-WiC test judgments. It lost 12 WiC test judgments and required extra inference, so it remains outside the engine. The MCL-WiC test split was first evaluated after fixing that experimental rule. Later comparisons reuse the split.
 
+### Testing a larger model on the same definitions
+
+The installed model is still Ettin-150m-WSD. A development experiment compares it with [Rylo Sign’s Ettin-1B-WSD](https://huggingface.co/sign/Ettin-1B-WSD/tree/e6fc37a7e11fee91a600a0cd8e7423bcc639a1cc). Both use the same dictionary, grammar and ranking rules. We converted the larger model locally, with four bits per transformer weight and a scale per 32 weights. The experimental graph occupies 780,820,106 bytes, compared with 191,155,184 for the installed graph.
+
+| One part of speech per headword | Examples | Current correct | Candidate correct | Gains | Losses |
+|---|---:|---:|---:|---:|---:|
+| Noun | 630 | 473 | 507 | 70 | 36 |
+| Adjective | 238 | 183 | 185 | 22 | 20 |
+| Verb | 90 | 68 | 74 | 12 | 6 |
+| Adverb | 42 | 26 | 30 | 5 | 1 |
+| **Total** | **1,000** | **750** | **796** | **109** | **63** |
+
+Two local runs agreed on every total in the table. The net gain was 4.6 percentage points, with a paired 95% bootstrap interval of +2.0 to +7.2 points across headwords. Nineteen further choices changed between incorrect readings. The check samples 500 distinct headwords from each reserved grammar bucket and one example per word with seed 45615. It freezes the example links before editorial review, masks the test sentence during ranking and checks the selected dictionary ID. The buckets have been inspected previously. Their sentences may overlap model training, and other definitions may also fit. This measures internal consistency, with limited evidence for verbs and adverbs. It cannot establish accuracy on independent prose or a quality score for the dictionary.
+
+See [the experiment instructions](builders/README.md#larger-model-experiment) for the exact sample, the UK and US spelling check and the external pair comparisons. The larger model takes more memory and computation. No trial model is downloaded during installation.
+
 ### Choosing a sense inventory
 
 Would a different dictionary or a larger model choose meanings more reliably? We compared these alternatives on development sentences using the engine at [7654504](https://github.com/rohitdotonl/lexcore/tree/7654504). No change to the installed engine followed from these experiments.
