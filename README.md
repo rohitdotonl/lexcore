@@ -130,6 +130,10 @@ For a sentence containing an expression, look at `expression` before the single-
 
 With the enriched data, try `engine.lookup("turned", context="She turned the light off.")` or enter `turned the light off` directly. LexCore checks for a separable reading of *turn off* and can also match the expression from *off*. This covers pronouns and some short noun phrases. A preposition, long object or ambiguous verb can still cause a miss. Punctuation such as a full stop prevents a phrase from spanning two sentences. Pass the returned phrase definition as context when opening the link.
 
+Use the comparison’s `senseId` to open its exact reading. The selector checks the part of speech and evidence in the definitions, favours reciprocal links and skips ties, duplicate glosses, inflection pointers and readings marked obsolete or otherwise unsuitable for a general comparison. A related meaning can still differ in scope, register or grammar.
+
+Run `PYTHONPATH=engine python3 -m builders.comparison_audit` to check the links. On the enriched study list the stricter rules reduced comparisons from 1,102 across 656 words to 864 across 531. All 864 matched the target ID and definition, including 317 where a plain lookup would have selected another meaning. This verifies navigation and wording. It does not establish that the two words are interchangeable.
+
 ## Vocabulary helpers
 
 `engine.suggest("f", limit=3)` returns up to three matches from the first letter. Read the words from `suggestions` and their parts of speech from `parts`, keyed by word. The default limit is eight. For a single letter, LexCore puts an exact match first and uses word frequency where available to rank the remaining words. Longer prefixes can also match phrases.
@@ -188,7 +192,7 @@ The audit supplies the headword and grammatical category, leaves both sentences 
 
 On the enriched installation with vectors at `ef03c5a`, LexCore got 380 of 638 development pairs right and 842 of 1,400 test pairs (60.1%). The balanced test set gave 290 of 700 same-meaning pairs and 552 of 700 different-meaning pairs. One pair had no answer. The audit masked overlapping examples in 602 test pairs. Always predicting the same label scores 50%. These figures measure sense consistency on external labels, separately from exact definition recovery. Future comparisons on this published split are regression checks.
 
-On the enriched installation with the optional sense pass, WiC test agreement rose from 854 to 955 of 1,400 (61.0% to 68.2%). Agreement on same-meaning pairs rose from 295 to 398 of 700. Different-meaning pairs slipped from 559 to 557 of 700. The audit masked overlapping examples on 602 pairs and missed one pair entirely. For a comparison with vectors alone, add `--without-senses`. The test set has been used for repeated evaluation.
+On the enriched installation with the optional sense pass, WiC test agreement rose from 854 to 955 of 1,400 (61.0% to 68.2%). Agreement on same-meaning pairs rose from 295 to 398 of 700. Different-meaning pairs slipped from 559 to 557 of 700. The audit masked overlapping examples on 602 pairs and missed one pair entirely. Development agreement was 446 of 638. The internal context check rose from 1,135 to 1,554 of 2,500. For a comparison with vectors alone, add `--without-senses`. The test set has been used for repeated evaluation.
 
 ### Wikipedia contexts
 

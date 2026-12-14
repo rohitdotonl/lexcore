@@ -2,6 +2,7 @@
 import re
 
 from .explanations import circular
+from .comparison import select
 from .ranking import tokens
 from .vocabulary import example_forms
 from .usage import guidance
@@ -37,7 +38,6 @@ def passage(db, word, sense):
 
 def alternatives(engine, word, pos, sense):
     """Compare a linked reading, never blindly take a synonym's first sense."""
-    query = tokens(sense["definition"]) - tokens(word)
     found = []
     seen = set()
     for label in (sense["synonyms"] + sense.get("peers", []))[:10]:
@@ -51,18 +51,12 @@ def alternatives(engine, word, pos, sense):
         other = engine.lookup(term, pos=pos, exact=True, example_limit=1)
         if other.get("key") != term:
             continue
-        choices = []
-        for group in other["groups"]:
-            for alt in group["senses"]:
-                shared = (tokens(alt["definition"]) - tokens(term)) & query
-                reciprocal = word in alt["synonyms"]
-                if len(shared) >= 2 or (reciprocal and shared):
-                    choices.append((len(shared) + 2 * reciprocal, alt))
-        if not choices:
+        readings = [s for group in other["groups"] for s in group["senses"]]
+        best = select(word, sense, term, readings)
+        if best is None:
             continue
-        _, best = max(choices, key=lambda item: item[0])
         found.append(dict(word=term, senseId=best["id"], definition=best["definition"],
-                          tags=best["tags"], examples=best["examples"],
+                          tags=best["tags"], usageLabels=best["usageLabels"], examples=best["examples"],
                           exampleSources=best["exampleSources"], source=best["source"]))
         if len(found) == 3:
             break
