@@ -30,12 +30,18 @@ def marked(word, text):
     return text[: hit.start()] + "*" + hit[0] + "*" + text[hit.end() :]
 
 
+OLDER_USAGE = frozenset({"obsolete", "archaic", "dated"})
+
+
 def close_readings(first, second, excluded):
     """Flag a close pair after a real model comparison. Scores are not probabilities."""
-    if not 0 <= first["contextScore"] - second["contextScore"] <= 5:
+    # Offer a short fallback for older language without changing historical lookups.
+    older = OLDER_USAGE.intersection(first["tags"])
+    limit = 15 if older else 5
+    if not 0 <= first["contextScore"] - second["contextScore"] <= limit:
         return False
-    for sense in (first, second):
-        if sense.get("inflection") or excluded.intersection(sense["tags"]):
+    for sense, blocked in ((first, excluded - older), (second, excluded)):
+        if sense.get("inflection") or blocked.intersection(sense["tags"]):
             return False
         if set(sense["tags"]) & {"offensive", "vulgar", "derogatory", "slur"}:
             return False

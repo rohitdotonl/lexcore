@@ -87,7 +87,7 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 - A short definition can include `glossReading` with the supporting term’s word, pos, id, definition and source. For *visibility*, “The condition of being visible” can expand *visible* to “Able to be seen.” This requires an explicit pattern and a single eligible reading in the target category. The term explains part of the definition and may have a different grammatical role.
 - A capitalised query such as *March* can add a proper name alongside *march*. In mixed entries use each group's optional `spelling` for display and for study requests with a sense ID. The lookup key stays lowercase. Word-level frequency, family and expressions describe the shared key. Avoid applying those to an individual name. Use `pos="name"` to request a name directly.
 - With optional syntax, `formAlternativeId` on the leading group can point to a verb form in another group when a sentence suggests an *-ed* or *-ing* verb. Only show it when the matching form and its `baseWord` are present. First choices stay in place.
-- A group can include `alternativeId` when the first two meanings are close in context and both are in the response. It identifies the second sense. Clients can offer that reading without another lookup. The score gap is a heuristic and carries no probability guarantee.
+- A group can include `alternativeId` when the first two meanings are close in context and both are in the response. An obsolete, archaic or dated first reading allows a wider score gap for an unmarked alternative (15 points instead of 5). It identifies the second sense. Clients can offer that reading without another lookup. The score gap is a heuristic and carries no probability guarantee.
 - Sense fields include id, definition, tags, usageLabels, examples, synonyms, antonyms, regions, source and exampleSources. Optional fields include summary, contextScore and wordnetCount. Pass fields as a list to restrict sense output. The ID is always returned. Set example_limit=None in Python for all retained examples. Source data may itself be truncated. IDs depend on normalized headword, part of speech and definition, so ordering changes preserve them and edited glosses get new IDs.
 - The enriched profile also uses Wiktionary, EnglishCue, Simple English Wiktionary, Open English WordNet, Tatoeba and editorial examples. Older imported multiword entries combine sources under simple/wn. For ambiguous readings, a regional IPA supplement can fill a gap when exactly one transcription agrees with that lexical entry, ignoring syllable separators and tie bars. Synthetic voices can still mispronounce unusual words. The optional wordnetCount is matched conservatively by overlapping glosses.
 - In the enriched profile, frequency comes from wordfreq. English Zipf scores of 5 and above are labeled very common, 4 to under 5 common, 3 to under 4 less common and lower values rare. CEFR-J and Octanove levels apply to the word and part of speech. Neither field is a rating of an individual sense. Missing values stay null.
@@ -706,6 +706,35 @@ An inherited meaning exposes `sourceSpelling` and, when a spelling label has bee
 Run `PYTHONPATH=engine python3 -m builders.phrase_audit` on enriched data. With local vectors, the new matcher linked the expected expression in 35 of 36 dictionary examples with intervening words, up from zero. It chose the exact source meaning in 29 of 36. Each tested sentence was removed from example scoring. This is a small development sample drawn from the same dictionary and excludes cases the extraction rules cannot recognise.
 
 A separate mechanical check inserted a pronoun into each of 106 indexed expressions labelled separable and selected each end in turn. All 212 checks returned the expected phrase and a compatible reading. This tests lookup mechanics only. Some generated combinations would be unnatural in conversation.
+
+### Blind noun reading pilot
+
+Can the dictionary pick an acceptable definition in a sentence from outside its examples? The [pilot labels](builders/noun_pilot) use LexCore meaning IDs. One AI reviewer saw the target, sentence and shuffled definitions before seeing the predictions. The reviewer could select several answers, mark the noun meaning missing or mark the context unclear. These are development judgments. The original treebanks supply the text and grammatical categories only. Independent human review is still needed.
+
+| Source | Scored / sampled | Default noun | Noun in context | Within first two nouns |
+|---|---:|---:|---:|---:|
+| EWT | 18 / 20 | 15 | 13 | 17 |
+| GUM | 18 / 20 | 14 | 14 | 17 |
+| PUD | 19 / 20 | 12 | 16 | 18 |
+| Total | 55 / 60 | 41 | 43 | 52 |
+
+At [fe35bc1](https://github.com/rohitdotonl/lexcore/tree/fe35bc1), adding context corrected seven first choices and lost five. Automatic category selection also scored 43/55. Exactly one answer was accepted on 40 items, of which the engine recovered 31. Fifteen allowed multiple answers. Four lacked a fitting noun option and one lacked sufficient context. A missing option can reflect a category mismatch, as with an attributive adjective. First-two coverage assumes the reader examines both definitions.
+
+Use the three pinned English test files linked under grammatical categories above. Each file contributes a deterministic sample with one sentence per selected headword, 6–28 whitespace-separated words, a noun in base form and 2–6 readings without inflection entries. The sampler rejects normalized exact matches with examples under that noun. It does not detect paraphrases or pretraining overlap. The sample favours smaller entries and does not measure UK/US parity.
+
+```sh
+for split in EWT GUM PUD; do
+  PYTHONPATH=engine python3 -m builders.noun_audit "$split.conllu" --answers "builders/noun_pilot/$split.json"
+done
+```
+
+For a new local review, omit `--answers` and choose a new `--seed`. Read the packet before running predictions. Repeat the same command with `--choices` and a quoted space-separated list, one answer per item, using letters such as `A` or `BD`, `missing` or `unclear`. Save the resulting JSON and pass it to `--answers`. Use the same dictionary build for packet generation and recording. A different seed can draw overlapping words. Keep source sentences and packets local. The published files contain only sentence fingerprints, status and accepted IDs.
+
+### Alternatives for older usage
+
+On the noun pilot, *noon* and *discrimination* triggered obsolete definitions in contemporary contexts. A trial penalising obsolete readings changed 97 first choices across the fixed reserved examples. It corrected 34, lost 34 and missed the reference both ways in 29. We retained the original order.
+
+Instead, when the first sense is obsolete, archaic or dated, the engine can offer the second meaning if it clears the usual filters and fits in 100 characters. Rare, historical or offensive alternatives remain excluded. Run both `builders.error_audit` buckets below with `--older` to count these offers. Of 184 offers, 81 retained the reference in first place and 49 surfaced it second. In 54 cases neither matched. This measures available API choices. A client may hide a preview, for example on a linked form. First-choice accuracy is unchanged.
 
 ### Close verb meanings
 

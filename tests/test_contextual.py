@@ -89,6 +89,18 @@ class ContextualTests(TestCase):
                        dict(definition="Synonym of style.")):
             self.assertFalse(contextual.close_readings(a, dict(b, **change), {"rare"}))
 
+    def test_older_reading_can_offer_a_short_unmarked_alternative(self):
+        excluded = {"obsolete", "archaic", "dated", "rare"}
+        b = {"tags": [], "contextScore": 4, "definition": "A promise."}
+        for tag in contextual.OLDER_USAGE:
+            a = {"tags": [tag], "contextScore": 19, "definition": "A pledge."}
+            self.assertTrue(contextual.close_readings(a, b, excluded))
+            self.assertFalse(contextual.close_readings(dict(a, contextScore=20), b, excluded))
+            self.assertFalse(contextual.close_readings(dict(a, tags=[tag, "rare"]), b, excluded))
+            for blocked in (tag, "rare", "offensive"):
+                self.assertFalse(contextual.close_readings(a, dict(b, tags=[blocked]), excluded))
+            self.assertFalse(contextual.close_readings(a, dict(b, definition="a" * 101), excluded))
+
     def test_alternative_id_must_be_on_the_same_page(self):
         def close(model, pairs, *args):
             pairs[0][0]["contextScore"] = 10
