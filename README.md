@@ -379,6 +379,24 @@ PYTHONPATH=engine python3 -m builders.sense_audit --bucket 0 --replay
 PYTHONPATH=engine python3 -m builders.sense_audit --bucket 1 --replay
 ```
 
+### Short forms and competing meanings
+
+The [linked sense check](builders/linked_sense_audit.py) covers 1,097 alphabetic headwords in the enriched installation. It scans for entries containing short forms or synonym links. In a grammatical category with at least one resolved link and a competing reading, it takes the first eligible source sentence per sense. It excludes shared examples, inflections and AI examples, hides the target sentence, supplies the part of speech and checks the first ID. The dictionary supplies the labels, so inaccurate source assignments and overlapping meanings can affect the results.
+
+| Local model input | Linked meaning, 478 | Other meaning, 1,934 | Total, 2,412 |
+|---|---:|---:|---:|
+| Original text, as shipped | 316 | 1,257 | 1,573 |
+| Expand short links and synonyms | 389 | 1,228 | 1,617 |
+| Expand only with word overlap | 334 | 1,251 | 1,585 |
+
+The experiment replaces a pointer in the model prompt with its target label and a linked definition of up to 170 characters. The last row requires at least one shared content word beyond the headword. Both variants helped linked senses at the expense of other readings. On WiC and MCL-WiC development pairs, the original scored 453 and 758, expansion scored 452 and 758, and the overlap rule scored 453 and 756. We kept the original input in normal lookups.
+
+```sh
+PYTHONPATH=engine python3 -m builders.linked_sense_audit
+PYTHONPATH=engine python3 -m builders.linked_sense_audit --mode expand
+PYTHONPATH=engine python3 -m builders.linked_sense_audit --mode overlap
+```
+
 ### External same-meaning check
 
 [WiC 1.0 by Pilehvar and Camacho-Collados](https://pilehvar.github.io/wic/) asks whether two sentences use a noun or verb in the same sense. For noncommercial evaluation, download the authors’ archive under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) and run the following commands. The archive is never installed or distributed with LexCore.
