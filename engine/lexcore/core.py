@@ -1871,12 +1871,22 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                     sense_model, pairs, source, evidence, context, span, clusters
                 )
 
+            def base_candidates(pos, sense):
+                # Compare a verified participle via its lemma without replacing its form link.
+                base = vocabulary.form_reference(db, source, pos, sense)
+                if not base:
+                    return []
+                return [(s, None) for entry in decoded_entries(entry_rows(db, base))
+                        if entry["pos"] == pos for s in entry["senses"] if not s.get("inflection")]
+
             ranked = rank(selected)
             uncertain_pos = not ranked or predicted is None or (pos_margin is not None and pos_margin < 1.5)
             if uncertain_pos and not requested_pos and len(ordered) >= 2:
-                threshold = 1.5 if not ranked else 2.5
+                # A third category adds competing definitions to the same prompt.
+                threshold = 2.5 if ranked else (2.0 if len(ordered) >= 3 else 1.5)
                 if contextual.rescue_pos(
-                    sense_model, ordered, source, evidence, context, span=span, threshold=threshold
+                    sense_model, ordered, source, evidence, context, span=span, threshold=threshold,
+                    base_candidates=base_candidates,
                 ):
                     selected = ordered[0][1]
                     ranked = rank(selected)

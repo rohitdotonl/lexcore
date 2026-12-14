@@ -355,7 +355,11 @@ Binary accuracy rose from 7,945 to 8,510 of 9,493. The first name choice had 93.
 
 The optional [grammar model](engine/lexcore/syntax.py) learns from the [English Web Treebank training split](builders/syntax.py). It uses the target spelling, nearby words, word endings and common grammatical categories. When the target repeats or the predicted category is unavailable, the previous ranking stays in place. Explicit definitions and selected categories take priority.
 
-These tests used the enriched dictionary with vectors on Linux ARM64 at [533304b](https://github.com/rohitdotonl/lexcore/tree/533304b), before the first-reading review. Each cell counts correct first categories. The pooled result weights every word occurrence equally.
+For a spelling missing from the model’s hint table, the classifier combines suffix and nearby-word evidence with a dictionary grammar score. When the grammar score favours a noun but the classifier prefers another available category, the grammar weight drops from 0.65 to 0.30. This adjustment skips entries where any category starts with an inflection. The local syntax model and its verified digest are unchanged.
+
+With the enriched data and sentence scoring disabled, the change raised correct first categories from 18,951 to 18,974 across 20,346 ambiguous tokens in the pinned test files below. EWT rose from 6,492 to 6,496, GUM from 7,037 to 7,047 and PUD from 5,422 to 5,431. The comparison used the same installed model for both runs.
+
+The earlier comparison below used the enriched dictionary with vectors on Linux ARM64 at [533304b](https://github.com/rohitdotonl/lexcore/tree/533304b), before the first-reading review. Each cell counts correct first categories. The pooled result weights every word occurrence equally.
 
 | English test split | Ambiguous words | No sentence | Previous context ranking | With grammar upgrade |
 |---|---:|---:|---:|---:|
@@ -378,6 +382,18 @@ PYTHONPATH=engine python3 -m builders.pos_audit en_{ewt,gum,pud}-ud-test.conllu
 With `--senses`, LexCore first selects a grammatical category and then compares candidate definitions against the sentence. For example, *bank* can refer to a financial institution or the land beside a river even when both readings are nouns. To compare results in Python, open a second reader with `LexCore(use_senses=False)` to disable both optional steps. Use `LexCore(use_syntax=False)` to disable just the grammar upgrade or `LexCore(use_senses=False, use_syntax=True)` to disable just the definition comparison.
 
 The CPU worker uses a locally converted [Ettin model](https://huggingface.co/sign/Ettin-150m-WSD). It starts with up to eight definitions within a 256-token input. For a single recognised inflection it keeps the original sentence. It starts with four readings when the leading dictionary score is at least two points ahead, otherwise up to eight. A close result can trigger one more comparison against unscored definitions. Explicit form links, selected definitions and ordinary lookups without context bypass this step. Ambiguous repetitions and a “none of the above” decision leave the previous ranking in place. A reader reuses its worker until it closes. The Python integration was tested on Linux ARM64. A mobile or browser host would need its own inference runtime or access to the local engine.
+
+If the first category is uncertain, one additional prompt can compare up to three categories. It includes at most three definitions per category and eight in total. A challenger must beat the leading category by 1.5 points for two categories or 2 for three. When the first comparison already ranked definitions, the required margin is 2.5. An incomplete response leaves the order unchanged. If a leading verb ending in *-ed* or *-ing* has only inflection pointers, LexCore can compare definitions from the verified base verb while keeping the original form links. Selecting a category explicitly bypasses this comparison.
+
+On a fixed sample from [c3af5b8](https://github.com/rohitdotonl/lexcore/tree/c3af5b8), the category comparison and syntax adjustment together raised exact first choices from 890 to 895. The comparison alone reached 894. These are development checks on the first cases in dictionary order. They do not estimate accuracy on new text.
+
+| Masked examples | Exact first ID before → after | Wrong category before → after | Target second in leading group |
+|---|---:|---:|---:|
+| Reserved bucket 0 (500) | 337 → 339 | 31 → 29 | 83 both times |
+| Reserved bucket 1 (500) | 356 → 357 | 30 → 28 | 69 both times |
+| Study words (300) | 197 → 199 | 18 → 16 | 57 both times |
+
+The sample used `grammar_audit.held_out` and `context_audit.audit` with example placement corrections disabled during selection. Each lookup masked the tested sentence using `context_audit.ranked_groups`. With the offline 150M model on Linux x86-64, the pooled median was 76.3 ms in both runs after ten warmup lookups. The study subset’s 95th percentile rose from 267.8 to 294.4 ms. Timing varies with load.
 
 On this Linux ARM64 installation, data, code, native packages and Lemma together occupied about 1.35 GB before audio caching. The worker consumes additional RAM. The full installer and test procedure are in the [build guide](builders/README.md#optional-offline-sense-model).
 

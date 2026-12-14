@@ -159,6 +159,11 @@ def preferred_with_margin(model, word, context, evidence, groups, grammar_scores
     if grammar_scores:
         familiar = word in model[0]
         weight = 0.1 if familiar else 0.65
+        # For an unfamiliar spelling, let the suffix and neighbouring tags
+        # challenge a noun default. Leave explicit form links alone.
+        if (not familiar and best != "noun" and grammar_scores.get("noun") == 0
+                and not any(pairs[0][0].get("inflection") for pairs in groups.values())):
+            weight = 0.3
         scores = {
             pos: value + weight * grammar_scores.get(pos, 0)
             + (0 if familiar else 0.25 * groups[pos][0][0].get("contextScore", 0))

@@ -207,6 +207,41 @@ class ContextualTests(TestCase):
         self.assertTrue(contextual.rescue_pos(worker, ordered, "can", "Can you help?", "Can you help?"))
         self.assertEqual(ordered[0][0], "verb")
 
+    def test_rescue_third_category_in_one_bounded_prompt(self):
+        groups = [(pos, [({"definition": pos + str(i)}, None) for i in range(4)])
+                  for pos in ("noun", "verb", "adj", "adv")]
+        worker = Mock(return_value=[1, 0, 0, 2, 1, 1, 0, 3, -1])
+        line = "The brief meeting ended early."
+        self.assertTrue(contextual.rescue_pos(worker, groups, "brief", line, line))
+        worker.assert_called_once_with("The *brief* meeting ended early.",
+                                       ["noun0", "noun1", "noun2", "verb0", "verb1",
+                                        "verb2", "adj0", "adj1"])
+        self.assertEqual([g[0] for g in groups], ["adj", "noun", "verb", "adv"])
+
+    def test_finite_form_with_lexical_senses_keeps_its_pronunciation(self):
+        verbs = [({"definition": "simple past of read", "inflection": True}, None),
+                 ({"definition": "To interpret"}, None)]
+        groups = [("verb", verbs), ("noun", [({"definition": "A reading"}, None)])]
+        worker = Mock()
+        line = "I read yesterday."
+        self.assertFalse(contextual.rescue_pos(worker, groups, "read", line, line))
+        worker.assert_not_called()
+
+    def test_rescue_keeps_form_link_and_rejects_truncation(self):
+        form = {"definition": "past participle of tire", "inflection": True}
+        verbs = [(form, None)]
+        groups = [("verb", verbs), ("adj", [({"definition": "Sleepy"}, None)])]
+        line = "The tired child sat down."
+        worker = Mock(return_value=[0, 3])
+        base = Mock(return_value=[({"definition": "To exhaust"}, None)])
+        self.assertFalse(contextual.rescue_pos(worker, groups, "tired", line, line,
+                                              base_candidates=base))
+        worker.return_value = [0, 3, -1]
+        self.assertTrue(contextual.rescue_pos(worker, groups, "tired", line, line,
+                                             base_candidates=base))
+        self.assertEqual(worker.call_args.args[1], ["To exhaust", "Sleepy"])
+        self.assertIs(groups[1][1][0][0], form)
+
     def test_lookup_span_validation_and_disambiguation(self):
         with LexCore() as engine:
             for bad in ([0], (3, 3), (-1, 2), (0, 99), ("0", "3")):

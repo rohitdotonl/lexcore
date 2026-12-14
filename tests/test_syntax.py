@@ -30,6 +30,17 @@ class SyntaxTests(TestCase):
         model[0]["quiet"] = "NOUN"
         self.assertEqual(syntax.preferred(model, *args), "noun")
 
+    def test_suffix_can_outweigh_noun_default_for_unseen_word(self):
+        model = ({}, {"3ous": [0, 0, 2, 0]})
+        groups = {"noun": [({}, None)], "adj": [({}, None)]}
+        line = "A luminous sign."
+        args = ("luminous", line, line, groups, {"noun": 0, "adj": -4})
+        best, margin = syntax.preferred_with_margin(model, *args)
+        self.assertEqual(best, "adj")
+        self.assertAlmostEqual(margin, 0.8)
+        groups["noun"][0][0]["inflection"] = True
+        self.assertEqual(syntax.preferred(model, *args), "noun")
+
     def test_original_form_drives_the_prediction(self):
         scores = ({}, {"wbooks": [0, 4, 0, 0], "wbook": [5, 0, 0, 0]})
         pos = syntax.preferred(

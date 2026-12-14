@@ -122,13 +122,31 @@ def rank_sentence(predict, pairs, word, evidence, original, span=None, clusters=
     return refine(predict, pairs, form, original, limit=4 if clear else 8, clusters=clusters)
 
 
-def rescue_pos(predict, ordered, word, evidence, original, span=None, *, threshold=1.5):
-    """Compare the top two POS groups when the leading POS abstained or was uncertain."""
+def rescue_pos(predict, ordered, word, evidence, original, span=None, *, threshold=1.5,
+               base_candidates=None):
+    """Compare up to three categories in one prompt, retaining the original sense lists."""
     if len(ordered) < 2:
         return False
-    top_pos, top_pairs = ordered[0]
-    alt_pos, alt_pairs = ordered[1]
-    if top_pairs[0][0].get("inflection") or alt_pairs[0][0].get("inflection"):
+    # A finite form can encode tense and pronunciation even when the same
+    # group also has lexical senses (e.g. "I read yesterday").
+    if ordered[0][1] and ordered[0][1][0][0].get("inflection"):
+        if ordered[0][0] != "verb" or not word.endswith(("ed", "ing")):
+            return False
+    candidates = []
+    owners = []
+    for index, (pos, pairs) in enumerate(ordered[:3]):
+        choices = [pair for pair in pairs if not pair[0].get("inflection")]
+        if not choices and index == 0:
+            if not base_candidates or not pairs:
+                return False
+            choices = base_candidates(pos, pairs[0][0])
+            if not choices:
+                return False
+        # Reserve at least two slots for the third category.
+        choices = choices[:min(3, 8 - len(candidates))]
+        candidates.extend(choices)
+        owners.extend([index] * len(choices))
+    if not owners or owners[-1] == 0:
         return False
     if span is not None:
         line = marked(word, original, span=span)
@@ -139,21 +157,16 @@ def rescue_pos(predict, ordered, word, evidence, original, span=None, *, thresho
         line = marked(form, original) if form else ""
     if not line:
         return False
-    top_cands = [p for p in top_pairs if not p[0].get("inflection")][:3]
-    alt_cands = [p for p in alt_pairs if not p[0].get("inflection")][:3]
-    if not top_cands or not alt_cands:
-        return False
-    combined = top_cands + alt_cands
-    options = definitions(combined)
-    if len(options) != len(combined):
+    options = definitions(candidates)
+    if len(options) != len(candidates):
         return False
     values = predict(line, options)
     if not valid_scores(values, len(options)) or len(values) != len(options) + 1:
         return False
-    top_scores = values[: len(top_cands)]
-    alt_scores = values[len(top_cands) : len(options)]
-    if max(alt_scores) - max(top_scores) >= threshold:
-        ordered[0], ordered[1] = ordered[1], ordered[0]
+    winner = max(range(len(options)), key=values.__getitem__)
+    index = owners[winner]
+    if index and values[winner] - max(values[:owners.count(0)]) >= threshold:
+        ordered.insert(0, ordered.pop(index))
         return True
     return False
 
