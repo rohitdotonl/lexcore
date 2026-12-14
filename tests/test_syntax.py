@@ -69,6 +69,10 @@ class SyntaxTests(TestCase):
             if not reader.syntax_model:
                 self.skipTest("Optional syntax weights required")
             for word, sentence, pos in [
+                ("lives", "He lives in Leeds.", "verb"),
+                ("lives", "We saved three lives.", "noun"),
+                ("leaves", "She leaves tomorrow.", "verb"),
+                ("leaves", "The leaves turned red.", "noun"),
                 ("rose", "The sun rose at six.", "verb"),
                 ("rose", "The red rose was beautiful.", "noun"),
                 ("fast", "He runs very fast.", "adv"),

@@ -20,7 +20,7 @@ A fresh install downloads about 606 MB from 14 source files and takes several mi
 
 For optional offline semantic ranking, replace `| bash` in the install command with `| bash -s -- --semantic`. This downloads about 31 MB of pinned [MinishLab English embeddings](https://huggingface.co/minishlab/potion-base-8M) and builds a local search index. Allow about 42 MiB of additional disk space for the full edition or 35 MiB for compact. Once installed, ordinary updates reuse the model. No account, hosted inference or API key is required.
 
-For a lightweight grammar upgrade, use `| bash -s -- --syntax`. This selects the part of speech from a sentence, as in *The sun rose at six* and *The red rose was beautiful*. It needs the full dictionary and adds about 2.4 MB. It works without the vector index or a separate inference runtime. The shell installer upgrades compact data to full.
+For a lightweight grammar upgrade, use `| bash -s -- --syntax`. This selects the part of speech from a sentence, as in *The sun rose at six* and *The red rose was beautiful*. It can also recognise a common form like *asked* or *books* without a sentence when the dictionary confirms the base word. It needs the full dictionary and adds about 2.4 MB. It works without the vector index or a separate inference runtime. The shell installer upgrades compact data to full.
 
 For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the grammar upgrade, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain installed options. If you installed the sense model before the grammar upgrade, run the installer once with `--syntax` to add it.
 
@@ -179,23 +179,38 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 ### Study coverage
 
-When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 127 AI-assisted choices, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
+When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 155 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
 
-The enriched dictionary includes 789 prewritten AI practice sentences for 263 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
+The enriched dictionary includes 858 prewritten AI practice sentences for 286 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
 
 The following results cover the **first reading of each of the 2,637 enriched study words**. They describe availability. The wider dictionary and later meanings can still lack examples. A definition question can be available even when an example is too short or too long for a sentence question.
 
 | Feature | Before the reading review | After |
 |---|---:|---:|
 | At least one example | 2,384 | 2,637 |
-| Three distinct examples | 1,088 | 1,279 |
-| Sentence question | 1,892 | 2,113 |
+| Three distinct examples | 1,088 | 1,280 |
+| Sentence question | 1,892 | 2,111 |
 | Either type of question | 2,633 | 2,637 |
 | Explain simply | 267 | 320 |
 
-There are 2,631 definition questions. Of the 320 plain explanations, 270 are original AI paraphrases, 46 use Simple English and four use whole-definition rules. The first readings include 262 with AI practice sentences. One additional set is available on a different reading. The example checks verify the intended sense ID, matching word, source and exact reconstruction from the blanked prompt. A separate model pass flagged possible mismatches for review. Matching a model prediction cannot certify editorial quality.
+There are 2,631 definition questions. Of the 320 plain explanations, 270 are original AI paraphrases, 46 use Simple English and four use whole-definition rules. The first readings include 261 with AI practice sentences. The other sets cover additional meanings and regional spellings. With the latest first choices, two fewer words have sentence prompts and one more has three examples. The example checks verify the intended sense ID, matching word, source and exact reconstruction from the blanked prompt. A separate model pass flagged possible mismatches for review. Matching a model prediction cannot certify editorial quality.
 
-Reproduce these counts with `PYTHONPATH=engine python3 -m builders.coverage`. Run `PYTHONPATH=engine python3 -m builders.regional_audit` for the 87 listed UK/US spelling pairs. Of 174 first readings, all had both transcriptions, 150 had examples, and 61 had three. None was just a redirect to its partner or carried the opposite region’s label. This checks transcription presence, not phonetic accuracy.
+Reproduce these counts with `PYTHONPATH=engine python3 -m builders.coverage`. Run `PYTHONPATH=engine python3 -m builders.regional_audit` for the 87 listed UK/US spelling pairs. Of 174 first readings, all had both transcriptions and examples, and 87 had three examples. The first category matches across 86 pairs. *Cheque* opens on a noun and *check* on a verb. None was just a redirect to its partner or carried the opposite region’s label. This checks transcription presence, not phonetic accuracy.
+
+### Looking up a word on its own
+
+The full dictionary preserves separate noun and verb roots for forms such as *lives* and *leaves*. This keeps the matching pronunciation and link available when changing category. With the grammar upgrade, the most frequent training category for a spelling seen at least three times can promote a verified form. The link needs a matching definition, a form index record and a base entry. Learner-level headwords and editorial choices take priority. No definition model runs on a bare word.
+
+The word-only audit uses the three pinned test files below. It hides the sentence and measures how often the first result fits the original use. It counts occurrences, so a common word can appear many times. In the subset of plural or conjugated nouns and verbs with a different alphabetic ASCII lemma, both the category and the first reading’s base link or resolved headword must match the treebank. A correct category does not establish the exact meaning.
+
+| Split | Category without upgrade | Category with upgrade | Category and base without | Category and base with |
+|---|---:|---:|---:|---:|
+| EWT | 5,330 / 6,867 | 5,784 / 6,867 | 618 / 1,596 | 1,218 / 1,596 |
+| GUM | 5,768 / 7,617 | 6,306 / 7,617 | 997 / 2,421 | 1,693 / 2,421 |
+| PUD | 4,282 / 5,856 | 4,759 / 5,856 | 839 / 1,936 | 1,420 / 1,936 |
+| Total | 15,380 / 20,340 | 16,849 / 20,340 | 2,454 / 5,953 | 4,331 / 5,953 |
+
+Add `--word-only` to both audit commands below. Both columns use the same updated dictionary. Preserving separate roots added two eligible GUM occurrences relative to the older table. We examined development examples and monitored test aggregates while refining the rule. Unseen texts may differ.
 
 ### Choosing the part of speech
 

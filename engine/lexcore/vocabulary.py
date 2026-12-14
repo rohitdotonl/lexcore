@@ -153,6 +153,21 @@ def form_reference(db, word, pos, sense):
     return None
 
 
+def split_form(db, word, entries):
+    """Keep both readings of forms like lives when the noun and verb roots differ."""
+    if not {"noun", "verb"} <= {e["pos"] for e in entries}:
+        return False
+    roots = {"noun": set(), "verb": set()}
+    for entry in entries:
+        pos = entry["pos"]
+        if pos in roots:
+            for sense in entry["senses"]:
+                if base := form_reference(db, word, pos, sense):
+                    roots[pos].add(base)
+    return (len(roots["noun"]) == len(roots["verb"]) == 1
+            and roots["noun"] != roots["verb"])
+
+
 def base_reading(engine, word, base, pos, sentence):
     """Keep the attested part of speech when following one form in context."""
     from . import contextual, core

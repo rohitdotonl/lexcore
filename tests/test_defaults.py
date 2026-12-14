@@ -50,3 +50,35 @@ class FirstReadingTest(TestCase):
             self.assertIsNone(card["prompt"])
             self.assertEqual(card["recall"]["text"], card["sense"]["explanation"]["text"])
             self.assertEqual(card["recall"]["source"], "lexcore-ai")
+
+    def test_different_bases_survive_with_both_pronunciations(self):
+        for word, noun, verb in (("lives", "life", "live"), ("leaves", "leaf", "leave"),
+                                 ("does", "doe", "do")):
+            with self.subTest(word=word):
+                for pos, root in (("noun", noun), ("verb", verb)):
+                    result = self.engine.lookup(word, pos=pos, limit=1)
+                    self.assertEqual(result["key"], word)
+                    self.assertEqual(result["groups"][0]["senses"][0]["baseWord"], root)
+        for pos, vowel in (("noun", "aɪ"), ("verb", "ɪ")):
+            for row in self.engine.pronounce("lives", pos=pos)["regions"]:
+                self.assertIn(vowel, row["ipa"])
+
+    def test_second_category_also_keeps_editorial_sense(self):
+        for word, (pos, target) in defaults.SECONDARY.items():
+            first = self.engine.lookup(word, pos=pos)["groups"][0]["senses"][0]
+            self.assertEqual(first["id"], target)
+
+    def test_inflections_keep_dictionary_labels_and_other_meanings(self):
+        self.engine.syntax_model = (dict(asked="VERB", came="VERB", books="NOUN",
+                                         attached="VERB", won="VERB"), {})
+        for word, root in (("asked", "ask"), ("came", "come"), ("books", "book"), ("won", "win")):
+            with self.subTest(word=word):
+                result = self.engine.lookup(word)
+                group = result["groups"][0]
+                self.assertEqual(group["senses"][0]["baseWord"], root)
+                filtered = self.engine.lookup(word, pos=group["pos"])
+                self.assertEqual(filtered["groups"][0]["senses"][0]["baseWord"], root)
+                self.assertEqual(result["regions"], group["regions"])
+        self.assertEqual(self.engine.lookup("attached")["groups"][0]["pos"], "adj")
+        books = self.engine.lookup("books", pos="noun")["groups"][0]["senses"]
+        self.assertTrue(any("Accounting" in s["definition"] for s in books))

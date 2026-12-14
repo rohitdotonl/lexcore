@@ -15,7 +15,7 @@ SPLITS = {
 }
 
 
-def tokens(lines):
+def tokens(lines, *, lemmas=False):
     text = ""
     for line in lines:
         if line.startswith("# text = "):
@@ -24,7 +24,7 @@ def tokens(lines):
         elif not line.strip():
             text = ""
         elif text and line[0].isdigit():
-            number, form, _, tag, *_ = line.split("\t")
+            number, form, lemma, tag, *_ = line.split("\t")
             word = form.casefold()
             if (
                 number.isdecimal()
@@ -35,16 +35,17 @@ def tokens(lines):
                 and 3 <= len(words) <= 100
                 and words.count(word) == 1
             ):
-                yield word, text, tag.lower()
+                row = word, text, tag.lower()
+                yield (*row, lemma.casefold()) if lemmas else row
 
 
-def cases(path):
+def cases(path, *, lemmas=False):
     with path.open("rb") as raw:
         digest = file_digest(raw, "sha256").hexdigest()
     if digest not in SPLITS.values():
         raise ValueError("Use a pinned English development or test file")
     with path.open(encoding="utf-8") as lines:
-        yield from tokens(lines)
+        yield from tokens(lines, lemmas=lemmas)
 
 
 def audit(engine, rows):
@@ -70,13 +71,40 @@ def audit(engine, rows):
     return dict(counts)
 
 
+def word_only(engine, rows):
+    """Score the first category and its headword without supplying the text."""
+    counts = Counter()
+    predictions = {}
+    for word, _, tag, lemma in rows:
+        if word not in predictions:
+            entry = engine.lookup(word, example_limit=0, limit=1)
+            groups = entry.get("groups", [])
+            if len({g["pos"] for g in groups}.intersection(grammar.PARTS)) < 2:
+                predictions[word] = None
+            else:
+                first = groups[0]
+                base = first["senses"][0].get("baseWord", entry["key"])
+                predictions[word] = (first["pos"], base)
+        prediction = predictions[word]
+        if prediction is None:
+            continue
+        counts["ambiguous"] += 1
+        counts["category"] += prediction[0] == tag
+        if word != lemma and lemma.isascii() and lemma.isalpha() and tag in ("noun", "verb"):
+            counts["inflected"] += 1
+            counts["category_and_lemma"] += prediction == (tag, lemma)
+    return dict(counts)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", type=Path, nargs="+")
     parser.add_argument("--baseline", action="store_true")
+    parser.add_argument("--word-only", action="store_true")
     args = parser.parse_args()
     with LexCore(use_senses=False, use_syntax=not args.baseline) as reader:
         if not args.baseline and not reader.syntax_model:
             parser.error("Install --syntax or --senses, or use --baseline")
         for path in args.files:
-            print(path.name, audit(reader, cases(path)), flush=True)
+            measure = word_only if args.word_only else audit
+            print(path.name, measure(reader, cases(path, lemmas=args.word_only)), flush=True)

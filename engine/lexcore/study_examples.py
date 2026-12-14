@@ -1317,4 +1317,120 @@ PRACTICE = {
         "A painting of a warship hung above the fireplace.",
         "His grandfather kept a diary while serving aboard a warship.",
     )),
+    # UK and US first readings.
+    "24290c767f8f4cab3113e09d": ("paediatrician", (
+        "The paediatrician asked how the baby was sleeping.",
+        "Our paediatrician has a box of toys in the waiting room.",
+        "She trained as a paediatrician before joining the clinic.",
+    )),
+    "4d57bfc375d2bf43c785737c": ("pediatrician", (
+        "The pediatrician asked how the baby was sleeping.",
+        "Our pediatrician has a box of toys in the waiting room.",
+        "She trained as a pediatrician before joining the clinic.",
+    )),
+    "542a525f76370c301fee1a79": ("ageing", (
+        "The exhibition explored attitudes to ageing.",
+        "Researchers are studying the effects of ageing on memory.",
+        "The documentary follows three sisters as they reflect on ageing.",
+    )),
+    "ea3b923a50985db69bdb2138": ("aging", (
+        "The exhibition explored attitudes to aging.",
+        "Researchers are studying the effects of aging on memory.",
+        "The documentary follows three sisters as they reflect on aging.",
+    )),
+    "0f5732f623bdc528e5673298": ("cosiness", (
+        "I missed the cosiness of our old kitchen.",
+        "The low ceiling adds to the cosiness of the room.",
+        "They chose the cottage for its cosiness.",
+    )),
+    "53aa159cd32e3469c670a744": ("coziness", (
+        "I missed the coziness of our old kitchen.",
+        "The low ceiling adds to the coziness of the room.",
+        "They chose the cottage for its coziness.",
+    )),
+    "0ed4169327194e29ba025d5f": ("travelling", (
+        "We are travelling by train this weekend.",
+        "Are you travelling alone or with friends?",
+        "She spent a month travelling through Italy.",
+    )),
+    "7a96c63650579e215f7e9cc8": ("traveling", (
+        "We are traveling by train this weekend.",
+        "Are you traveling alone or with friends?",
+        "She spent a month traveling through Italy.",
+    )),
+    "a33c28b0c7dd3e983f7d4b2c": ("travelled", (
+        "The team travelled by bus to the final.",
+        "I have never travelled so far from home.",
+        "We travelled along the coast until sunset.",
+    )),
+    "9c78ece3d5e27eb181d6add7": ("traveled", (
+        "The team traveled by bus to the final.",
+        "I have never traveled so far from home.",
+        "We traveled along the coast until sunset.",
+    )),
+    "4a78dacd7c639ef5e8179ec6": ("anaemia", (
+        "The doctor asked whether I had a history of anaemia.",
+        "Her research focuses on anaemia in young children.",
+        "The clinic offers a blood test for anaemia.",
+    )),
+    "a8bff0595844a84deaf54edf": ("anemia", (
+        "The doctor asked whether I had a history of anemia.",
+        "Her research focuses on anemia in young children.",
+        "The clinic offers a blood test for anemia.",
+    )),
+    "df2e20abe3907559f45c3891": ("grey", (
+        "A grey cat slept on the windowsill.",
+        "The sky turned grey just before noon.",
+        "His hair was already grey when we met.",
+    )),
+    "4c26e5325277bb135a67909d": ("gray", (
+        "A gray cat slept on the windowsill.",
+        "The sky turned gray just before noon.",
+        "His hair was already gray when we met.",
+    )),
+    "f8aab7d5d6f5c5a914a59185": ("counsellor", (
+        "The school counsellor helped me talk about my worries.",
+        "She made an appointment with a grief counsellor.",
+        "The counsellor listened without interrupting.",
+    )),
+    "6267c5cd11b906d1b43ed111": ("counselor", (
+        "The school counselor helped me talk about my worries.",
+        "She made an appointment with a grief counselor.",
+        "The counselor listened without interrupting.",
+    )),
+    "980c72070fa4d1c9baa192ff": ("enrolment", (
+        "Online enrolment opens on Monday.",
+        "The college extended the enrolment deadline by a week.",
+        "Please bring proof of enrolment to the library.",
+    )),
+    "d80fe3570a71a1953e71d4a1": ("enrollment", (
+        "Online enrollment opens on Monday.",
+        "The college extended the enrollment deadline by a week.",
+        "Please bring proof of enrollment to the library.",
+    )),
+    "40ef25b1c788c62ce2e8af2f": ("laborer", (
+        "He worked as a laborer on a construction site.",
+        "The farm hired a laborer for the harvest.",
+        "Each laborer received a pair of boots.",
+    )),
+    "0dd5f6f7caa0e4663598cd4a": ("behavior", (
+        "Her behavior at dinner surprised the guests.",
+        "The teacher praised the class for its good behavior.",
+        "His rude behavior upset the other passengers.",
+    )),
+    "964613b3e2fba688e9e1cf83": ("center", (
+        "Draw a line through the center of the circle.",
+        "Mark the center with a small dot.",
+        "The spokes meet at the center of the wheel.",
+    )),
+    "cfb1ac64b7fde3e118b02e53": ("meter", (
+        "The electrician checked the meter in the basement.",
+        "Our water meter is beside the garage.",
+        "I wrote down the reading on the gas meter.",
+    )),
+    "dff2fe267e535b3cc4c8379d": ("license", (
+        "She showed her driver's license at the rental desk.",
+        "You need a fishing license for this lake.",
+        "The restaurant renewed its liquor license last month.",
+    )),
 }

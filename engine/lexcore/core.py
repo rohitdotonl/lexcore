@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import contextual, defaults, syntax
+from . import contextual, defaults, syntax, vocabulary
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -1024,7 +1024,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         r"\b(?:we|i|she|he|they|you) saw\b", context, re.IGNORECASE
     ):
         irregular["saw"] = "see"
-    if not exact and source == key and (not modern_definition or key in irregular):
+    if (not exact and source == key and (not modern_definition or key in irregular)
+            and not vocabulary.split_form(db, key, original)):
         preferred = [
             (lemma, item["pos"])
             for item in original
@@ -1170,7 +1171,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         preferred_pos = "phrase"
     if source == "better":
         preferred_pos = "adj"
-    if source == "lead":
+    if source in ("lead", "does"):
         preferred_pos = "verb"
 
     if strategy == "phrase" and len(query.split()) > len(source.split()) and not context:
@@ -1214,7 +1215,10 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 if other.get("variant") == source and other.get("groups"):
                     share_scores(pos, pairs, other["groups"][0])
 
+    levels = dict(db.execute("select pos,level from levels where word=?", (source,)))
     if not context:
+        if syntax_model and source == query:
+            defaults.prefer_form(db, source, ordered, syntax_model[0], levels)
         defaults.prefer(query, ordered)
 
     ipa_lookup = {}
@@ -1227,7 +1231,6 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         len({tuple(sorted(e["sounds"].items())) for e in own_entries if e["sounds"]})
         > 1
     )
-    levels = dict(db.execute("select pos,level from levels where word=?", (source,)))
     primary_regions = None
     output_groups = []
     for pos, items in ordered:
