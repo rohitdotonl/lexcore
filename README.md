@@ -414,6 +414,32 @@ The model test result includes 400 of 528 noun pairs, 213 of 298 verb pairs, 104
 
 A second pass adding grammar and register labels to close options gained 18 exact study meanings, 10 reserved meanings and two MCL-WiC test judgments. It lost 12 WiC test judgments and required extra inference, so it remains outside the engine. The MCL-WiC test split was first evaluated after fixing that experimental rule. Later comparisons reuse the split.
 
+### Choosing a sense inventory
+
+Would a different dictionary or a larger model choose meanings more reliably? We compared these alternatives on development sentences using the engine at [7654504](https://github.com/rohitdotonl/lexcore/tree/7654504). No change to the installed engine followed from these experiments.
+
+| Configuration | WiC development, 638 pairs | English MCL-WiC development, 1,000 pairs | Median / p95 ms |
+|---|---:|---:|---:|
+| Enriched dictionary with Ettin | 454 | 758 | 138 / 340 |
+| Enriched with larger model | 433 | 765 | 331 / 754 |
+| Enriched with conditional second model | 456 | 773 | 171 / 969 |
+| Compact dictionary with Ettin and enriched form matching | 516 | 756 | 83 / 227 |
+
+The last row is an experiment. It uses the compact Open English Wordnet profile for candidates and lexical ordering, plus the enriched installation for form recognition and neural sense scoring. It skips enriched vectors and syntax. This changes several inputs at once. Correct answers mean the two top IDs agreed or differed as labelled. They do not certify either displayed definition.
+
+Run from an enriched installation with the optional models. Supply a separate [compact build](builders/README.md#compact-build-and-updates) and the local archives described above.
+
+```sh
+PYTHONPATH=engine python3 -m builders.inventory_audit /path/to/compact wic /path/to/WiC_dataset.zip
+PYTHONPATH=engine python3 -m builders.inventory_audit /path/to/compact mcl /path/to/MCL-WiC.zip
+```
+
+* On WiC the compact experiment corrected 126 answers and lost 64. Matches on same-meaning pairs rose from 192 to 245. Matching source examples were masked in 570 compact and 268 enriched pairs. The overlap with WordNet makes transfer uncertain.
+* On MCL-WiC it corrected 147 and lost 149. Same-meaning matches rose from 342 to 369 while different-meaning matches fell from 416 to 387. Neither profile contained matching examples on this check.
+* The paired 95% bootstrap intervals for the change were +5.56 to +13.88 percentage points on WiC and −4.02 to +3.71 on MCL-WiC. We resampled whole headwords 2,000 times with seed 74 across 599 and 493 distinct headwords respectively. This measures sampling variability on these sets. It cannot remove shared-source bias or repeated development use.
+
+The middle rows are exploratory local measurements. We used a separate quantised conversion of [ModernBERT-Large-Instruct-WSD](https://huggingface.co/sign/ModernBERT-Large-Instruct-WSD/tree/e26867fb25a86e7491b9f08a0216e93dcff3dec0) with 28 layers, local and global rotary bases 10000 and 160000, and the same 256-token prompt budget. The conditional run averaged corresponding logits when Ettin's top two candidate logits differed by at most 1.5 and both models returned compatible valid choices. Keeping both added 456,078,681 bytes of model files. The experimental conversion is outside this repository. Results apply only to this local build. Timings rotated all four approaches across the first sentence of each of 80 WiC development pairs on a warm Linux ARM64 machine with concurrent evaluation, without reusing inference results. Shared load limits timing precision.
+
 ### Independent human judgments across time
 
 The [DWUG EN 3.0.0 dataset](https://zenodo.org/records/14028531) by Dominik Schlechtweg, Haim Dubossarsky, Simon Hengchen, Barbara McGillivray and Nina Tahmasebi provides graded judgments for English word uses from different periods. See [DWUG](https://aclanthology.org/2021.emnlp-main.567/) and the [dataset licence](https://creativecommons.org/licenses/by-nd/4.0/). Download the original archive separately. We distribute no source sentences, annotations or modified data and use none for fitting.
