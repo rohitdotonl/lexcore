@@ -117,6 +117,8 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None, 
     if syntax or senses:
         from builders.syntax import build as build_syntax
         build_syntax(data, inputs)
+        from builders.register import build as build_register
+        build_register(data)
     copy_notices(data)
     for path in (ROOT / "docs/sources").glob("*.txt"):
         if path.is_file():

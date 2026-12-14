@@ -10,7 +10,10 @@ import site
 import subprocess
 import sys
 from contextlib import suppress
+from functools import cached_property
 from pathlib import Path
+
+from . import register
 
 TARGET = re.compile(r"\b[^\W\d_]+\b")
 RESERVED = re.compile(r"\*|\[(?:MASK|CLS|SEP|PAD|UNK|unused\d+)\]", re.IGNORECASE)
@@ -171,11 +174,16 @@ def verified(bundle):
 class LocalModel:
     """One lazy isolated CPU process per reader. Fail back to ordinary ranking."""
 
-    def __init__(self, bundle, runtime=None):
+    def __init__(self, bundle, runtime=None, *, signature=None):
+        self.signature = signature
         self.bundle = bundle
         self.runtime = runtime or runtime_path()
         self.worker = None
         self.disabled = False
+
+    @cached_property
+    def register_weights(self):
+        return register.load(self.bundle / "register.json", self.signature) if self.signature else {}
 
     def __del__(self):
         self.close()

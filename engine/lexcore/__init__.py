@@ -37,9 +37,9 @@ class LexCore:
         self._model = None
         self.use_syntax = use_senses if use_syntax is None else use_syntax
         bundle = directory / "senses"
-        self.sense_model = (contextual.LocalModel(bundle)
-                            if use_senses and (bundle / "sense.onnx").is_file() else None)
         self._signature = discovery.signature(directory / "lexicon.sqlite3")
+        self.sense_model = (contextual.LocalModel(bundle, signature=self._signature)
+                            if use_senses and (bundle / "sense.onnx").is_file() else None)
         self.db = sqlite3.connect(
             (directory / "lexicon.sqlite3").as_uri() + "?mode=ro", uri=True
         )

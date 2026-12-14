@@ -22,7 +22,7 @@ For optional offline semantic ranking, replace `| bash` in the install command w
 
 For a lightweight grammar upgrade, use `| bash -s -- --syntax`. This selects the part of speech from a sentence, as in *The sun rose at six* and *The red rose was beautiful*. It can also recognise a common form like *asked* or *books* without a sentence when the dictionary confirms the base word. It needs the full dictionary and adds about 2.5 MB. It works without the vector index or a separate inference runtime. The shell installer upgrades compact data to full.
 
-For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the grammar upgrade, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain installed options. If you already have the sense model, rerun the installer with `--syntax` to upgrade older grammar files. When two close verb meanings differ over whether the verb takes an object, LexCore checks the surrounding words. Compare *We tried to budge the wardrobe* with *The wardrobe would not budge*. This runs offline.
+For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the grammar upgrade, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain installed options. If you already have the sense model, rerun the installer with `--syntax` to upgrade older grammar files. When two close verb meanings differ over whether the verb takes an object, LexCore checks the surrounding words. Compare *We tried to budge the wardrobe* with *The wardrobe would not budge*. This runs offline. The same upgrade uses sentence style to reconsider an archaic or obsolete first choice in contemporary writing. It can still misread short sentences and historical quotations.
 
 The extra model compares competing definitions when you supply a sentence. It starts on the first eligible lookup and runs locally on the CPU. A plain word search skips it. It can still pick the wrong meaning, so other readings remain available. If the model cannot load, ordinary ranking continues.
 
@@ -706,6 +706,36 @@ An inherited meaning exposes `sourceSpelling` and, when a spelling label has bee
 Run `PYTHONPATH=engine python3 -m builders.phrase_audit` on enriched data. With local vectors, the new matcher linked the expected expression in 35 of 36 dictionary examples with intervening words, up from zero. It chose the exact source meaning in 29 of 36. Each tested sentence was removed from example scoring. This is a small development sample drawn from the same dictionary and excludes cases the extraction rules cannot recognise.
 
 A separate mechanical check inserted a pronoun into each of 106 indexed expressions labelled separable and selected each end in turn. All 212 checks returned the expected phrase and a compatible reading. This tests lookup mechanics only. Some generated combinations would be unnatural in conversation.
+
+### Current and older language
+
+After a successful sense comparison, LexCore can reconsider an archaic or obsolete first choice when the next definition has no low-priority label, is not an inflection and trails by less than 15 points. The optional [style classifier](builders/register.py) learns from 39,315 dictionary examples in the tested installation. A score below −2 favours contemporary usage. Only then do older readings lose 15 ranking points. Explicit markers such as *thou*, *hath* or a long *ſ* bypass the adjustment. Source meanings, IDs, bookmarks and word-only ordering stay intact.
+
+| Regression check | [Previous](https://github.com/rohitdotonl/lexcore/tree/1e90233) | With style evidence |
+|---|---:|---:|
+| Reserved meanings | 7,394 / 10,786 | 7,408 / 10,786 |
+| Study meanings | 1,581 / 2,500 | 1,586 / 2,500 |
+| UK spelling | 308 / 439 | 309 / 439 |
+| US spelling | 304 / 439 | 305 / 439 |
+| Both spellings | 300 / 439 | 301 / 439 |
+| Noun pilot | 43 / 55 | 44 / 55 |
+| WiC test | 964 / 1,400 | 964 / 1,400 |
+| WiC excluding pairs with exact style training overlaps | 928 / 1,348 | 928 / 1,348 |
+| English MCL-WiC test | 752 / 1,000 | 752 / 1,000 |
+| DWUG English balanced accuracy | 65.49% | 65.50% |
+
+Of 52 changed reserved choices, 24 gained the reference and 10 lost it. Both missed in 18 cases. Nouns accounted for 11 gains and three losses. We inspected these tasks during development. The evidence supports a small improvement on dictionary examples. Independent pair results are essentially flat. Matching normalized text found 53 WiC sentences in 52 pairs also present in the dictionary training examples. Excluding them controls only for this specific overlap.
+
+The deployed engine now selects twelve o’clock in *The school closes at noon.* It can still choose an obsolete reading in *I will meet you at noon.* A historical use of *deaf* describing a muted sound lost its intended meaning. On all DWUG English usage rows, the style check alone favoured contemporary language in 1,205 of 4,507 contexts dated 1810–1860 and 3,069 of 4,600 dated 1960–2009. Publication year is a proxy. Old writing can use a current sense and recent writing can quote an old one.
+
+With the enriched installation and updated sense model, run the following alongside the existing placement and external checks. The period check uses the source context text and includes rows outside the human-rated pairs. No test data is needed to build the model.
+
+```sh
+PYTHONPATH=engine python3 -m builders.register_audit --bucket 0
+PYTHONPATH=engine python3 -m builders.register_audit --bucket 1
+PYTHONPATH=engine python3 -m builders.register_audit --periods dwug_en.zip
+PYTHONPATH=engine python3 -m builders.register_audit --wic WiC_dataset.zip
+```
 
 ### Blind noun reading pilot
 
