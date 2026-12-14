@@ -159,6 +159,22 @@ Run `PYTHONPATH=engine python3 -m builders.comparison_audit` to check the links.
 
 ## Quality checks
 
+### Meanings of inflected words
+
+For a sentence containing a recognised form such as *booked*, the optional model now compares up to eight initial meanings of *book* when dictionary evidence is close. Trying eight in every case misread both “They booked a table for dinner” and “He broke the glass”. The two-point cutoff keeps the four-candidate comparison for stronger leads. It is a development choice.
+
+| Check | Four initial choices | Adaptive |
+|---|---:|---:|
+| WiC development | 450 / 638 | 454 / 638 |
+| English MCL-WiC development | 754 / 1,000 | 758 / 1,000 |
+| WiC test | 966 / 1,400 | 967 / 1,400 |
+| English MCL-WiC test | 743 / 1,000 | 749 / 1,000 |
+| Direct inflection matches | 964 / 2,402 | 981 / 2,402 |
+| Correct linked meaning / links with a target | 329 / 495 | 340 / 500 |
+| Correct preview / previews shown | 223 / 277 | 215 / 259 |
+
+Fewer previews appeared, with precision rising from 80.5% to 83.0%. The study result held at 1,573 / 2,500. Use the audits in the next section against [5a0cb90](https://github.com/rohitdotonl/lexcore/tree/5a0cb90) and the updated engine. These repeated checks include small differences that may not generalise. Running `PYTHONPATH=engine python3 -m builders.shortlist_latency /path/to/WiC_dataset.zip --forms` on Linux ARM64 during another evaluation gave 103 vs 96 ms median and 187 ms p95 for both across 80 mixed queries. Timing noise and shared load prevent a speed claim.
+
 ### Wider sense comparison
 
 With `--senses`, when some definitions did not fit and the first two scores differ by less than 12 points, the worker compares those leaders against up to six unscored readings. A challenger needs a margin of at least 7.5 points over both leaders within that comparison. We keep decisive first choices after a wider trial misread “He broke the glass.” The cutoffs are development choices. Scores from separate prompts are never treated as probabilities.
@@ -306,7 +322,7 @@ PYTHONPATH=engine python3 -m builders.pos_audit en_{ewt,gum,pud}-ud-test.conllu
 
 With `--senses`, LexCore first selects a grammatical category and then compares candidate definitions against the sentence. For example, *bank* can refer to a financial institution or the land beside a river even when both readings are nouns. To compare results in Python, open a second reader with `LexCore(use_senses=False)` to disable both optional steps. Use `LexCore(use_syntax=False)` to disable just the grammar upgrade or `LexCore(use_senses=False, use_syntax=True)` to disable just the definition comparison.
 
-The CPU worker uses a locally converted [Ettin model](https://huggingface.co/sign/Ettin-150m-WSD). It starts with up to eight definitions within a 256-token input. For a single recognised inflection it keeps the original sentence and starts with four readings. A close result can trigger one more comparison against unscored definitions. Explicit form links, selected definitions and ordinary lookups without context bypass this step. Ambiguous repetitions and a “none of the above” decision leave the previous ranking in place. A reader reuses its worker until it closes. The Python integration was tested on Linux ARM64. A mobile or browser host would need its own inference runtime or access to the local engine.
+The CPU worker uses a locally converted [Ettin model](https://huggingface.co/sign/Ettin-150m-WSD). It starts with up to eight definitions within a 256-token input. For a single recognised inflection it keeps the original sentence. It starts with four readings when the leading dictionary score is at least two points ahead, otherwise up to eight. A close result can trigger one more comparison against unscored definitions. Explicit form links, selected definitions and ordinary lookups without context bypass this step. Ambiguous repetitions and a “none of the above” decision leave the previous ranking in place. A reader reuses its worker until it closes. The Python integration was tested on Linux ARM64. A mobile or browser host would need its own inference runtime or access to the local engine.
 
 On this Linux ARM64 installation, data, code, native packages and Lemma together occupied about 1.35 GB before audio caching. The worker consumes additional RAM. The full installer and test procedure are in the [build guide](builders/README.md#optional-offline-sense-model).
 

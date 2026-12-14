@@ -110,12 +110,18 @@ class ContextualTests(TestCase):
     def test_form_scoring_preserves_the_surface_word_and_links(self):
         predict = Mock(return_value=None)
         contextual.rank_sentence(predict, self.pairs, "go", "He go home.", "He went home.")
-        predict.assert_called_once_with("He *went* home.", list("0123"))
+        predict.assert_called_once_with("He *went* home.", list("01234567"))
         self.pairs[0][0]["inflection"] = True
         self.assertFalse(
             contextual.rank_sentence(predict, self.pairs, "went", "He went home.", "He went home.")
         )
         self.assertEqual(predict.call_count, 1)
+
+    def test_inflected_words_preserve_strong_dictionary_leads(self):
+        predict = Mock(return_value=None)
+        self.pairs[0][0]["contextScore"] = 11
+        contextual.rank_sentence(predict, self.pairs, "go", "He go home.", "He went home.")
+        predict.assert_called_once_with("He *went* home.", list("0123"))
 
     def test_abstention_keeps_original_scores(self):
         for values in (

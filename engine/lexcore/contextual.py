@@ -51,13 +51,16 @@ def rank_sentence(predict, pairs, word, evidence, original):
     if original == evidence:
         return refine(predict, pairs, word, original)
     # sentence_form replaced one attested inflection. Preserve its spelling
-    # in the model prompt and narrow the shortlist to the closest readings.
+    # in the model prompt. Keep a short list when the lexical evidence is strong.
     forms = [
         a[0].casefold()
         for a, b in zip(TARGET.finditer(original), TARGET.finditer(evidence))
         if a[0] != b[0] and b[0] == word
     ]
-    return len(forms) == 1 and refine(predict, pairs, forms[0], original, limit=4)
+    if len(forms) != 1:
+        return False
+    clear = len(pairs) >= 2 and pairs[0][0]["contextScore"] - pairs[1][0]["contextScore"] >= 2
+    return refine(predict, pairs, forms[0], original, limit=4 if clear else 8)
 
 
 def valid_scores(values, count):
