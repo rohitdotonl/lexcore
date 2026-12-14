@@ -12,6 +12,20 @@ from lexcore import LexCore, audio, data_path
 
 
 class EngineTest(unittest.TestCase):
+    def test_long_s_does_not_demote_everyday_sentences(self):
+        from lexcore import core
+
+        plain = "She walks to work on sunny days."
+        old = "She walkſ to work on a fair day."
+        self.assertFalse(core.LESS_READABLE.search(plain))
+        self.assertTrue(core.LESS_READABLE.search(old))
+        self.assertTrue(core.LESS_READABLE.search("THOU art welcome here."))
+        sense = dict(source="wiktionary", exampleSources={old: "editorial"},
+                     examples=["a walk home", old, plain])
+        core.normalize_examples(sense, "walk")
+        self.assertEqual(core.reading_examples(sense), [plain, "a walk home", old])
+        self.assertEqual(sense["exampleSources"][old], "editorial")
+
     def test_editorial_pointers_are_not_example_sentences(self):
         from lexcore import core
 

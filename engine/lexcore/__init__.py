@@ -311,6 +311,8 @@ class LexCore:
                 if fields is None or "glossReading" in fields:
                     if term := vocabulary.gloss_reading(self.db, word, group["pos"], sense):
                         sense["glossReading"] = term
+                if len(sense["examples"]) > 1 and example_limit != 0:
+                    sense["examples"] = core.reading_examples(sense)
                 # Add practice material only after ordering, filtering and
                 # selecting the page. Prefer any attested examples.
                 practice = PRACTICE.get(sense["id"])

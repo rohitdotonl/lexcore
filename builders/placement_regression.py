@@ -7,17 +7,24 @@ from lexcore import LexCore, core, example_review
 from . import context_audit, paired_audit, sense_audit
 
 
+# Keep the original example order solely when extracting the reference sentence.
+def original_order(sense):
+    return sense["examples"]
+
+
 def frozen(reader, module, *args):
     # Only the provider of reference sentences sees old data. Each prediction
     # sees production links and uses the benchmark's usual sentence masking.
     predict = module.predict
     changes = example_review.LINKS.copy()
+    current_order = core.reading_examples
 
     def current(*values):
-        with patch.dict(example_review.LINKS, changes):
+        with patch.dict(example_review.LINKS, changes), patch.object(core, "reading_examples", current_order):
             return predict(*values)
 
-    with patch.dict(example_review.LINKS, clear=True), patch.object(module, "predict", current):
+    with (patch.dict(example_review.LINKS, clear=True), patch.object(module, "predict", current),
+          patch.object(core, "reading_examples", original_order)):
         return module.audit(reader, *args)
 
 

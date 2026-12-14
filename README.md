@@ -229,6 +229,12 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 [The context audit](builders/context_audit.py) takes up to 2,500 examples from ambiguous study words per profile and withholds the exact sentence from the example-overlap score. Run `PYTHONPATH=engine python3 -m builders.context_audit` to compare the result against choosing the default sense. This is a diagnostic on dictionary data. Related examples, duplicate meanings and ranking choices can affect it. It is not an independent estimate of accuracy in everyday reading.
 
+### Reading examples
+
+The displayed order favours punctuated examples up to 220 characters over fragments when their other quality signals are comparable. A literal historical long *ſ* remains a reason to prefer another example. Earlier Unicode case folding also matched ordinary *s* and *S*. Presentation runs after sense selection and before adding prewritten practice sets, keeping the evidence window and practice order stable.
+
+Run `PYTHONPATH=engine python3 -m builders.readability_audit` for the enriched study list. Across 10,966 readings with examples on 2,637 lookups, 706 lookups changed example order and 597 readings changed first example. First examples with terminal punctuation rose from 9,539 to 9,596. First examples over 150 characters fell from 1,921 to 1,881. Those containing a long *ſ* fell from 296 to 248. The audit checks that all example texts remain available. These are mechanical signals, not a judgment of relevance.
+
 ### Study coverage
 
 When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 236 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.

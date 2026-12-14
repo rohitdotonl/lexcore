@@ -259,6 +259,37 @@ def focused_example(line, word):
     return line
 
 
+# Unicode case folding treats long s as ordinary s. Match that character literally.
+LESS_READABLE = re.compile(
+    r"(?-i:ſ)|\[|…|^\d{4}|\b(thou|thee|thy|hath|doth|maketh|shalt|thine)\b", re.I
+)
+
+
+# The ranker was evaluated with the old three-example window. Preserve that
+# evidence independently of presentation, including its historical case folding.
+EVIDENCE_FLAGS = re.compile(LESS_READABLE.pattern.replace("(?-i:ſ)", "ſ"), re.I)
+
+
+def example_quality(line, sources, *, display=False):
+    flags = LESS_READABLE if display else EVIDENCE_FLAGS
+    punctuated = line.rstrip('”"').endswith((".", "!", "?"))
+    # A complete sentence of moderate length can beat a short fragment.
+    limit = 220 if display and punctuated else 150
+    return (
+        bool(flags.search(line)) or len(line) > limit or "\n" in line,
+        sources[line] != "editorial",
+        not punctuated,
+        not line[0].isupper(),
+        len(line.split()) < 4,
+        abs(len(line) - 54),
+    )
+
+
+def reading_examples(sense):
+    return sorted(sense["examples"], key=lambda line: example_quality(
+        line, sense["exampleSources"], display=True))
+
+
 def normalize_examples(sense, word=""):
     examples = []
     sources = {}
@@ -286,21 +317,8 @@ def normalize_examples(sense, word=""):
             if example not in examples:
                 examples.append(example)
 
-    def quality(line):
-        historical = bool(
-            re.search(r"ſ|\[|…|^\d{4}|\b(thou|thee|thy|hath|doth|maketh|shalt|thine)\b", line, re.IGNORECASE)
-        )
-        return (
-            historical or len(line) > 150 or "\n" in line,
-            sources[line] != "editorial",
-            not line.rstrip('”"').endswith((".", "!", "?")),
-            not line[0].isupper(),
-            len(line.split()) < 4,
-            abs(len(line) - 54),
-        )
-
     sense["exampleSources"] = sources
-    sense["examples"] = sorted(examples, key=quality)
+    sense["examples"] = sorted(examples, key=lambda line: example_quality(line, sources))
     return sense
 
 
