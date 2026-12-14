@@ -639,4 +639,55 @@ PARAPHRASES = {
     "06e9b1b0579e1f29c6266b12": (
         "tenderness", "The quality of being soft or gentle."
     ),
+    "af71ee061dd449e1f2d43d15": (
+        "adaptable", "Can be changed to suit a different situation or purpose."
+    ),
+    "0a901a3d8a3608ee06b357ea": (
+        "adjustable", "Can be changed to fit a particular need."
+    ),
+    "3f9dec38a481a039b717a90f": (
+        "ethical", "Related to the study of what is right and wrong."
+    ),
+    "b2ce37a0791f0b9ffbdee98a": (
+        "handout", "The act of giving something out to people."
+    ),
+    "774e79853f5fb94d6186e454": (
+        "magnetism", "The ability to attract or repel things as a magnet does."
+    ),
+    "cc22266f174b743a4c0e4b3d": (
+        "messenger", "Someone who carries news or information from one person to another."
+    ),
+    "b5fbb44551cbfca296df0b61": (
+        "metric", "Related to the system of measurement that uses metres and grams."
+    ),
+    "708253e842bdfdf744a19824": (
+        "narcissistic", "Related to excessive interest in or admiration for yourself."
+    ),
+    "e8e903e3ac9db0fd4c9c9118": (
+        "naval", "Related to a country’s forces at sea."
+    ),
+    "ed7b6def49b94ee9f260c62e": (
+        "parochial", "Related to a local district called a parish."
+    ),
+    "cc6a583f410cf5101bcced1a": (
+        "partnership", "Being joined with someone else in a shared activity or relationship."
+    ),
+    "b1a58a053c61429bfa079237": (
+        "persistence", "Continuing to do something or to exist over time."
+    ),
+    "d8b9f9950695d4ddc844e547": (
+        "predictable", "Possible to tell in advance."
+    ),
+    "bef1fdb57cae8e94a44290d4": (
+        "prehistoric", "Related to the time before people kept written records."
+    ),
+    "e4179d65e56d5f788d572b87": (
+        "recognizable", "Possible to identify as someone or something you know."
+    ),
+    "dc52cbbaaa178d0e801ffd0d": (
+        "sustainable", "Can be kept going over time."
+    ),
+    "f23d4459a8d9520cfa4bb20a": (
+        "unstoppable", "Impossible to bring to a halt."
+    ),
 }

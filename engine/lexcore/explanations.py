@@ -90,6 +90,19 @@ FRAMES = (
      "Being {}."),
     ("adj", re.compile(r"resembling or characteristic of " + PHRASE, re.I),
      "Similar to or typical of {}."),
+    ("adj", re.compile(r"(?:capable of being|able to be|that can be) " + PHRASE, re.I),
+     "Can be {}."),
+    ("adj", re.compile(r"(?:incapable of being|unable to be|that cannot be) " + PHRASE, re.I),
+     "Cannot be {}."),
+    ("adj", re.compile(r"not of or (?:pertaining|relating) to " + PHRASE, re.I),
+     "Not connected with {}."),
+    ("noun", re.compile(r"(?:the (?:property|state or condition|condition or state)|quality) of being "
+                        + PHRASE, re.I), "Being {}."),
+    ("noun", re.compile(r"one who " + PHRASE, re.I), "Someone who {}."),
+    ("noun", re.compile(r"a proponent of " + PHRASE, re.I), "Someone who supports {}."),
+    ("noun", re.compile(r"a native or inhabitant of " + PHRASE, re.I),
+     "Someone from {} or living there."),
+    ("noun", re.compile(r"(?:the|an) act of ((?!something |anything |nothing )[a-z]+ing(?: [a-zA-Z'-]+){1,6})[.]", re.I), "{}."),
 )
 RESTRICTED = re.compile(r"\b(?:and|or|but|except|which|who|that|especially|only|usually|not|as|by|in|when|if)\b", re.I)
 
@@ -100,11 +113,24 @@ def simplify(pos, gloss):
             continue
         match = pattern.fullmatch(gloss)
         if match and not RESTRICTED.search(match[1]):
-            return template.format(match[1])
+            wording = template.format(match[1])
+            return wording[:1].upper() + wording[1:]
     return None
 
 
-def explanation(sense, pos):
+def repeats_headword(word, text):
+    """Suppress a purported hint when the reader would have to know the answer."""
+    terms = set(re.findall(r"[a-z]+", text.casefold()))
+    if word in terms:
+        return True
+    if text.startswith("Someone who "):
+        return circular(word, text.removeprefix("Someone who ").removeprefix("supports "))
+    if text.startswith("Being "):
+        return circular(word, text)
+    return False
+
+
+def explanation(sense, pos, word=""):
     if sense.get("inflection") or sense.get("reference"):
         return None
     if item := PARAPHRASES.get(sense["id"]):
@@ -113,6 +139,8 @@ def explanation(sense, pos):
     if plain and identifier(sense["id"], plain) in SIMPLE_PAIRS:
         return {"text": plain, "source": "simple"}
     if text := simplify(pos, sense["definition"]):
+        if word and repeats_headword(word, text):
+            return None
         return {"text": text, "source": "lexcore-rule"}
     return None
 

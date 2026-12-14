@@ -14,6 +14,20 @@ class ExplanationTest(unittest.TestCase):
             self.assertIsNone(simplify("adj", text))
         self.assertIsNone(simplify("noun", "Pertaining to music."))
 
+    def test_preserve_negation_and_entire_complements(self):
+        self.assertEqual(simplify("adj", "Capable of being copied."), "Can be copied.")
+        self.assertEqual(simplify("adj", "Unable to be copied."), "Cannot be copied.")
+        self.assertEqual(simplify("adj", "Not of or relating to art."), "Not connected with art.")
+        self.assertEqual(simplify("noun", "The act of crossing a river."), "Crossing a river.")
+        for text in ("Capable of being bent but not broken.", "That cannot be eaten by children.",
+                     "Capable of being folded, usually twice.", "Unable to be seen (at night)."):
+            self.assertIsNone(simplify("adj", text))
+        self.assertIsNone(simplify("noun", "The act of something being lowered."))
+        sense = {"id": "new", "definition": "One who browbeats."}
+        self.assertIsNone(explanation(sense, "noun", "browbeater"))
+        sense["definition"] = "One who writes plays."
+        self.assertEqual(explanation(sense, "noun", "playwright")["text"], "Someone who writes plays.")
+
     def test_candidate_rejections(self):
         original = "A journey that is usually made across the sea."
         for plain in (original, "A trip across the sea.",

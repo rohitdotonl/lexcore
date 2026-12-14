@@ -163,6 +163,18 @@ The CPU worker uses a locally converted [Ettin model](https://huggingface.co/sig
 On this Linux ARM64 installation, data, code, native packages and Lemma together occupied about 1.35 GB before audio caching. The worker consumes additional RAM. The full installer and test procedure are in the [build guide](builders/README.md#optional-offline-sense-model).
 
 #### Ranking evaluation
+The deployed profile runs the complete lookup, including spelling comparison and form-link safeguards. Each run hides the tested example from both readers. The local grammar training excludes both word buckets. The results below combine the two buckets on Linux ARM64.
+
+| Exact meaning | Cases | Vectors | Full sense model | Corrected | Lost | In first three |
+|---|---:|---:|---:|---:|---:|---:|
+| One part of speech | 4,123 | 2,468 | 2,999 | 808 | 277 | 4,016 |
+| Several parts of speech | 6,690 | 3,503 | 4,333 | 1,087 | 257 | 5,375 |
+| Total | 10,813 | 5,971 | 7,332 | 1,895 | 534 | 9,391 |
+
+Top-one recovery rose from 55.2% to 67.8%. The top three within the chosen part of speech contained the target in 86.8% of cases. These figures measure example recovery and include upstream source overlap. They do not support an overall quality rating.
+
+### Isolating the model step
+
 
 The component check applies the model to the existing first grammatical category after ordinary ranking. A reserved headword was excluded from local grammar training. Its example was hidden during ranking. These examples may still overlap the pretrained model’s sources. This is an internal diagnostic. The 2,500-example study sample informed the model weight and shortlist length.
 
@@ -223,12 +235,14 @@ The enriched installation with optional local vectors produced this baseline bef
 | Reserved words with several parts of speech, grammatical category | 2,994 / 3,397 (88.1%) | Previously 2,544 (74.9%). A correct part of speech can still have the wrong meaning. |
 | Reserved words with a single part of speech, exact meaning | 1,176 / 1,987 (59.2%) | Previously 1,143 (57.5%). The change corrected 89 cases and lost 56. |
 | Raw learner matches | 605 / 2,637 | First study meanings with a Simple English candidate |
-| Explain simply | 258 / 2,637 (9.8%) | First study meanings with a displayable explanation, including 47 Simple English, 12 rules and 199 original paraphrases |
-| Whole-gloss rewrites | 20,209 senses across 19,934 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
+| Explain simply | 267 / 2,637 (10.1%) | First study meanings with a displayable explanation, including 47 Simple English, 4 rules and 216 original paraphrases |
+| Whole-gloss rewrites | 20,463 senses across 19,797 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
+
+The rule pass now distinguishes possibility from impossibility, preserves the full complement and screens some circular restatements. It matched 33,144 raw senses. Lookup filtering, duplicate removal, exact reading overrides and the wording checks reduced that to 20,463 displayed explanations. The old rule set covered 20,209 senses across 19,934 keys. More readings gained an explanation overall, while fewer distinct entries passed the stricter checks.
 
 Reproduce the last row with `PYTHONPATH=engine python3 -m builders.frame_audit`. For a review queue, run `PYTHONPATH=engine python3 -m builders.explanations` or add `--all` to scan supplemented entries. The queue checks length, overlap, uncommon words and qualifications. It never approves a pair. Compare both meanings, grammar, scope and examples before accepting a fingerprint.
 
-Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local review list. It flags definitions with one or two content words that share a long prefix with the headword. On the enriched study list, it flagged 150 first definitions. Of those, 142 now have a plain recall clue, two have an explanation with similar wording and six have no explanation. The latest 43 AI-written clues replace four similar-word explanations and fill 39 gaps. They were compared with the source wording and nearby meanings using AI. Broad definitions can still lose nuance. For example, *collaboration* gives the clue “Working together on something.” Shared letters can be coincidental, and the test can miss related words with different spellings. No independent reviewer has assessed comprehension.
+Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local review list. It flags definitions with one or two content words that share a long prefix with the headword. On the enriched study list, it flagged 150 first definitions. Of those, 142 now have a plain recall clue, one has an explanation with similar wording and seven have no explanation. The AI-written clues are tied to specific readings. They were compared with the source wording and nearby meanings using AI. Broad definitions can still lose nuance. For example, *collaboration* gives the clue “Working together on something.” Shared letters can be coincidental, and the test can miss related words with different spellings. No independent reviewer has assessed comprehension.
 
 ### How the sentence ranker works
 

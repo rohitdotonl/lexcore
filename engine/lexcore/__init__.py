@@ -249,7 +249,7 @@ class LexCore:
                 if fields is None or "usageLabels" in fields:
                     sense["usageLabels"] = usage.labels(sense["tags"])
                 if fields is None or "explanation" in fields:
-                    if aid := explanation(sense, group["pos"]):
+                    if aid := explanation(sense, group["pos"], word):
                         sense["explanation"] = aid
                 # Add practice material only after ordering, filtering and
                 # selecting the page. Prefer any attested examples.
