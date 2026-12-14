@@ -690,4 +690,220 @@ PARAPHRASES = {
     "f23d4459a8d9520cfa4bb20a": (
         "unstoppable", "Impossible to bring to a halt."
     ),
+    "e41bd6a61044519fe96a7e96": (
+        "menacing", "Making you feel that something bad or dangerous is about to happen."
+    ),
+    "c4d5cbd449ab20281a76bb45": (
+        "whisky", "A strong alcoholic drink made from grain, usually aged in wooden barrels."
+    ),
+    "5ab9da316c03c5fd24ff7f86": (
+        "alienate", "To make someone who felt close to you stop feeling friendly or supportive."
+    ),
+    "ca8c67a00dfb2ef4df0eb258": (
+        "allege", "To say something is true without yet proving it."
+    ),
+    "40bc05773c4391f283ec20a3": (
+        "audit", "An independent check of an organisation’s records and how it works."
+    ),
+    "5db3a551322ba9e8f90fe5c6": (
+        "blockbuster", "A film, book or other work that becomes hugely popular and makes a lot of money."
+    ),
+    "67d0b465c53e61a6e78ff6f7": (
+        "broadband", "A fast internet connection, such as one provided through a cable."
+    ),
+    "48c9ab564d7ddd0f04cedcd8": (
+        "cocoa", "A bitter brown powder made from roasted cacao beans, often used in baking."
+    ),
+    "7cd42debf924408006e8c254": (
+        "compensate", "To make up for a loss or a problem."
+    ),
+    "9666d343e7e2ccede97e460e": (
+        "conception", "An idea or plan you form in your mind."
+    ),
+    "fe0c8b8374325a8cd1fe52ed": (
+        "condensation", "Drops of water that form when damp air touches a cold surface."
+    ),
+    "0e5c45507854d261ed811a05": (
+        "conservatory", "A room with glass walls and a glass roof, usually attached to a house."
+    ),
+    "76f032daebd9316c2d5a384c": (
+        "corps", "A group of people organised to work towards the same goal."
+    ),
+    "8c5007c5509e9b44013e9c33": (
+        "distillation", "A way to purify a liquid by turning it into vapour and cooling it back into liquid."
+    ),
+    "208ac54141dec90421576f9e": (
+        "dwarf", "To be so large that something else looks tiny beside you."
+    ),
+    "6f47c31ba69eafa14e7e6222": (
+        "embassy", "The team of officials who represent a country in another country."
+    ),
+    "bb0ef983f5297b7c785f5a90": (
+        "embodiment", "A person or thing that shows what an idea or quality looks like in real life."
+    ),
+    "5f41ad24c71f2d3ec99625a6": (
+        "encompass", "To include something as part of a larger whole."
+    ),
+    "2d7ccab5e439db15976f6087": (
+        "exaggeration", "Making something sound bigger, better or worse than it really is."
+    ),
+    "f350b3b43cda83e18529c161": (
+        "grievance", "Something unfair that happened to you and gives you a reason to complain."
+    ),
+    "74a9a77afe66b6d80a0798ce": (
+        "handout", "A free printed sheet given to people, often in a class or meeting."
+    ),
+    "fb252fc22a793aa6081066db": (
+        "illustration", "A picture in a book or other publication that explains or decorates the text."
+    ),
+    "a9f6ab70b6e5e676e11ca67f": (
+        "implication", "Something that may happen as a result of a decision or action."
+    ),
+    "817dbad66b82ffc4e3dd9633": (
+        "inheritance", "Money or property you are entitled to receive when someone dies."
+    ),
+    "cc25b972fa6f5e7eecd9bcdd": (
+        "input", "Ideas, advice or work you contribute to a project or decision."
+    ),
+    "7b79962b5e682605aa92f6df": (
+        "invoke", "To refer to a rule or authority to support what you say or do."
+    ),
+    "6e9d0568e00a98601e107c21": (
+        "legendary", "So good or impressive that people tell stories about it."
+    ),
+    "b385941ec7c1847007f2e096": (
+        "luxury", "Something expensive that you would enjoy but could live without."
+    ),
+    "4a88fcf63480a4a14ff1aba2": (
+        "manual", "A small book that explains how to use something."
+    ),
+    "610564c4cd910dcdacb64ac0": (
+        "meager", "Too little or too poor in quality to meet a need."
+    ),
+    "026b19453ca5530a0fc45fb0": (
+        "meagre", "Too little or too poor in quality to meet a need."
+    ),
+    "94685fe0f06ad29b35dfe9a0": (
+        "mimic", "A performer who makes people laugh by copying how others speak or act."
+    ),
+    "71797f1549c004d67cf43f95": (
+        "miniature", "A small copy of something larger."
+    ),
+    "a0076033b1fdb88eb88552df": (
+        "modification", "A change that leaves the main features of something in place."
+    ),
+    "a54fb387e2cd52b34208918f": (
+        "mover", "Someone paid to help carry your belongings to a new home."
+    ),
+    "cdc797c60f4fc59ad025ea3c": (
+        "narcissistic", "Thinking you are much more important than you really are."
+    ),
+    "066788ffc47dd568912c1684": (
+        "obligation", "Something you must do because of a promise, a rule or a sense of duty."
+    ),
+    "d7cbd19f5753b538ea3282a2": (
+        "parasitic", "Living on or inside another living thing and taking food from it."
+    ),
+    "b5f04577dfc5e4390998f362": (
+        "pearl", "A small, smooth, shiny object that forms inside a shell and is often used in jewellery."
+    ),
+    "2527c4eb8e4739fcfdad8dd5": (
+        "predicament", "A difficult situation that is hard to get out of."
+    ),
+    "477da269b6a499435ce73706": (
+        "proliferation", "A large increase in the number of things."
+    ),
+    "4fff5aa72e8afb678c6230ec": (
+        "proposition", "A suggestion or plan that you put forward for others to consider."
+    ),
+    "195baffe947e7b639336007d": (
+        "queue", "A line of people, vehicles or things waiting their turn."
+    ),
+    "f42141a9d1bae1eeb4e2c3ac": (
+        "recollection", "Something you remember from the past."
+    ),
+    "28da77f8fa177727217279ca": (
+        "redundancy", "More than is needed, such as words that repeat the same idea."
+    ),
+    "e22b8d88f7cfa718c1af00cf": (
+        "refresh", "An update that shows the latest information on a screen."
+    ),
+    "b166cdd58f051fbbb93c3850": (
+        "reminiscent", "Making you think of someone or something you remember."
+    ),
+    "ee8ec77322e423bfcdb0424e": (
+        "revival", "A return of interest or activity after a quiet period."
+    ),
+    "4fa1290f0edac6f5c3eb0246": (
+        "revolve", "To move in a path around a central point."
+    ),
+    "020d9c51d5c20fb543a34e01": (
+        "royalty", "Kings, queens and their families as a group."
+    ),
+    "3b2543066e13c36d8995ae1b": (
+        "sanctity", "The quality of being so important or sacred that it must be protected."
+    ),
+    "18f05ba00d5df7dcf6fec772": (
+        "screw", "A fastener with a spiral ridge that holds things together as you turn it."
+    ),
+    "310e54b4f15918da644acde4": (
+        "signal", "A sign that tells someone something has happened or what to do next."
+    ),
+    "a5d5ae603b3ff5fa7cbbb4e1": (
+        "silverware", "The knives, forks and spoons used at a meal, whatever they are made of."
+    ),
+    "94ba4af7dd11f0c0c256a714": (
+        "soundtrack", "The sounds you hear in a film or game, especially the music."
+    ),
+    "f0e66b5408b091f0a6a1989c": (
+        "soviet", "Connected with the former USSR or the people who lived there."
+    ),
+    "9527359e3f851fcd4e5928ec": (
+        "spare", "To give someone some of the little time, money or other resources you have."
+    ),
+    "f3401a0de0ed78cfeef0355a": (
+        "stepmother", "Your father’s wife if she is not your biological mother."
+    ),
+    "007afe625dc837e504c90657": (
+        "stimulation", "Something that causes a reaction, such as a sound or touch."
+    ),
+    "6cb4205274da1b7e9eb31f45": (
+        "superficial", "Looking only at what is obvious and missing the details."
+    ),
+    "586abab3fd7d41d56f3f6771": (
+        "sustainable", "Able to continue over time without damaging the environment."
+    ),
+    "faaba13930f293f609a008e9": (
+        "synthetic", "Made by combining substances instead of taking the finished material from nature."
+    ),
+    "93324a2d0900fcee8b0a4294": (
+        "tackle", "To try to deal with a problem or overcome a difficulty."
+    ),
+    "d4dfe25ddfd7eb68300a19e3": (
+        "tease", "To make fun of someone, either playfully or unkindly."
+    ),
+    "3ad5b507f520379aa64ccaf7": (
+        "temptation", "Something that makes you want to do or have it."
+    ),
+    "c823c4d45306f23acd12a1fc": (
+        "tinker", "To make small changes to something to try to fix or improve it."
+    ),
+    "eb1e06563a5ea0dad28fb737": (
+        "tyranny", "A system in which rulers use their power for their own benefit at the expense of others."
+    ),
+    "46223582d9531ad4242bb330": (
+        "utilitarian", "Designed to do a useful job."
+    ),
+    "5a3b999de43f2a638bacf270": (
+        "venue", "The place where an event takes place."
+    ),
+    "16cb75535872a4ca55dc1d6a": (
+        "virtue", "A good quality in a person that helps them do what is right."
+    ),
+    "87a8709c47d0c782843a6440": (
+        "vocational", "Teaching the practical skills needed for a particular job."
+    ),
+    "041b8c5b32bffcc8f8e3619b": (
+        "waterproof", "Made to keep water from getting through."
+    ),
 }

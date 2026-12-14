@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import contextual, syntax
+from . import contextual, defaults, syntax
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -29,6 +29,28 @@ LOW_PRIORITY = {
 }
 PART_OF_SPEECH_ORDER = {"noun": 0, "verb": 1, "adj": 2, "adv": 3}
 REGIONAL = {
+    "armoury": "armory",
+    "diarrhoea": "diarrhea",
+    "meagre": "meager",
+    "tranquillity": "tranquility",
+    "sulphur": "sulfur",
+    "modernise": "modernize",
+    "modernisation": "modernization",
+    "colourless": "colorless",
+    "scepticism": "skepticism",
+    "paediatric": "pediatric",
+    "paediatrician": "pediatrician",
+    "orthopaedic": "orthopedic",
+    "oesophagus": "esophagus",
+    "labourer": "laborer",
+    "ageing": "aging",
+    "cosiness": "coziness",
+    "cosy": "cozy",
+    "harbour": "harbor",
+    "neighbourly": "neighborly",
+    "yoghurt": "yogurt",
+    "plough": "plow",
+    "aeroplane": "airplane",
     "colour": "color",
     "favour": "favor",
     "favourite": "favorite",
@@ -717,7 +739,7 @@ def rank_senses(word, pos, senses, items, corpus, single):
             sense["summary"] = summary
         extra = []
         sense["exampleSources"] = {}
-        sense["source"] = entry["provider"]
+        sense.setdefault("source", entry["provider"])
         terms = keywords(text, word)
         priority = 0
         for j, (src, gloss, examples, synonyms, family, tokens) in enumerate(candidates):
@@ -1037,7 +1059,12 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                         for entry in own_entries for s in entry["senses"]):
             typo = None
         if typo and normalized(typo[1]) and normalized(typo[1]) != key:
-            corrected = lookup(db, normalized(typo[1]), False, context, model=model, grammar_weights=grammar_weights)
+            corrected = lookup(
+                db, normalized(typo[1]), False, context, model=model,
+                grammar_weights=grammar_weights, sense_model=sense_model,
+                syntax_model=syntax_model, requested_pos=requested_pos,
+                compare_spelling=compare_spelling,
+            )
             if corrected.get("word"):
                 return dict(corrected, query=query, correction=True, match="correction")
     groups, origins = {}, []
@@ -1107,6 +1134,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             if hint and hint[0] in inherited:
                 preferred_pos = hint[0]
 
+    defaults.restore(source, groups, supplements)
     evidence = context
     # Only normalize a copy for sentence scoring. Reverse lookup can supply
     # an exact gloss, and the original text must still identify that reading.
@@ -1183,6 +1211,9 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                                sense_model=sense_model, requested_pos=requested_pos, syntax_model=syntax_model)
                 if other.get("variant") == source and other.get("groups"):
                     share_scores(pos, pairs, other["groups"][0])
+
+    if not context:
+        defaults.prefer(query, ordered)
 
     ipa_lookup = {}
     for spelling in (source, partner):

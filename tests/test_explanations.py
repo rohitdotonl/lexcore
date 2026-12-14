@@ -73,11 +73,12 @@ class ExplanationTest(unittest.TestCase):
     def test_same_word_different_readings(self):
         engine = self.enriched()
         senses = engine.lookup("resilient")["groups"][0]["senses"]
-        self.assertIn("shape", senses[0]["explanation"]["text"])
-        self.assertNotIn("explanation", senses[1])
-        self.assertIn("normal", senses[2]["explanation"]["text"])
-        card = engine.study("resilient", sense_id=senses[2]["id"])["card"]
-        self.assertEqual(card["sense"]["explanation"], senses[2]["explanation"])
+        self.assertIn("normal", senses[0]["explanation"]["text"])
+        self.assertIn("shape", senses[1]["explanation"]["text"])
+        self.assertNotIn("explanation", senses[2])
+        for sense in senses[:2]:
+            card = engine.study("resilient", sense_id=sense["id"])["card"]
+            self.assertEqual(card["sense"]["explanation"], sense["explanation"])
         projected = engine.lookup("resilient", fields=["definition"])["groups"][0]["senses"][0]
         self.assertEqual(set(projected), {"definition", "id"})
 

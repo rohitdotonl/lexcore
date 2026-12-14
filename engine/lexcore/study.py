@@ -70,7 +70,8 @@ def recall(word, sense, forms):
     pattern = re.compile(r"(?<!\w)(?:" + "|".join(terms) + r")(?!\w)", re.I)
     text, source = reading["definition"], reading["source"]
     aid = sense.get("explanation")
-    if (aid and reading is sense and circular(word, text)
+    if (aid and reading is sense
+            and (circular(word, text) or text.lower().startswith(("synonym of ", "alternative form of ")))
             and not circular(word, aid["text"]) and not pattern.search(aid["text"])):
         text, source = aid["text"], aid["source"]
     text = pattern.sub("____", text)

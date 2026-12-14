@@ -552,4 +552,769 @@ PRACTICE = {
         "We reached the answer by inference from the available evidence.",
         "The lesson focused on the process of inference.",
     )),
+    "67d0b465c53e61a6e78ff6f7": ("broadband", (
+        "Our village finally has reliable broadband.",
+        "The rent includes heating and broadband.",
+        "We switched to a cheaper broadband provider.",
+    )),
+    "48c9ab564d7ddd0f04cedcd8": ("cocoa", (
+        "Sift the cocoa into the flour.",
+        "A spoonful of cocoa gives the cake a deeper colour.",
+        "She dusted the truffles with cocoa.",
+    )),
+    "ee5bf70a0d9d1f0a56a7e8e9": ("depressive", (
+        "The novel describes a long depressive episode.",
+        "She kept a journal of her depressive symptoms.",
+        "The memoir follows a writer through several depressive periods.",
+    )),
+    "8c5007c5509e9b44013e9c33": ("distillation", (
+        "The salt remained in the flask after distillation.",
+        "The museum has a display on the distillation of spirits.",
+        "The plant uses distillation to produce fresh water from seawater.",
+    )),
+    "a84147ad3eb28472e2702892": ("fatality", (
+        "The driver was the only fatality in the crash.",
+        "The town recorded its first traffic fatality in a decade.",
+        "The inquiry confirmed one fatality and three injuries.",
+    )),
+    "817dbad66b82ffc4e3dd9633": ("inheritance", (
+        "She used part of her inheritance to buy a flat.",
+        "He received a small inheritance from his aunt.",
+        "The cottage was my share of the inheritance.",
+    )),
+    "11124d17618532f4431827e8": ("lyrical", (
+        "Her lyrical account of childhood made me miss home.",
+        "The novel opens with a lyrical description of the sea.",
+        "His letters become especially lyrical when he writes about his garden.",
+    )),
+    "94685fe0f06ad29b35dfe9a0": ("mimic", (
+        "The audience laughed as the mimic imitated the prime minister.",
+        "She made a living as a mimic on the comedy circuit.",
+        "The mimic had the mayor’s voice down to perfection.",
+    )),
+    "cdc797c60f4fc59ad025ea3c": ("narcissistic", (
+        "His narcissistic streak made every conversation about him.",
+        "The novel’s narcissistic hero expects applause for the smallest favour.",
+        "She plays a narcissistic actor who thinks the show cannot go on without him.",
+    )),
+    "d7cbd19f5753b538ea3282a2": ("parasitic", (
+        "The parasitic plant draws water from the roots of its host.",
+        "A parasitic vine had spread across the hedge.",
+        "The exhibit shows how a parasitic worm depends on its host.",
+    )),
+    "4cc119d97e5593d30196e47d": ("ranger", (
+        "A park ranger pointed out fresh tracks in the mud.",
+        "The ranger checked the trail after the storm.",
+        "We asked a forest ranger where we could camp.",
+    )),
+    "e22b8d88f7cfa718c1af00cf": ("refresh", (
+        "A quick refresh of the page brought up the latest scores.",
+        "The new message appeared after a refresh.",
+        "The automatic refresh interrupted my reading.",
+    )),
+    "c029bbe7c041aa61df3ca4aa": ("salon", (
+        "I booked a haircut at the salon around the corner.",
+        "She runs a small nail salon with her sister.",
+        "The salon stays open late on Thursdays.",
+    )),
+    "3b2543066e13c36d8995ae1b": ("sanctity", (
+        "The ceremony affirmed the sanctity of marriage.",
+        "Visitors are asked to respect the sanctity of the shrine.",
+        "The address emphasised the sanctity of human life.",
+    )),
+    "18f05ba00d5df7dcf6fec772": ("screw", (
+        "A brass screw was missing from the drawer handle.",
+        "A loose screw made the chair wobble.",
+        "I found a tiny brass screw under the desk.",
+    )),
+    "a5d5ae603b3ff5fa7cbbb4e1": ("silverware", (
+        "Could you put the silverware on the table?",
+        "The waiter brought fresh silverware with our dessert.",
+        "I sorted the clean silverware into the kitchen drawer.",
+    )),
+    "f3401a0de0ed78cfeef0355a": ("stepmother", (
+        "My stepmother taught me to ride a bike.",
+        "He lives with his father and stepmother in Leeds.",
+        "Her stepmother came to every school play.",
+    )),
+    "007afe625dc837e504c90657": ("stimulation", (
+        "The rattles provide babies with gentle sensory stimulation.",
+        "The dog needs more mental stimulation than a short walk can provide.",
+        "The bright lights and loud music were too much stimulation for him.",
+    )),
+    "fd62a0ef6287136a262f8202": ("tenacious", (
+        "A tenacious reporter spent months tracking down the missing records.",
+        "She was a tenacious negotiator who refused to give up.",
+        "Their tenacious defence kept the score level until the final whistle.",
+    )),
+    "acabb63f1893af7152d1846e": ("toughness", (
+        "Finishing that race took mental toughness.",
+        "I admired her toughness in the face of repeated setbacks.",
+        "The team showed real toughness after losing its captain.",
+    )),
+    "b585aec8a37c50c7bcb694a6": ("walnut", (
+        "She placed a walnut on top of each biscuit.",
+        "I cracked a walnut and shared it with my brother.",
+        "There was a piece of walnut in the banana bread.",
+    )),
+    "c1d2f531134dda747a02ea5b": ("apostle", (
+        "The painting shows an apostle preaching to a small crowd.",
+        "She wrote a biography of the apostle Paul.",
+        "The guide pointed out the figure of an apostle in the window.",
+    )),
+    "740b20deaf1d1d90fb7809a2": ("bombing", (
+        "Families left the city during the aerial bombing.",
+        "The museum survived months of bombing from the air.",
+        "The memoir describes the sound of planes during the bombing.",
+    )),
+    "1df48777760f454de12ba2a0": ("bourbon", (
+        "The recipe calls for a splash of bourbon.",
+        "The distillery makes bourbon in Kentucky.",
+        "He poured a little bourbon into the glass.",
+    )),
+    "daf43ceab6aa96d0fe8d3890": ("certify", (
+        "I certify that the information above is correct.",
+        "Can anyone certify that the painting is genuine?",
+        "The inspector refused to certify that the work was complete.",
+    )),
+    "8430867cd5a4a5e84213c394": ("chemotherapy", (
+        "Her sister drove her to each chemotherapy appointment.",
+        "He finished his last round of chemotherapy in May.",
+        "They planned the trip for after her chemotherapy.",
+    )),
+    "77483c17c933e0e40454a614": ("corporal", (
+        "She was promoted to corporal in the spring.",
+        "The corporal reported to a sergeant.",
+        "My grandfather held the rank of corporal.",
+    )),
+    "81b03e72a712a52b8f5b695e": ("diarrhea", (
+        "He missed school because he had diarrhea.",
+        "The nurse asked whether I had experienced diarrhea.",
+        "The diary recorded two days of diarrhea.",
+    )),
+    "5cb41f92da178bb7577982ea": ("dowry", (
+        "Her family gave the couple a small farm as a dowry.",
+        "The marriage contract listed the bride’s dowry.",
+        "In the novel, her parents save for her dowry.",
+    )),
+    "b3b037b18d782ed3ed0ce819": ("flashback", (
+        "The smell of smoke triggered a flashback to the fire.",
+        "During a flashback, he felt he was back in the flooded house.",
+        "She described a vivid flashback to the crash.",
+    )),
+    "d95529f3a806d34c2e0c2541": ("follower", (
+        "The guide stopped to let the last follower catch up.",
+        "Each walker left a trail of footprints for the next follower.",
+        "The leader turned and saw a lone follower on the path.",
+    )),
+    "4287a56ee5405078fdb3c7ab": ("forfeiture", (
+        "The court ordered the forfeiture of the property.",
+        "The owner challenged the forfeiture in court.",
+        "The case ended in the forfeiture of the vehicle.",
+    )),
+    "9c56b5deac66a4c522d3368c": ("funky", (
+        "The bass player laid down a funky groove.",
+        "A funky guitar riff opens the track.",
+        "The band gave the old tune a funky rhythm.",
+    )),
+    "b5e34cca006852603b8d4596": ("gangster", (
+        "She plays a gangster in the new crime drama.",
+        "The witness recognised the gangster from a photograph.",
+        "The novel follows a young gangster in Chicago.",
+    )),
+    "8be823bb6efd99e20878819b": ("getaway", (
+        "The thief made a quick getaway on a bicycle.",
+        "The cat made a quick getaway through the open window.",
+        "The film ends with a daring getaway by boat.",
+    )),
+    "f564a451947b93a54fa316df": ("graft", (
+        "The gardener plans to graft a new variety onto the old apple tree.",
+        "Can you graft a pear branch onto this tree?",
+        "She learned to graft fruit trees in her grandfather’s orchard.",
+    )),
+    "6f8260b6940d85a57a51456a": ("humanist", (
+        "The course explores humanist thought in Renaissance Italy.",
+        "She brought a humanist perspective to the debate.",
+        "His essays reflect a humanist tradition.",
+    )),
+    "8b87df0e94279c8925349eee": ("insensitive", (
+        "It was insensitive to joke about her loss.",
+        "I regretted my insensitive remark almost immediately.",
+        "He apologised for being insensitive to their concerns.",
+    )),
+    "6d13dceae67c5d6f42896a9a": ("inspirational", (
+        "The team captain gave an inspirational speech.",
+        "Her account of returning to school was inspirational.",
+        "I had an inspirational teacher who made me want to write.",
+    )),
+    "6d3d3def6fa5f1ca6ff9fea4": ("intent", (
+        "My intent was to help you.",
+        "She made her intent clear from the start.",
+        "Was it your intent to leave the ending open?",
+    )),
+    "c0a2ced775b2528a1af2bf61": ("interlude", (
+        "A short interlude in Paris broke up the long journey.",
+        "We enjoyed a sunny interlude between showers.",
+        "After a quiet interlude at home, she returned to the stage.",
+    )),
+    "d9c2f16426857eae9bbe0a30": ("irresponsible", (
+        "It was irresponsible to leave the tap running all night.",
+        "She regretted her irresponsible spending.",
+        "He felt it would be irresponsible to make a promise he could not keep.",
+    )),
+    "69e01b55e923f58ab2da1309": ("kinetic", (
+        "The museum has a gallery of kinetic art.",
+        "A moving bicycle has kinetic energy.",
+        "The breeze set the kinetic sculpture in motion.",
+    )),
+    "0f09a959b3eec8d26229d55a": ("landing", (
+        "The plane made a smooth landing in heavy rain.",
+        "The gymnast smiled after a perfect landing.",
+        "We watched the balloon make a gentle landing in a field.",
+    )),
+    "2e19f26e6b1cd2473c4b2976": ("laser", (
+        "The artist used a laser to project patterns onto the ceiling.",
+        "A small laser scans the barcode.",
+        "The museum displayed an early laser from a research laboratory.",
+    )),
+    "87965b3b04ae4756bda0b99f": ("lease", (
+        "They took a ten-year lease on the shop.",
+        "Our lease on the flat expires in June.",
+        "The company renewed its lease on the warehouse.",
+    )),
+    "1e10815a0be3bc42ff1e309f": ("lifeless", (
+        "The stage was filled with lifeless wooden figures.",
+        "At first glance the desert looked lifeless.",
+        "The children turned lifeless scraps of cloth into lively puppets.",
+    )),
+    "7571545901add5b8042057f7": ("malaria", (
+        "Her grandfather had malaria as a child.",
+        "The clinic kept a record of each case of malaria.",
+        "She spent a year studying the history of malaria.",
+    )),
+    "3d83a2324b5b59fcfe25239d": ("mansion", (
+        "The family lived in a mansion overlooking the lake.",
+        "A long gravel drive led to the mansion.",
+        "The old mansion now houses a museum.",
+    )),
+    "4bf4f08600ac372b162429c1": ("margin", (
+        "She wrote a question in the margin.",
+        "Leave a wide margin for comments.",
+        "A tiny bird was drawn in the left margin.",
+    )),
+    "ca82d98b23e92ec89dd1d2a9": ("mechanism", (
+        "A spring inside the mechanism pulls the door shut.",
+        "The clock’s winding mechanism needs attention.",
+        "The lifting mechanism moves the platform up and down.",
+    )),
+    "cc22266f174b743a4c0e4b3d": ("messenger", (
+        "A messenger brought news from the capital.",
+        "The queen sent a messenger to the coast.",
+        "The messenger waited for our reply.",
+    )),
+    "7cfc9e23055c3ebed608021b": ("methodical", (
+        "She took a methodical approach to sorting the files.",
+        "The search was slow and methodical.",
+        "He was a methodical worker who checked every figure twice.",
+    )),
+    "3d646138840f8c77759a7ec3": ("migration", (
+        "The factory closures led to a migration of workers to the coast.",
+        "The exhibition traces her family’s migration from Ireland to Canada.",
+        "The map shows seasonal migration among farm workers.",
+    )),
+    "495c5e2c96eddfc7e1ef5158": ("modernization", (
+        "The city approved the modernization of its railway stations.",
+        "The modernization of the factory took two years.",
+        "The library closed for repairs and modernization.",
+    )),
+    "0f11e4d6b37492abbcd1c92d": ("modernize", (
+        "The school hopes to modernize its computer lab.",
+        "We hired an architect to modernize the kitchen.",
+        "The city borrowed money to modernize its bus fleet.",
+    )),
+    "760a0bb6e9c2126cc3e51e6e": ("modest", (
+        "She was modest about her role in the rescue.",
+        "Despite the praise, he remained modest.",
+        "You’re being too modest about your contribution.",
+    )),
+    "ed4bc0e552a53f291970b064": ("momentary", (
+        "There was a momentary pause before the applause.",
+        "A momentary lapse in concentration cost him the game.",
+        "I felt a momentary pang of regret.",
+    )),
+    "07e501ae54aaad6fdb2ea251": ("moody", (
+        "My brother can be moody after a long shift.",
+        "Her moody neighbour was friendly one day and distant the next.",
+        "He became unusually moody during the move.",
+    )),
+    "6b8afe30ee3d164e5efb70b2": ("mortal", (
+        "Even the greatest heroes in these stories are mortal.",
+        "The king was as mortal as his subjects.",
+        "In the tale, a goddess falls in love with a mortal man.",
+    )),
+    "800b559bd031f0d6db950a5f": ("narrator", (
+        "The narrator tells us how the village got its name.",
+        "Can we trust the narrator of this story?",
+        "The same narrator reads all three audiobooks.",
+    )),
+    "71f1081225c4fc5b1e223999": ("object", (
+        "I felt a hard object in my pocket.",
+        "Each child chose an object from the box.",
+        "A small metal object lay under the sofa.",
+    )),
+    "634ce4bc54d8d649e2527515": ("offshore", (
+        "The fishing boats drifted offshore.",
+        "We anchored a mile offshore.",
+        "A strong breeze carried the balloon farther offshore.",
+    )),
+    "ab5a5ec7d6e9efde1cdfcd22": ("olympia", (
+        "We visited the ruins at Olympia.",
+        "The guide showed us a model of ancient Olympia.",
+        "Our next stop in Greece was Olympia.",
+    )),
+    "8e7826d918768045967cba48": ("orchid", (
+        "The orchid on my windowsill has flowered again.",
+        "She painted a white orchid against a dark background.",
+        "A tiny wild orchid grew beside the path.",
+    )),
+    "3c12321f37d42f1bf09fccb9": ("otter", (
+        "An otter slipped into the river.",
+        "We watched a sea otter floating on its back.",
+        "The otter disappeared beneath the reeds.",
+    )),
+    "d71645257df09459227f65ed": ("ounce", (
+        "The recipe calls for an ounce of butter.",
+        "I weighed out half an ounce of chocolate.",
+        "The parcel was one ounce over the limit.",
+    )),
+    "1616a2f196343a4f38cb9b90": ("outlet", (
+        "The pipe provides an outlet for excess water.",
+        "Leaves had blocked the drainage outlet.",
+        "Warm air escapes through an outlet near the ceiling.",
+    )),
+    "90120c484b32df9e6a7d3954": ("overalls", (
+        "The mechanic pulled on a pair of overalls.",
+        "I wore overalls to keep the paint off my clothes.",
+        "She hung her muddy overalls by the back door.",
+    )),
+    "f757dfad27504cbe98328e85": ("palate", (
+        "The hot cheese burned my palate.",
+        "Press your tongue gently against your palate.",
+        "A piece of toffee stuck to my palate.",
+    )),
+    "811cc714ada716fb883208fe": ("paralysis", (
+        "The accident left him with paralysis in both legs.",
+        "She described the sudden paralysis of her left arm.",
+        "The memoir follows his return to work after a period of paralysis.",
+    )),
+    "98aa256c9f352344295113c1": ("participation", (
+        "The course encourages active participation in class.",
+        "Our participation in the festival began in June.",
+        "The club owes its success to the participation of local families.",
+    )),
+    "10aae3089efa1f4fc968d368": ("pastor", (
+        "The pastor greeted everyone at the church door.",
+        "Our new pastor moved here from Ohio.",
+        "She has served as pastor of the same church for a decade.",
+    )),
+    "3f4322d29cb336c779528246": ("pendulum", (
+        "The clock’s pendulum swung from side to side.",
+        "We timed each swing of the pendulum.",
+        "The brass pendulum caught the light.",
+    )),
+    "a1a1b0743abe0707d46a06e5": ("penguin", (
+        "A penguin waddled across the ice.",
+        "We watched a penguin dive into the water.",
+        "The photographer waited for the penguin to surface.",
+    )),
+    "e91ee56bcabdf1f0c0bdfcbf": ("penicillin", (
+        "The exhibition tells the story of penicillin.",
+        "She told the nurse about her allergy to penicillin.",
+        "The textbook devotes a chapter to the discovery of penicillin.",
+    )),
+    "435c1177e5d57436efe3b27a": ("perception", (
+        "The experiment explored our perception of colour.",
+        "Closing one eye changed my perception of depth.",
+        "The course examines the role of memory in visual perception.",
+    )),
+    "ff8b64bc76cc636842b4082c": ("phantom", (
+        "A pale phantom appeared at the foot of the stairs.",
+        "The villagers claimed a phantom haunted the old mill.",
+        "In the last scene the phantom vanishes.",
+    )),
+    "12ef43720bca4b26a799c7df": ("pigeon", (
+        "A pigeon landed on the balcony.",
+        "The child watched a pigeon peck at a crumb.",
+        "A grey pigeon nested above our front door.",
+    )),
+    "9e04056e0123de9a67a5111e": ("pinnacle", (
+        "The climbers reached the pinnacle at sunrise.",
+        "A flag flew from the pinnacle of the tower.",
+        "Snow still covered the rocky pinnacle.",
+    )),
+    "4573d81d1cb26e3e524b6ece": ("plaque", (
+        "A brass plaque marks the poet’s birthplace.",
+        "The mayor unveiled a plaque outside the library.",
+        "Our names are engraved on a small metal plaque by the door.",
+    )),
+    "d97c6c58855592749dc97a07": ("playwright", (
+        "The playwright rewrote the final scene during rehearsals.",
+        "She made her name as a playwright in Dublin.",
+        "The actors met the playwright after the show.",
+    )),
+    "a2e86ffe26c08f224e1d3ec7": ("polio", (
+        "Her grandfather had polio as a child.",
+        "The documentary follows a group of polio survivors.",
+        "The museum collected letters from families affected by polio.",
+    )),
+    "09d287dba764b9040e9342ab": ("portion", (
+        "Each guest received a generous portion of rice.",
+        "I saved a portion of the soup for you.",
+        "A portion of each ticket sale goes to the theatre.",
+    )),
+    "c2d75707e08b974a0194b86b": ("precision", (
+        "She cut the pieces with remarkable precision.",
+        "The dancers moved in unison with extraordinary precision.",
+        "The work demands patience and precision.",
+    )),
+    "fc1c972f76773bf13629de22": ("prefect", (
+        "The head teacher appointed her a school prefect.",
+        "A prefect showed the new pupils around.",
+        "As a prefect, he helped supervise the lunch queue.",
+    )),
+    "69d332825e1c360e24ea4ed8": ("presenter", (
+        "The radio presenter took calls from listeners.",
+        "She worked as a television presenter for ten years.",
+        "The presenter introduced the next guest.",
+    )),
+    "391c471ec91ad06beefa8e77": ("prophetic", (
+        "Her warning about the housing shortage proved prophetic.",
+        "His prophetic words came back to me years later.",
+        "In hindsight, the novelist’s vision of the future seems prophetic.",
+    )),
+    "08c811317c8e5f050abdc116": ("provocation", (
+        "She stayed calm despite repeated provocation.",
+        "He walked away rather than respond to the provocation.",
+        "The referee judged the gesture to be a deliberate provocation.",
+    )),
+    "535a3394a543dc16f8dcd9df": ("provocative", (
+        "His provocative remarks drew an angry response.",
+        "The editor chose a deliberately provocative headline.",
+        "She knew the question would be provocative.",
+    )),
+    "89dd363c9f2eff05cf34b544": ("proximal", (
+        "The diagram labels the proximal end of the bone.",
+        "The two drawings show the proximal and distal ends of the same limb.",
+        "The tutor pointed to the proximal part of the arm.",
+    )),
+    "74228ed70c59005880d7ab8c": ("rarity", (
+        "The price of the stamp reflects its rarity.",
+        "The flower’s rarity makes it hard to study.",
+        "Collectors value these coins for their rarity.",
+    )),
+    "24e1fb6a6bee43fab783a713": ("realism", (
+        "A little realism would help us set a sensible budget.",
+        "Her optimism was tempered by realism.",
+        "We need to approach the deadline with some realism.",
+    )),
+    "9353eb73e600b8e98722a845": ("refurbishment", (
+        "The pool is closed for refurbishment.",
+        "The theatre reopened after a major refurbishment.",
+        "The council approved funding for the refurbishment of the library.",
+    )),
+    "f305774fef34dfabd60d225b": ("relativity", (
+        "Her lecture introduced Einstein’s theory of relativity.",
+        "He picked up a book on relativity at the library.",
+        "The course covers both special and general relativity.",
+    )),
+    "96c7d073fddd918dba72d056": ("remedial", (
+        "The survey identified several cracks that needed remedial work.",
+        "The council agreed to take remedial action.",
+        "The report outlines the remedial measures needed to restore the wetland.",
+    )),
+    "1e17462ae80e0d2ba710aeef": ("residue", (
+        "The tape left a sticky residue on the glass.",
+        "A white residue remained in the empty pan.",
+        "Wipe away any soap residue with a damp cloth.",
+    )),
+    "95eccd9d7af8e1890b653d00": ("retreat", (
+        "As the tide came in, we had to retreat up the beach.",
+        "The dog began to retreat into the shadows.",
+        "We watched the crowd retreat from the rising water.",
+    )),
+    "44515715a6e1dd6b600a32d3": ("retrospective", (
+        "The gallery is showing a retrospective of her paintings.",
+        "His first major retrospective includes photographs from five decades.",
+        "The museum borrowed several early drawings for the retrospective.",
+    )),
+    "b0af1e7b4ac2ed8a265fec08": ("rhetorical", (
+        "The speaker used repetition for rhetorical effect.",
+        "The essay examines the rhetorical techniques of political speeches.",
+        "Her speech was a masterclass in rhetorical persuasion.",
+    )),
+    "4fe548ee4a22fc693e45a7ce": ("robust", (
+        "The seedlings proved robust enough to survive the frost.",
+        "We need a robust case for the camera.",
+        "The shelter was surprisingly robust in high winds.",
+    )),
+    "01e81ad31e2172f1c902bcb3": ("roommate", (
+        "My college roommate slept in the bunk above mine.",
+        "I shared a tiny dorm room with a new roommate.",
+        "My roommate and I moved our beds closer to the window.",
+    )),
+    "5aa6255357ece6b6906915fb": ("roundup", (
+        "The ranch hired extra hands for the spring roundup.",
+        "We counted the cattle during the roundup.",
+        "The annual roundup brought the herd down from the hills.",
+    )),
+    "c9e26d58a54956f051447b03": ("sanitary", (
+        "The kitchen must be kept in a sanitary condition.",
+        "The inspector checked that the food preparation area was sanitary.",
+        "The new facilities are much more sanitary than the old ones.",
+    )),
+    "4bae08e563c96fc1cb50b14e": ("scooter", (
+        "She pushed off with one foot and rode her scooter down the path.",
+        "He folded his kick scooter before boarding the train.",
+        "The child rested one foot on the scooter and pushed with the other.",
+    )),
+    "ccc9b476a5dc3097845346f5": ("screenwriter", (
+        "The screenwriter adapted the novel for television.",
+        "She worked as a screenwriter on three films.",
+        "The director asked the screenwriter to change the ending.",
+    )),
+    "dae7963c8e5e8375156eb1ea": ("scroll", (
+        "The librarian unrolled the parchment scroll.",
+        "A faded map covered the length of the scroll.",
+        "The scroll was tied with a silk ribbon.",
+    )),
+    "532e1a23bfcf0486bb209676": ("scuba", (
+        "The diver wore a scuba tank on her back.",
+        "The shop rents scuba equipment to visiting divers.",
+        "He packed his scuba gear for the boat trip.",
+    )),
+    "2bb05958ac12f69de26fb429": ("secular", (
+        "The choir sings both sacred and secular music.",
+        "They chose a secular ceremony for their wedding.",
+        "The school provides a secular education.",
+    )),
+    "672cabefe477ad098d29459a": ("sequel", (
+        "The sequel begins ten years after the first film ends.",
+        "She is writing a sequel to her debut novel.",
+        "The original cast returned for the sequel.",
+    )),
+    "21d89ac47000f636eb577688": ("showbiz", (
+        "She got her start in showbiz as a dancer.",
+        "His parents both worked in showbiz.",
+        "He left showbiz to open a bookshop.",
+    )),
+    "746958f5d2243619a8a039ba": ("snowball", (
+        "She rolled a handful of fresh snow into a snowball.",
+        "A snowball landed at my feet.",
+        "The snowball fell apart in his gloves.",
+    )),
+    "66359387f1e0cb4811331edc": ("soaked", (
+        "We were soaked by the time we reached the bus stop.",
+        "My shoes were soaked after the walk home.",
+        "She hung her soaked coat over the bath.",
+    )),
+    "e7a077cf483200a30ef6ad15": ("soybean", (
+        "The farmer pointed out a young soybean plant.",
+        "A soybean field stretched to the horizon.",
+        "We followed the growth of a soybean from seed to mature plant.",
+    )),
+    "23c9471e643a1032fcdf8906": ("spark", (
+        "A tiny spark rose from the campfire.",
+        "A single spark glowed briefly in the dark.",
+        "She watched a spark drift up the chimney.",
+    )),
+    "0a6c005ea69f13f870600428": ("squash", (
+        "Use a fork to squash the ripe banana.",
+        "Don’t squash the bread under the shopping bags.",
+        "She tried to squash the empty carton flat.",
+    )),
+    "6938f31f42492262d3befffc": ("stanza", (
+        "The poem opens with a stanza of four lines.",
+        "She read the final stanza aloud.",
+        "The same phrase closes each stanza.",
+    )),
+    "e736f9f1db08807cbb632b7b": ("starving", (
+        "I missed lunch and now I’m starving.",
+        "After the long walk we were absolutely starving.",
+        "By the time dinner arrived, everyone was starving.",
+    )),
+    "9709cd27c24d51e7cef30f3c": ("statesman", (
+        "The veteran statesman led the peace talks.",
+        "He was widely respected as an elder statesman.",
+        "The biography traces his rise from local councillor to national statesman.",
+    )),
+    "84233db403d1900c513b6c1d": ("stink", (
+        "These wet socks really stink.",
+        "The bins begin to stink in hot weather.",
+        "I left the windows open because the drains stink.",
+    )),
+    "81aee2a9d16b9fa8053054bd": ("stitch", (
+        "She made one last stitch and cut the thread.",
+        "A loose stitch caught on my watch.",
+        "Each tiny stitch was perfectly even.",
+    )),
+    "9523376ab39b858d5a213cd8": ("stoke", (
+        "He got up to stoke the fire.",
+        "The baker rose early to stoke the oven.",
+        "It was my turn to stoke the stove.",
+    )),
+    "a584ce55e4f96370eb15fb20": ("straighten", (
+        "Can you straighten the picture on the wall?",
+        "She stopped to straighten her tie.",
+        "I tried to straighten the bent wire.",
+    )),
+    "d9582b5cb9679d5040c87e21": ("stylist", (
+        "The fashion stylist designed a new look for the band.",
+        "A stylist put together three outfits for the photo shoot.",
+        "The magazine hired a stylist for its winter collection.",
+    )),
+    "c16938cdfa3a860e93855691": ("stylistic", (
+        "The editor suggested a few stylistic changes.",
+        "There are striking stylistic differences between the two novels.",
+        "The short sentences were a deliberate stylistic choice.",
+    )),
+    "e9399b50a83d0c8080a3b9c7": ("subordinate", (
+        "The manager asked a subordinate to prepare the report.",
+        "She started as his subordinate and later became his boss.",
+        "A supervisor should listen to the concerns of a subordinate.",
+    )),
+    "e904798e8d3fe20500caa2de": ("subtitle", (
+        "The studio hired her to subtitle the film in French.",
+        "It took a week to subtitle the documentary.",
+        "They plan to subtitle each episode in English.",
+    )),
+    "afc203052547fe2cdd2940b4": ("teaspoon", (
+        "I stirred my tea with a silver teaspoon.",
+        "He put the teaspoon back on the saucer.",
+        "A teaspoon rattled against the side of the cup.",
+    )),
+    "dec5b7fc568f8cc4fca7120f": ("thread", (
+        "Could you thread this needle for me?",
+        "She put on her glasses to thread the needle.",
+        "It took me three attempts to thread the sewing machine needle.",
+    )),
+    "061ae7d8d56c6cbfc8ee2ec7": ("topography", (
+        "The guide begins with a detailed topography of the valley.",
+        "The surveyor compiled a topography of the island.",
+        "Her book includes a precise topography of the old city.",
+    )),
+    "698edc5601000deea51704f3": ("trainee", (
+        "The new trainee shadowed an experienced mechanic.",
+        "She joined the company as a trainee.",
+        "Each trainee spends a week in the workshop.",
+    )),
+    "88333fab239c838c7ac49470": ("tramp", (
+        "The children like to tramp up the stairs in their boots.",
+        "Please don’t tramp across the wooden floor in those boots.",
+        "They began to tramp down the hall in heavy shoes.",
+    )),
+    "ebdc9e0b25e04069d35523e5": ("transfusion", (
+        "He received a blood transfusion in hospital.",
+        "A nurse stayed with her during the transfusion.",
+        "The hospital recorded the date of each transfusion.",
+    )),
+    "79a3f6b6dd7903726ded7762": ("translator", (
+        "The translator found a clever way to preserve the joke.",
+        "She works as a literary translator.",
+        "The publisher sent the manuscript to a translator in Madrid.",
+    )),
+    "333038fce413b6efbcdb4f55": ("transmit", (
+        "The satellite can transmit images back to Earth.",
+        "We use this cable to transmit data.",
+        "Fibre optic cables transmit data between the two buildings.",
+    )),
+    "a0bcbd189fed5bd94979e9d9": ("trunk", (
+        "A squirrel ran up the trunk of the oak.",
+        "The tree had a thick trunk and spreading branches.",
+        "She leaned against the smooth trunk of a beech tree.",
+    )),
+    "b19af336fba17fc81f788f35": ("twisted", (
+        "The handle was made of twisted strands of leather.",
+        "A twisted cord held the curtains back.",
+        "The bracelet was a loop of twisted silver wire.",
+    )),
+    "93f32f711539d8998051f871": ("unnatural", (
+        "The light gave the room an unnatural glow.",
+        "His smile looked stiff and unnatural.",
+        "The dialogue sounded unnatural when we read it aloud.",
+    )),
+    "514c124524a5a024c7abcd78": ("vicious", (
+        "The story opens with a vicious attack on a traveller.",
+        "The prosecutor described the assault as particularly vicious.",
+        "The villagers lived in fear of a vicious ruler.",
+    )),
+    "cbdd937225ca761ade7ebeb9": ("widow", (
+        "My grandmother became a widow at fifty.",
+        "The painter’s widow donated his sketches to the museum.",
+        "She was a widow with two grown children.",
+    )),
+    "754dec403052a5268631a550": ("yummy", (
+        "That soup smells yummy!",
+        "We had some yummy strawberry ice cream.",
+        "What a yummy cake!",
+    )),
+    "2a0fb1b42e7d30190e1ed1b9": ("zoology", (
+        "She studied zoology at university.",
+        "The museum has a large zoology collection.",
+        "His interest in birds led him to a career in zoology.",
+    )),
+    "715e6fe82e4a0460e9614967": ("arctic", (
+        "An arctic wind swept through the station.",
+        "The office felt positively arctic with the air conditioning on.",
+        "We woke to arctic conditions in the middle of April.",
+    )),
+    "0a04cb264acb2479951c9613": ("diarrhoea", (
+        "She stayed home from school with diarrhoea.",
+        "The nurse asked when the diarrhoea had started.",
+        "He mentioned two days of diarrhoea in his diary.",
+    )),
+    "159c99cac2b67b36ad1484de": ("frigate", (
+        "My uncle spent a year aboard a frigate.",
+        "The frigate returned to port in September.",
+        "Families gathered on the quay to welcome the frigate home.",
+    )),
+    "ce97d711b34ce570b97f4016": ("heartwarming", (
+        "It was a heartwarming story about an unlikely friendship.",
+        "The reunion was especially heartwarming.",
+        "I found their kindness heartwarming.",
+    )),
+    "fb7aeaa1441fb5120fa9c490": ("hijack", (
+        "In the novel, two men try to hijack a plane.",
+        "Police arrested a man who had threatened to hijack a bus.",
+        "The passengers feared someone was trying to hijack the flight.",
+    )),
+    "643b4ace252b5e7be3c72c9c": ("madame", (
+        "Good evening, madame. Your table is ready.",
+        "May I take your coat, madame?",
+        "This way, madame, if you please.",
+    )),
+    "135fd06e77028f095e601442": ("mamma", (
+        "The little girl ran straight to her mamma.",
+        "My mamma used to sing that song.",
+        "He called out for his mamma.",
+    )),
+    "2389cbd3b5b4df5b503c9e1b": ("modernise", (
+        "The council plans to modernise the library.",
+        "We decided to modernise the kitchen.",
+        "The grant will help the college modernise its workshops.",
+    )),
+    "c3abfafc35462b0eb496a9e8": ("slaughter", (
+        "The family no longer raises cattle to slaughter for meat.",
+        "The farmers used to slaughter a pig each winter.",
+        "The novel describes the farmer’s reluctance to slaughter his livestock.",
+    )),
+    "f0e66b5408b091f0a6a1989c": ("soviet", (
+        "She studied Soviet literature at university.",
+        "The exhibition features Soviet posters from the 1930s.",
+        "His thesis examined Soviet cinema.",
+    )),
+    "48e89253ba08dda855cfb9d9": ("warship", (
+        "The old warship is now a floating museum.",
+        "A painting of a warship hung above the fireplace.",
+        "His grandfather kept a diary while serving aboard a warship.",
+    )),
 }

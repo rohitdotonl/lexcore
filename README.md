@@ -90,7 +90,7 @@ Run `PYTHONPATH=engine python3 -m builders.usage_audit` to count notes across th
 
 An explicit spelling, synonym or short-form pointer may carry a `reference` with the target word, original label, sense ID, definition and source. A short form or synonym must have a single reading in the matching part of speech or exactly one reading that explicitly lists the original word as a synonym. This prevents an ambiguous target from silently supplying its first definition. Qualified short forms and chains of pointers are skipped.
 
-Run `PYTHONPATH=engine python3 -m builders.reference_audit` to check the enriched data. Of 23,442 candidate short-form readings, 5,764 resolved to a definition. These included 240 with multiple target readings, of which 74 selected a later meaning. All 5,764 matched the recorded ID and wording. The stricter checks on synonyms also withheld one previous study clue, leaving 2,633 of 2,637 study words with a question in at least one mode.
+Run `PYTHONPATH=engine python3 -m builders.reference_audit` to check the enriched data. Of 23,442 candidate short-form readings, 5,764 resolved to a definition. These included 240 with multiple target readings, of which 74 selected a later meaning. All 5,764 matched the recorded ID and wording. The synonym checks withhold unsupported clues. See [current study coverage](#study-coverage) for the two practice modes.
 
 ## Find a word by meaning
 
@@ -156,15 +156,31 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 [The context audit](builders/context_audit.py) takes up to 2,500 examples from ambiguous study words per profile and withholds the exact sentence from the example-overlap score. Run `PYTHONPATH=engine python3 -m builders.context_audit` to compare the result against choosing the default sense. This is a diagnostic on dictionary data. Related examples, duplicate meanings and ranking choices can affect it. It is not an independent estimate of accuracy in everyday reading.
 
-The enriched dictionary includes 330 prewritten AI practice sentences for 110 study meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
+### Study coverage
 
-The 2,637 first study meanings now include 2,384 with an example (previously 2,274), 1,088 with three examples (previously 978) and 1,892 with a sentence question (previously 1,782). These are availability counts.
+When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 127 AI-assisted choices, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
+
+The enriched dictionary includes 789 prewritten AI practice sentences for 263 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
+
+The following results cover the **first reading of each of the 2,637 enriched study words**. They describe availability. The wider dictionary and later meanings can still lack examples. A definition question can be available even when an example is too short or too long for a sentence question.
+
+| Feature | Before the reading review | After |
+|---|---:|---:|
+| At least one example | 2,384 | 2,637 |
+| Three distinct examples | 1,088 | 1,279 |
+| Sentence question | 1,892 | 2,113 |
+| Either type of question | 2,633 | 2,637 |
+| Explain simply | 267 | 320 |
+
+There are 2,631 definition questions. Of the 320 plain explanations, 270 are original AI paraphrases, 46 use Simple English and four use whole-definition rules. The first readings include 262 with AI practice sentences. One additional set is available on a different reading. The example checks verify the intended sense ID, matching word, source and exact reconstruction from the blanked prompt. A separate model pass flagged possible mismatches for review. Matching a model prediction cannot certify editorial quality.
+
+Reproduce these counts with `PYTHONPATH=engine python3 -m builders.coverage`. Run `PYTHONPATH=engine python3 -m builders.regional_audit` for the 87 listed UK/US spelling pairs. Of 174 first readings, all had both transcriptions, 150 had examples, and 61 had three. None was just a redirect to its partner or carried the opposite region’s label. This checks transcription presence, not phonetic accuracy.
 
 ### Choosing the part of speech
 
 The optional [grammar model](engine/lexcore/syntax.py) learns from the [English Web Treebank training split](builders/syntax.py). It uses the target spelling, nearby words, word endings and common grammatical categories. When the target repeats or the predicted category is unavailable, the previous ranking stays in place. Explicit definitions and selected categories take priority.
 
-These tests used the enriched dictionary with vectors on Linux ARM64. Each cell counts correct first categories. The pooled result weights every word occurrence equally.
+These tests used the enriched dictionary with vectors on Linux ARM64 at [533304b](https://github.com/rohitdotonl/lexcore/tree/533304b), before the first-reading review. Each cell counts correct first categories. The pooled result weights every word occurrence equally.
 
 | English test split | Ambiguous words | No sentence | Previous context ranking | With grammar upgrade |
 |---|---:|---:|---:|---:|
@@ -191,6 +207,21 @@ The CPU worker uses a locally converted [Ettin model](https://huggingface.co/sig
 On this Linux ARM64 installation, data, code, native packages and Lemma together occupied about 1.35 GB before audio caching. The worker consumes additional RAM. The full installer and test procedure are in the [build guide](builders/README.md#optional-offline-sense-model).
 
 #### Ranking evaluation
+
+The following comparisons isolate the grammar upgrade at [533304b](https://github.com/rohitdotonl/lexcore/tree/533304b). Each column uses the same on-device definition model. The middle column shows an experiment in which a valid treebank prediction always took priority over dictionary scores. It helped with surface forms but overrode useful clues about unfamiliar words.
+
+| Check | Before grammar upgrade | Treebank priority | Combined grammar |
+|---|---:|---:|---:|
+| Exact study meaning, 2,500 | 1,554 | 1,506 | 1,565 |
+| Reserved exact meaning, 10,813 | 7,332 | 6,869 | 7,348 |
+| Single grammatical category, 4,123 | 2,999 | 2,999 | 2,999 |
+| Direct inflected lookup, 2,401 | 823 | 1,001 | 946 |
+| Correct linked meaning, same 2,401 | 219 | 429 | 323 |
+| Correct preview / previews shown | 148 / 175 | 291 / 359 | 217 / 264 |
+
+The upgrade affected words with competing categories. Exact recovery within one category remains a separate challenge. On 421 shared spelling examples the combined result was 289 UK, 285 US and 281 correct on both, down from 284 on both. The same 978 Wikipedia contexts scored 70.9% balanced agreement compared with 71.1% before. These are repeated checks. The development process included inspecting errors and comparing alternative weightings on dictionary examples.
+
+##### Earlier definition model results
 
 The following sense measurements predate the optional grammar upgrade. Reproduce that configuration at [e08fad7](https://github.com/rohitdotonl/lexcore/tree/e08fad7).
 
@@ -308,7 +339,7 @@ When the first reading has a verified form link and the sentence contains a sing
 | Vectors only | 636 | 343 / 343 | 150 / 305 | 13 / 16 |
 | Vectors and sense model | 823 | 358 / 358 | 219 / 324 | 148 / 175 |
 
-Run the surface audit above with `--without-senses` for the lighter configuration. Counts are for the current dictionary. The 175 previews included 27 misses. These are possible meanings and the complete entry stays accessible. The audit hides the test sentence at both lookup steps. It measures dictionary example recovery and uses the same sample that informed the threshold.
+Run the surface audit above with `--without-senses` for the lighter configuration. These counts use the earlier definition model before the grammar upgrade. The 175 previews included 27 misses. These are possible meanings and the complete entry stays accessible. The audit hides the test sentence at both lookup steps. It measures dictionary example recovery and uses the same sample that informed the threshold.
 
 ### Pronouncing the entered form
 
