@@ -74,6 +74,31 @@ def scores_for(model, word, ws):
     return dict(zip(PARTS, map(sum, zip(*(weights[k] for k in keys if k in weights)))))
 
 
+MODIFIERS = {
+    "a", "an", "the", "this", "that", "these", "those", "its", "my", "our", "your", "their",
+    "his", "her", "very", "too", "so", "rather", "quite", "pretty", "more", "most", "extremely",
+}
+
+
+def participle(model, word, context, groups, levels):
+    """An inflection gloss can lack topic words that a full adjective gloss contains."""
+    if (not model or "verb" not in groups or word in model[0] or not word.endswith(("ed", "ing"))
+            or any(pos in levels for pos in ("adj", "noun", "adv"))
+            or not groups["verb"][0][0].get("inflection")):
+        return False
+    words = terms(context)
+    if not 3 <= len(words) <= 120 or words.count(word) != 1:
+        return False
+    scores = scores_for(model, word, words)
+    if not scores:
+        return False
+    i = words.index(word)
+    if i and words[i - 1] in MODIFIERS:
+        return False
+    runner = max(value for pos, value in scores.items() if pos != "verb")
+    return scores["verb"] - runner >= 1
+
+
 def preferred(model, word, context, evidence, groups, grammar_scores=None):
     if not model or not word.isascii() or not word.isalpha() or len(set(groups) & set(PARTS)) < 2:
         return None

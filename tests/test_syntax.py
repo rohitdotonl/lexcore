@@ -37,6 +37,24 @@ class SyntaxTests(TestCase):
         )
         self.assertEqual(pos, "verb")
 
+    def test_short_form_gloss_does_not_lose_to_an_unrelated_topic(self):
+        weights = {"wfolding": [0, 4, 1, 0]}
+        groups = {"verb": [({"inflection": True}, None)], "adj": [({"contextScore": 20}, None)]}
+
+        def suggest(line, levels=(), hints=None):
+            return syntax.participle((hints or {}, weights), "folding", line, groups, levels)
+
+        self.assertTrue(suggest("They were folding paper."))
+        self.assertFalse(suggest("They were folding paper.", {"adj": "B2"}))
+        self.assertFalse(suggest("It was a folding chair."))
+        self.assertFalse(suggest("It was our folding chair."))
+        self.assertFalse(suggest("They were folding paper.", hints={"folding": "ADJ"}))
+        groups["verb"][0][0]["inflection"] = False
+        self.assertFalse(suggest("They were folding paper."))
+        groups["verb"][0][0]["inflection"] = True
+        weights["wfolding"][1] = 1.2
+        self.assertFalse(suggest("They were folding paper."))
+
     def test_unverified_files_are_ignored(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "syntax.json"
@@ -69,6 +87,8 @@ class SyntaxTests(TestCase):
             if not reader.syntax_model:
                 self.skipTest("Optional syntax weights required")
             for word, sentence, pos in [
+                ("charming", "It was a charming house.", "adj"),
+                ("satisfying", "A satisfying outcome for all concerned.", "adj"),
                 ("lives", "He lives in Leeds.", "verb"),
                 ("lives", "We saved three lives.", "noun"),
                 ("leaves", "She leaves tomorrow.", "verb"),

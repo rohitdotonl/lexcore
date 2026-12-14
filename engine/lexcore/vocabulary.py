@@ -195,3 +195,53 @@ def base_reading(engine, word, base, pos, sentence):
         return {"word": base, "pos": pos, "id": best["id"], "definition": best["definition"],
                 "source": best["source"], "preview": gap is None or gap >= 12}
     return None
+
+
+# Explicit complements only. Neither a shared stem nor an inferred synonym
+# is enough evidence for a link between two grammatical categories.
+COMPLEMENTS = {
+    "adv": ("adj", re.compile(r"In an? ([a-z]+) (?:way|manner)\.")),
+    "noun": ("adj", re.compile(
+        r"(?:The )?(?:[Qq]uality|[Ss]tate|[Cc]ondition|[Ss]tate or quality|"
+        r"[Qq]uality or state|[Pp]roperty) of being ([a-z]+)\."
+    )),
+    "adj": ("noun", re.compile(
+        r"(?:Of or (?:relating|pertaining) to|Pertaining to|Relating to|"
+        r"Characteristic of|Resembling) ([a-z]+)\."
+    )),
+}
+
+
+def gloss_reading(db, word, pos, sense):
+    """A supporting definition for a term in a short gloss. Never a synonym."""
+    from . import core
+    from .explanations import circular
+
+    if pos not in COMPLEMENTS or sense.get("inflection") or sense.get("reference"):
+        return None
+    category, pattern = COMPLEMENTS[pos]
+    match = pattern.fullmatch(sense["definition"])
+    if not match or match[1] == word or len(match[1]) < 3:
+        return None
+    target = match[1]
+    if not db.execute("select 1 from entries where key=? limit 1", (target,)).fetchone():
+        return None
+    entry = core.lookup(db, target, exact=True)
+    if entry.get("key") != target:
+        return None
+    if pos == "noun" and target.endswith(("ed", "ing")) and any(
+        group["pos"] == "verb" for group in entry.get("groups", [])
+    ):
+        return None
+    readings = [s for g in entry.get("groups", []) if g["pos"] == category for s in g["senses"]]
+    if len(readings) != 1:
+        return None
+    other = readings[0]
+    gloss = other["definition"]
+    if (other.get("inflection") or core.LOW_PRIORITY.intersection(other["tags"])
+            or {"offensive", "vulgar", "derogatory", "slur", "alt-of", "misspelling"}.intersection(other["tags"])
+            or len(gloss) > 160 or REFERENCE.fullmatch(gloss) or SHORT_FORM.fullmatch(gloss)
+            or re.search(r"\b(?:" + re.escape(word) + "|" + target + r")\b", gloss, re.I)
+            or circular(target, gloss) or COMPLEMENTS[category][1].fullmatch(gloss)):
+        return None
+    return dict(word=target, pos=category, id=other["id"], definition=gloss, source=other["source"])

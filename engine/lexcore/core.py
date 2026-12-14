@@ -1179,6 +1179,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             pairs.sort(key=lambda pair: "separable" not in pair[0]["tags"])
     selected_pos = select_supplement(groups, supplements, context, source) if context else None
     grammar_scores = adjustments(db, grammar_weights, source, evidence, groups)
+    levels = dict(db.execute("select pos,level from levels where word=?", (source,)))
     predicted = syntax.preferred(syntax_model, source, context, evidence, groups, grammar_scores)
     ordered = sorted(
         groups.items(),
@@ -1215,7 +1216,6 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 if other.get("variant") == source and other.get("groups"):
                     share_scores(pos, pairs, other["groups"][0])
 
-    levels = dict(db.execute("select pos,level from levels where word=?", (source,)))
     if not context:
         if syntax_model and source == query:
             defaults.prefer_form(db, source, ordered, syntax_model[0], levels)
@@ -1338,6 +1338,12 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         if compared and tuple(s["id"] for s in senses[:2]) == compared:
             if contextual.close_readings(senses[0], senses[1], LOW_PRIORITY):
                 output_groups[-1]["alternativeId"] = compared[1]
+    # Keep the leading definition. A confirmed competing form can be offered separately.
+    if (context and context == evidence and source == query and not requested_pos
+            and ordered[0][0] in ("noun", "adj", "adv") and not selected_pos
+            and output_groups[0]["senses"][0]["definition"] != context
+            and syntax.participle(syntax_model, source, context, groups, levels)):
+        output_groups[0]["formAlternativeId"] = groups["verb"][0][0]["id"]
     # Phrases become links only when the dictionary can resolve them.
     for group in output_groups:
         for sense in group["senses"]:

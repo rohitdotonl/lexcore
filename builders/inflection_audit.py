@@ -5,7 +5,7 @@ import re
 from unittest.mock import patch
 
 from lexcore import LexCore, core
-from .context_audit import first_reading, predict
+from .context_audit import ranked_groups, predict
 
 
 def surface_form(db, word, line):
@@ -37,7 +37,13 @@ def audit(engine, surface=False):
                 continue
             if surface:
                 form = surface_form(engine.db, word, line)
-                result = first_reading(engine, form, line)
+                groups = ranked_groups(engine, form, line, limit=1)
+                result = groups[0]["senses"][0] if groups else {}
+                if groups and (alternative := groups[0].get("formAlternativeId")):
+                    other = next(s for group in groups for s in group["senses"] if s["id"] == alternative)
+                    counts["alternatives"] += 1
+                    counts["alternative_bases"] += other["baseWord"] == word
+                    counts["alternative_targets"] += other.get("baseReading", {}).get("id") == sense["id"]
                 counts["cases"] += 1
                 counts["direct"] += result.get("id") == sense["id"]
                 counts["pointers"] += bool(result.get("inflection"))

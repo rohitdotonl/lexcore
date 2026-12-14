@@ -254,7 +254,8 @@ class LexCore:
                     sense["summarySource"] = linked["source"]
                 elif base := vocabulary.form_reference(self.db, word, group["pos"], sense):
                     sense["baseWord"] = base
-                    if (context and not offset and group is groups[0] and sense is page[0]
+                    alternative = sense["id"] == groups[0].get("formAlternativeId")
+                    if (context and not offset and (group is groups[0] or alternative) and sense is page[0]
                             and (fields is None or "baseReading" in fields)
                             and context != sense["definition"] and not result.get("expression")):
                         reading = vocabulary.base_reading(self, word, base, group["pos"], context)
@@ -265,6 +266,9 @@ class LexCore:
                 if fields is None or "explanation" in fields:
                     if aid := explanation(sense, group["pos"], word):
                         sense["explanation"] = aid
+                if fields is None or "glossReading" in fields:
+                    if term := vocabulary.gloss_reading(self.db, word, group["pos"], sense):
+                        sense["glossReading"] = term
                 # Add practice material only after ordering, filtering and
                 # selecting the page. Prefer any attested examples.
                 practice = PRACTICE.get(sense["id"])
@@ -278,6 +282,12 @@ class LexCore:
                 if fields is not None:
                     for k in set(sense) - fields:
                         del sense[k]
+        if groups and (target := groups[0].get("formAlternativeId")):
+            if offset or result.get("expression") or not any(
+                g["senses"] and g["senses"][0]["id"] == target and g["senses"][0].get("baseWord")
+                for g in groups
+            ):
+                groups[0].pop("formAlternativeId")
         if result["match"] == "lemma":
             core.form_regions(self.db, key, word, groups)
         result.update(

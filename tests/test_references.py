@@ -4,6 +4,40 @@ from lexcore import LexCore, vocabulary
 
 
 class ReferenceTests(unittest.TestCase):
+    def test_supporting_term_is_exact_and_optional(self):
+        with LexCore() as reader:
+            if reader.data_profile != "enriched":
+                self.skipTest("Requires Wiktionary")
+            for word, target in (("visibility", "visible"), ("unusually", "unusual")):
+                entry = reader.lookup(word, fields=["glossReading"])
+                sense = entry["groups"][0]["senses"][0]
+                self.assertEqual(set(sense), {"id", "glossReading"})
+                link = sense["glossReading"]
+                self.assertEqual(link["word"], target)
+                other = reader.lookup(target, exact=True, pos="adj")["groups"][0]["senses"][0]
+                for key in ("id", "definition", "source"):
+                    self.assertEqual(link[key], other[key])
+                plain = reader.lookup(word, fields=["definition"])
+                self.assertNotIn("glossReading", plain["groups"][0]["senses"][0])
+            for line in ("In a light way.", "In an unusual manner, especially at work."):
+                self.assertIsNone(vocabulary.gloss_reading(reader.db, "test", "adv", {"definition": line}))
+
+    def test_optional_participle_requires_a_visible_verb_target(self):
+        with LexCore() as reader:
+            if not reader.syntax_model or reader.data_profile != "enriched":
+                self.skipTest("Requires syntax and Wiktionary")
+            sentence = "People began stockpiling food and water."
+            first, verb = reader.lookup("stockpiling", context=sentence)["groups"]
+            self.assertEqual(first["pos"], "noun")
+            form = verb["senses"][0]
+            self.assertEqual(first["formAlternativeId"], form["id"])
+            self.assertEqual(form["baseWord"], "stockpile")
+            self.assertEqual(form["baseReading"]["word"], "stockpile")
+            for options in (dict(offset=1), dict(pos="noun"), dict(fields=["definition"]),
+                            dict(context=""), dict(context="People began buying food.")):
+                groups = reader.lookup("stockpiling", **{"context": sentence, **options})["groups"]
+                self.assertNotIn("formAlternativeId", groups[0])
+
     def test_ambiguous_target_needs_unique_reverse_evidence(self):
         first = {"synonyms": []}
         other = {"synonyms": ["Bike"]}
