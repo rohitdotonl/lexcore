@@ -102,7 +102,10 @@ class EngineTest(unittest.TestCase):
         self.assertTrue(transposed("recieve", "receive"))
         self.assertFalse(transposed("the", "the"))
         self.assertFalse(transposed("tea", "the"))
-        self.assertEqual(correct(self.d.db, "teh", 3)[0], "the")
+        self.assertEqual(correct(self.d.db, "fxo", 3)[0], "fox")
+        # The compact Wordnet vocabulary omits the article "the".
+        if self.d.data_profile == "enriched":
+            self.assertEqual(correct(self.d.db, "teh", 3)[0], "the")
         self.assertEqual(correct(self.d.db, "recieve", 3)[0], "receive")
 
     def test_cli_span(self):
