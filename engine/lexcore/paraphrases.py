@@ -969,4 +969,1204 @@ PARAPHRASES = {
     "041b8c5b32bffcc8f8e3619b": (
         "waterproof", "Made to keep water from getting through."
     ),
+    "42827dbf376c725db9fbaa77": (
+        "advance", "To help something move forward or develop."
+    ),
+    "613e0a38a5ffaa42d90a4a0d": (
+        "equal", "The same in at least one way."
+    ),
+    "3d99363f466538ccb26cf598": (
+        "finance", "To manage the money for a deal or project, or supply or find the funds it needs."
+    ),
+    "0ca81ca3ab9472a5ea5cab09": (
+        "quiet", "Making little or no sound, with no noise to disturb you."
+    ),
+    "5d3b662d43544da839d99fa4": (
+        "specifically", "In a way that clearly names or singles out particular things."
+    ),
+    "8c5ab3498d4c364ce07c4313": (
+        "split", "To divide partway or completely along a fairly straight line."
+    ),
+    "2b8bb1aae316cebb41e727b8": (
+        "aircraft", "A vehicle that can fly because air lifts it or keeps it afloat."
+    ),
+    "d2a4209d5d3dd6593781b2a5": (
+        "corporate", "Having to do with an institution."
+    ),
+    "f389623af7aa5c524aa16455": (
+        "determined", "Firm in your decision and unwilling to give up."
+    ),
+    "b89ca49d41e346d7fff636a9": (
+        "friendly", "Usually warm and easy to approach and get along with."
+    ),
+    "0d3ed8f2849a09c475b56812": (
+        "phase", "A stage you can recognize in a series of events or a repeating pattern."
+    ),
+    "97170880c79ca49a24542669": (
+        "revenue", "Money you earn from an investment."
+    ),
+    "d9cfc1072aab3b0ecef833f0": (
+        "secure", "To protect someone or something from danger or take away the fear of it."
+    ),
+    "0e507a6a8c452ed42bea818c": (
+        "coverage", "How much of someone or something is protected or hidden from view."
+    ),
+    "5c4be5352a84581b13878df4": (
+        "remaining", "Still there, especially after something else has been taken away."
+    ),
+    "c72015f1587c326f8bbd3ec4": (
+        "struggle", "A hard effort to escape danger, usually because you fear for your life or health."
+    ),
+    "b5df87ac2e4d821e76c55616": (
+        "theme", "What something is about, especially a talk or work of art."
+    ),
+    "859da26d18f30b47fae38e56": (
+        "assembly", "A set of parts that work together as a device."
+    ),
+    "b3982e2206f97f67100403e3": (
+        "desire", "A strong feeling of wanting something."
+    ),
+    "313ae2cd1eed463fae8d7704": (
+        "draft", "One version of a drawing or piece of writing."
+    ),
+    "f48e053600144a8125b4c4af": (
+        "improved", "Made better than it was before."
+    ),
+    "0fc3a276bcb8e207c50c0d23": (
+        "relevant", "Having a connection to the topic at hand."
+    ),
+    "3e22eb1be4bedbd3a4319908": (
+        "upset", "To make someone angry, worried or sad."
+    ),
+    "71f29b892c3809c7ea2c63c0": (
+        "territory", "A large area of land, such as a region or country."
+    ),
+    "3f4b8a1fcf0935115cf37cbb": (
+        "resolution", "A statement that a group formally adopts at a meeting."
+    ),
+    "bcffdfb77c585d06391f7067": (
+        "rural", "Having to do with the countryside or farming."
+    ),
+    "b36da832fe7e1d81691b47e1": (
+        "saving", "A drop in what something costs or what you spend."
+    ),
+    "25f09bc02908f8fded50048e": (
+        "frame", "The parts that give a building or other structure its shape and support."
+    ),
+    "26739b3b2a3690ff749a9564": (
+        "sentence", "A court order setting the punishment for someone found guilty of a crime."
+    ),
+    "c28f3eb42302d88815da3727": (
+        "index", "A list in alphabetical order that tells you where to find each item."
+    ),
+    "818d82d24ac7c110fc08c58a": (
+        "scheme", "An organized plan for what to do next."
+    ),
+    "84a71890cb45618ba9651e6a": (
+        "shift", "To move from one place to another or spread things out differently."
+    ),
+    "5405d63bc62c3eaa799449de": (
+        "tight", "Held firmly together, with little space between the parts."
+    ),
+    "17515711e8ef684bde824cfe": (
+        "ultimately", "In the end, after everything else."
+    ),
+    "36c41b19fe512b91d4ac00bd": (
+        "creation", "Something someone has made, such as an invention or a work of art."
+    ),
+    "be705c66ef6013ec78451774": (
+        "expert", "Someone who knows a great deal about a subject or is highly skilled in it."
+    ),
+    "2ad7a34623cc2321a0292581": (
+        "identify", "To find out who someone is or what something is."
+    ),
+    "5d14fa810c4f4a3b643a07a8": (
+        "latter", "Close or closer to the end."
+    ),
+    "1de28c04022bac6924640abb": (
+        "manufacturing", "Turning raw materials into finished goods, usually in large quantities."
+    ),
+    "71f1081225c4fc5b1e223999": (
+        "object", "A physical thing that is not alive."
+    ),
+    "61d8598e1a3402c5652ade09": (
+        "perspective", "A view of a scene from a particular place."
+    ),
+    "af5c7d6c8c706d6c2481a26c": (
+        "premier", "First in rank or highest in quality or degree."
+    ),
+    "b772692c56f25ea489a26900": (
+        "revolution", "A major political upheaval that greatly changes a country or its government."
+    ),
+    "8cbe115993161cb578fe8b40": (
+        "panel", "A usually rectangular part of a surface, covering, wall or fence."
+    ),
+    "c7bf494bc6689bda54041998": (
+        "relief", "The end of stress or discomfort."
+    ),
+    "3a5f8ccfa99c5e9d14fea638": (
+        "resistance", "The act or ability of standing up to something or holding it back."
+    ),
+    "c991286b59df5939aeae6fff": (
+        "somewhat", "To some degree, but not completely."
+    ),
+    "2e611b379336f0280b9b95e0": (
+        "cable", "A thick, strong wire or rope, or something that looks like one."
+    ),
+    "68753401d76ab34b4a0b5482": (
+        "client", "Someone who buys or receives goods or services."
+    ),
+    "c51b34feef72067df011d904": (
+        "significantly", "In a way or to a degree that matters."
+    ),
+    "4721a3ff7adbdf39f1622b81": (
+        "worldwide", "Reaching across the whole world."
+    ),
+    "130cb4c3263e200d03f411a9": (
+        "contest", "An event in which people compete."
+    ),
+    "09d287dba764b9040e9342ab": (
+        "portion", "An amount set aside for someone or something."
+    ),
+    "d895df3a2207cd224235ebca": (
+        "solar", "Coming from or having to do with the sun."
+    ),
+    "672a64750e52a8d9b19731ff": (
+        "suffering", "Being in pain or deep distress."
+    ),
+    "ec66c3f6e3923e9d94db9284": (
+        "ultimate", "Coming last in a series."
+    ),
+    "520e8d2d7710d5cbbb08a4bb": (
+        "attached", "Joined or fastened to something else."
+    ),
+    "6cc0f354103519ff2c1cf82f": (
+        "brief", "Lasting only a short time."
+    ),
+    "f2454a1fbf2e1d70fb558df9": (
+        "conduct", "To lead people or take charge of tasks."
+    ),
+    "87ee3d78822c307aff50cc7c": (
+        "debut", "Someone’s first public performance, for example in sport or the arts."
+    ),
+    "390f5087b0ac009c908650a2": (
+        "external", "On the outside of something."
+    ),
+    "9c83699d5332a37d80c4ebac": (
+        "principal", "More important than anything else in the group."
+    ),
+    "87304ccb4cf8196118b496f6": (
+        "shipping", "Moving goods from one place to another."
+    ),
+    "eec9796a6ce07aaa4c45d4f2": (
+        "therapy", "An attempt to treat a health problem after it has been identified."
+    ),
+    "62f06e4aacd0d08795612e43": (
+        "witness", "To show that something is true or provide proof of it."
+    ),
+    "f5e5709407b56ad63493a680": (
+        "commander", "Someone who leads and directs a military or naval unit."
+    ),
+    "50cf1a5fac19ad601066f33f": (
+        "defeat", "To win against someone in a battle or competition."
+    ),
+    "910281ce963db32ede196fa9": (
+        "detailed", "Thorough and careful even about small points."
+    ),
+    "67c7910ae84877d80feb7538": (
+        "injured", "Physically hurt or harmed."
+    ),
+    "6a96062fa18c3ee81913c72e": (
+        "musical", "Having to do with music, including how people perform it or write it down."
+    ),
+    "af4366020d5077b5eb0f4d9a": (
+        "suspect", "To think something is true or exists without having proof."
+    ),
+    "5f7e8b947dc56d240be47f54": (
+        "convention", "A gathering of people for a meeting."
+    ),
+    "a0e6f4609ec6f6207e5787bf": (
+        "employee", "Someone who works for a company or another person."
+    ),
+    "26273cdcfda31d63e7842a3c": (
+        "hanging", "Held up from above."
+    ),
+    "085305f00a636242ce7ae135": (
+        "cabinet", "A cupboard for storing things, either freestanding or built into a wall."
+    ),
+    "512136dd9e93931876f7232c": (
+        "contemporary", "Existing or happening at the same time."
+    ),
+    "10518ee2f76b503c444fab21": (
+        "criticism", "Judging the strengths or faults of something, or giving that judgment."
+    ),
+    "ea869b5405510622fb16217a": (
+        "effectively", "In a way that gets the desired result, wastes little effort or has a strong impact."
+    ),
+    "a2dcccdc07945a054f38f63d": (
+        "extensive", "Covering a very large area."
+    ),
+    "04645bdaced6b69fd77484dd": (
+        "universal", "Shared by every member of a group."
+    ),
+    "778bb7acf6e4d601067c99ba": (
+        "consistent", "Happening regularly enough to count on."
+    ),
+    "3bcf37ac588321d1aee5de54": (
+        "necessarily", "In a way that cannot be avoided."
+    ),
+    "928f866a533753a3349746c3": (
+        "percentage", "A share of a whole expressed as a number out of a hundred."
+    ),
+    "83a5f4bc459c5a644e89ccdd": (
+        "regardless", "Without heeding warnings or signs that things may go badly."
+    ),
+    "c2a3a75946691868e4f3531a": (
+        "trick", "Something meant to fool, outwit or cheat someone."
+    ),
+    "80f65e664f5544d8b9fc42c2": (
+        "chart", "A map showing where a particular thing occurs."
+    ),
+    "b06b1dfd6186a72de03772ad": (
+        "circuit", "One trip around something or along a circular path."
+    ),
+    "1a971c3b71fe6d2578f3e772": (
+        "divided", "Split into separate parts."
+    ),
+    "c9cbf04ff0ae8ddf60bc17c5": (
+        "mount", "To get onto something or climb up it."
+    ),
+    "e68e8bdbba935392da7b2b22": (
+        "province", "An area of the world or a continent, such as a district or country."
+    ),
+    "e88d75430d0f351d95cafa6d": (
+        "assessment", "The act of judging or calculating something, or the amount of tax or duty set."
+    ),
+    "6ce54edc56f903f2c8ebc372": (
+        "extension", "Making something longer, wider or greater, or giving it more time."
+    ),
+    "0c9a305160b61033b5705410": (
+        "sensitive", "Able to feel things, or having to do with the senses."
+    ),
+    "786fdc77aa9bfd035c0df8b2": (
+        "shock", "A sudden, powerful blow or collision."
+    ),
+    "8189201cf214c2f422ad222e": (
+        "transition", "The process of changing from one form, condition, style or place to another."
+    ),
+    "d0051db3cdc6807f64cc8da8": (
+        "flash", "To make something shine for a moment or at intervals."
+    ),
+    "120b528fdfc0c4062c3024ae": (
+        "penalty", "A punishment ordered by a court."
+    ),
+    "322d97e1392376a3e8e40218": (
+        "protest", "To say firmly that you object to something."
+    ),
+    "338e844b9214e27035988226": (
+        "scheduled", "Planned or set to happen according to a timetable."
+    ),
+    "b9845dc1dd60f5c5d52815c1": (
+        "select", "To choose one or more things from a group of options."
+    ),
+    "51d92966fbe21b772c9bd570": (
+        "trail", "To follow behind someone or something."
+    ),
+    "167bee5022ac9b50d8deddd6": (
+        "assault", "A violent physical attack, such as hitting someone."
+    ),
+    "31aaffadf71327269349bbe9": (
+        "chase", "To go after someone or something quickly."
+    ),
+    "1aae288965c6db7cd01f16a5": (
+        "concrete", "A building material made by mixing cement and water with materials such as sand and gravel."
+    ),
+    "12090a315e4a27f9ccea9719": (
+        "legend", "The story of a saint’s life, whether or not people have added details to it."
+    ),
+    "4cd061f9ad6da91a177b6260": (
+        "procedure", "A particular way to carry out a task."
+    ),
+    "63ce792c08df4fc07d0a0788": (
+        "replacement", "Someone or something that takes another’s place."
+    ),
+    "45fc8f19b93a54005d42bdc1": (
+        "grounds", "The reasons or evidence that justify something."
+    ),
+    "c2595052a40dc7d087192948": (
+        "label", "To attach a tag or sign to something."
+    ),
+    "5614fae325a4469339ad0114": (
+        "output", "How much is made, created or completed."
+    ),
+    "03e8c3306050e65358d65a2d": (
+        "pitch", "How high or low a sound seems, or how often an electromagnetic wave seems to repeat."
+    ),
+    "e6636f68854b5d5ae7a7e6dc": (
+        "designer", "Someone who plans how things will look or work, sometimes for a living."
+    ),
+    "13e79333dfa111a781864a68": (
+        "essentially", "By its very nature."
+    ),
+    "00ceb7844b1e7cec7b3de7eb": (
+        "crack", "To develop narrow splits in the surface."
+    ),
+    "7e05931c8039605fcf981655": (
+        "memorial", "Something that helps people remember a person or event, such as a monument."
+    ),
+    "9372dcbc06de5ce992a3be15": (
+        "priority", "How important something is compared with other things."
+    ),
+    "f911897bedbbd00962076e15": (
+        "convinced", "Believing something to be true, often because of evidence."
+    ),
+    "4ebb9af6f1b15af90f691c36": (
+        "decent", "Right for the situation."
+    ),
+    "692783dc4bc6197a3db6b4b5": (
+        "decline", "To fall or move downward."
+    ),
+    "0f09a959b3eec8d26229d55a": (
+        "landing", "The moment a plane or another descending object reaches a surface."
+    ),
+    "d7583ae8842468d6d085a2b0": (
+        "recall", "To bring a past experience or event back to mind."
+    ),
+    "94927d1c594fe068eee52efb": (
+        "broadcast", "A radio or television program sent out for anyone with a receiver to pick up."
+    ),
+    "d572a7bc25fa449d3895869b": (
+        "idiot", "Someone considered to have low overall intelligence."
+    ),
+    "40217493b48f406bc9a82544": (
+        "lifetime", "The length of time someone or something lives."
+    ),
+    "b8b3a399abf1f1492b28889e": (
+        "potentially", "With the possibility of turning out a particular way or showing great promise."
+    ),
+    "7c10973e46abd3bb28197dd2": (
+        "translation", "Putting written words into another language."
+    ),
+    "b23b5d63b4449421e906e86a": (
+        "hence", "At a future time measured from now."
+    ),
+    "33532e5b9b789deb70b747ee": (
+        "resident", "A person, animal or plant that lives in a particular place."
+    ),
+    "b51d710338111158539e0daa": (
+        "valid", "Based on good reasons and relevant to the matter."
+    ),
+    "f1ffc7fd36d56283db30c7ea": (
+        "vital", "Of great importance."
+    ),
+    "8bbd5f87f9e26ccb137dc101": (
+        "fraud", "The crime of tricking people to steal or illegally obtain money."
+    ),
+    "bd75fb907305d2af61fd8c4c": (
+        "genuine", "Real, with nothing fake or inferior mixed in."
+    ),
+    "3e392d4b24b8e66df4f5da24": (
+        "legacy", "Something passed down from the past or from someone who came before."
+    ),
+    "aaf4752e94d8d500f11b4987": (
+        "programming", "Planning a radio or television show or deciding when it will air."
+    ),
+    "baaac9cb821cd382b970475d": (
+        "resort", "To turn to something, especially out of need or frustration."
+    ),
+    "fa81133c0d34c924cbc1fb42": (
+        "reverse", "To turn something the other way or put it in the opposite order."
+    ),
+    "e8de4a353064cb13670158a9": (
+        "automatic", "Able to work without anyone or anything else controlling it."
+    ),
+    "9ab20ddf037df02c177282bb": (
+        "comprehensive", "Covering most or all of something."
+    ),
+    "6ed26d09ec7a2b5c3a0ee856": (
+        "consent", "Permission or agreement given freely."
+    ),
+    "0abd82ae1e2a00766afc40a6": (
+        "divorce", "The legal end of a marriage."
+    ),
+    "8acd393be423d4632c2ab6fd": (
+        "initiative", "The first step in starting something."
+    ),
+    "bb02b22261b6b7c7be03c9c7": (
+        "objective", "A goal you work to reach."
+    ),
+    "d967460adfca44deb29e492c": (
+        "regard", "To look at or watch something."
+    ),
+    "4ba8122d50d5d4c0f360b969": (
+        "residence", "The place where someone lives."
+    ),
+    "ed982655a2df2d45df310f10": (
+        "strip", "A long, narrow area, especially of land."
+    ),
+    "0ceeeddaf8a8c66fb2c7b0c2": (
+        "lyrics", "The words sung in a piece of music."
+    ),
+    "9665c0c9a0e900e8c10592ae": (
+        "outcome", "What happens or comes about because of an event or process."
+    ),
+    "352bcb390b76353d010bf7c6": (
+        "commonwealth", "A whole society or state considered as a political community."
+    ),
+    "a781504ddfd3e3c28c4d8887": (
+        "impressed", "Strongly affected by something, usually in a good way."
+    ),
+    "fc1774444a543d49137127b5": (
+        "swing", "To turn around a fixed point away from the center."
+    ),
+    "8d197c23f7ef8776e7366315": (
+        "alert", "To warn someone about something."
+    ),
+    "5947d47961161a2d4df79677": (
+        "compensation", "Something of equal value or something given to make up for a loss."
+    ),
+    "10881732613e6776b6eb6e3d": (
+        "fleet", "Moving lightly and quickly from place to place."
+    ),
+    "cd7c9bf13e6db149b385629a": (
+        "fundamental", "Forming the basis of something or having to do with that basis."
+    ),
+    "3f7607f4b8f9eca574eeb73a": (
+        "pretend", "To speak or act as if something were true when it is not."
+    ),
+    "37c82d9a638699eccf719539": (
+        "proven", "Shown to be true or valuable."
+    ),
+    "fbc823c3aa0cf6bfe95bac6e": (
+        "radical", "Supporting deep changes or changes that address the underlying cause."
+    ),
+    "be7b1256f139d483c1d8535f": (
+        "reward", "Something valuable given in return for what someone did."
+    ),
+    "bb04b8171c7c85af78d74b42": (
+        "blast", "To make an impression on someone with a sudden loud noise."
+    ),
+    "95fde20ac8ea0829fac0aa0f": (
+        "diversity", "A difference between things or the presence of variety."
+    ),
+    "9bcc2acfa15db952e8d4ed5f": (
+        "feedback", "An evaluation of how well something was done or how it turned out."
+    ),
+    "15f60fb4ac0f879b1b1fa672": (
+        "innovation", "Introducing something new, such as a custom or practice."
+    ),
+    "a35fdc59ea454194acdb8d85": (
+        "legislative", "Making laws or having the power to make them."
+    ),
+    "cbcd11cd704ff69e9fdc8fe4": (
+        "operator", "A person or organization that runs a machine, system or service."
+    ),
+    "b37335ab49468459930838ab": (
+        "pound", "A unit used to measure weight in several systems."
+    ),
+    "e36a8dc95b458a5c75cc4341": (
+        "punch", "To hit someone or something with a closed fist."
+    ),
+    "1537ac7d92bcc9c98a860313": (
+        "underground", "Below the surface of the earth."
+    ),
+    "f6a9f94a8a37a3ddc5c39bef": (
+        "disorder", "A state in which things are not arranged neatly or systematically."
+    ),
+    "43032ffd2174513eb0a51bad": (
+        "dynamic", "Active, moving or changing."
+    ),
+    "484ed11b49fb3e5846fccddc": (
+        "engagement", "An appointment, especially one to give a talk or performance."
+    ),
+    "068f3a85016d8d6789120dba": (
+        "investigate", "To look into something carefully to find out the facts."
+    ),
+    "8a9e999acec6b0dc09a00b02": (
+        "packed", "So full of people that no more can fit."
+    ),
+    "7e6f42dabe6a5fc474079aad": (
+        "praise", "To express approval or admiration, or to honor as sacred."
+    ),
+    "d7d2b3db533192c240573f3e": (
+        "psychology", "The study of how the human mind works."
+    ),
+    "e814978a5cc8bad79db5b193": (
+        "stability", "A state of balance or steadiness that makes change less likely."
+    ),
+    "d9afe2bd4aaad751f1084784": (
+        "devil", "An evil being that represents a hostile, destructive power."
+    ),
+    "da1d60d340e4ace629825793": (
+        "equity", "Fair treatment based on what people consider naturally right or just."
+    ),
+    "832f6961f04654918a9c32a3": (
+        "intellectual", "Having to do with thinking or done by the mind."
+    ),
+    "3f684f21a1a37f441c1ad63b": (
+        "slide", "To move or make something move along a surface while staying in contact with it."
+    ),
+    "ca2f1ad1f8fc78823759169f": (
+        "throat", "The front of a person’s neck."
+    ),
+    "0ef217d006d34152e2fc2cae": (
+        "carrier", "Someone or something that transports a person or thing."
+    ),
+    "965bf734ee7ff82256071167": (
+        "certificate", "A document stating something that has been officially confirmed."
+    ),
+    "6199d685aeef5321db0d240d": (
+        "coaching", "Teaching or training someone to help them learn."
+    ),
+    "0108832afa5f5cd253562baf": (
+        "dated", "Showing a particular date."
+    ),
+    "d07d9ba2a1f2f8285ca0131b": (
+        "educated", "Having reached a level of learning beyond school, such as a college degree."
+    ),
+    "818b055e6f35598d42bba8bf": (
+        "estimate", "To work out an approximate amount, often with incomplete information."
+    ),
+    "d5b314e8e695dc29c2511053": (
+        "lighting", "Equipment that provides light, or the light it gives."
+    ),
+    "8a255703e99c3fb0c6c91636": (
+        "overseas", "In or to another country."
+    ),
+    "765fb35c69ba66f40107d4ad": (
+        "polish", "To make a surface smooth or shiny by rubbing, cleaning or grinding it."
+    ),
+    "87a6fbc3db57752dff43e9ab": (
+        "timing", "The point in time at which something happens."
+    ),
+    "4f233796a4db932a104b1a84": (
+        "worship", "Devotion shown to a god or a sacred object."
+    ),
+    "bd24e7fd71be3a67c565533e": (
+        "bloody", "With blood all over it."
+    ),
+    "9daf0aa9ec34f0849bb79635": (
+        "dependent", "Needing or relying on someone or something else."
+    ),
+    "850ccd123c639bd7534351ee": (
+        "prevention", "Stopping or getting in the way of an action, entry or approach."
+    ),
+    "dbbdc8c9bd78557588362df4": (
+        "submit", "To give in to someone else."
+    ),
+    "dfb2e5e258baf8712bc501a4": (
+        "volunteer", "To offer to do something or do it by choice."
+    ),
+    "58d06feabb3d6f9e974f74ea": (
+        "dispute", "To argue against another person’s claim."
+    ),
+    "bbba13255cc48d04fb3359d7": (
+        "earnings", "Money received from work or other sources of income."
+    ),
+    "2cdf0e18d9bceaeeaa345a79": (
+        "hilarious", "So funny that it makes people laugh a lot."
+    ),
+    "4bf4f08600ac372b162429c1": (
+        "margin", "The space along a page’s edge, usually blank but sometimes used for notes."
+    ),
+    "f0166389f713311834a82a77": (
+        "quest", "A journey or effort to reach a goal, often long or ambitious."
+    ),
+    "de5fd938e3b206817bb63ea9": (
+        "stroke", "A single hit or blow."
+    ),
+    "2e397c289f4dcc20f1ef8fb5": (
+        "acquisition", "The process of getting something."
+    ),
+    "57f774de27f4dd152da4cf76": (
+        "controversy", "A debate between people with opposing views, or a wider conflict."
+    ),
+    "8ab8f770f98fbb1a3f737fe4": (
+        "encounter", "To meet someone or find something, especially by surprise."
+    ),
+    "3b11708faba69e6b307ecf23": (
+        "offense", "An act that breaks a law or goes against religious teaching."
+    ),
+    "e152199682778b5cb5156061": (
+        "segment", "A section along the length of something."
+    ),
+    "5f5193dc5c078da12d14f5dc": (
+        "venture", "To set out on a risky or daring journey."
+    ),
+    "1c12bd5e86b5017b390c8c3d": (
+        "virtually", "Almost, but just short of being so."
+    ),
+    "287a06444d2bf9a07875091a": (
+        "conventional", "Following the ideas, methods or behavior that people generally accept."
+    ),
+    "8f878c59b4cf9238569d6f17": (
+        "inspector", "Someone paid to examine or check something."
+    ),
+    "a845306fb0dc262abc1a5b33": (
+        "mercy", "Choosing to spare someone harm you could cause or allow."
+    ),
+    "f73bd90555413d12af5cbce0": (
+        "deposit", "Money put into a bank account, for example to keep it safe or earn interest."
+    ),
+    "1086eace36f6d73936e36cbf": (
+        "exclusively", "Only, with nobody or nothing else included."
+    ),
+    "17f45868607250b37bb81dc1": (
+        "export", "To sell goods to another country."
+    ),
+    "f80e04ff61c8737ec1e9416a": (
+        "formerly", "At an earlier time."
+    ),
+    "87c05f8f4ab80a29c2190777": (
+        "functional", "Working as it should."
+    ),
+    "a2476d37216122458116f354": (
+        "isolated", "Set apart or standing alone."
+    ),
+    "9845bfc7694e1ba24d7b338c": (
+        "tunnel", "A passage that runs below ground or under water."
+    ),
+    "f008a8df759d6a2442bf1ad4": (
+        "upgrade", "A change that makes something better."
+    ),
+    "0ae688b42119e2ad48730b4b": (
+        "wound", "Damage to part of the body, usually on the outside, such as a cut or tear."
+    ),
+    "60dba2f11d2d2aeb6dfa5512": (
+        "burden", "Something heavy to carry."
+    ),
+    "5cffe4f78300bb4a78627dd4": (
+        "coalition", "A temporary group of organizations that join together, usually to gain a particular benefit."
+    ),
+    "5f383ff5770105c80d65d547": (
+        "discipline", "Control over how you behave."
+    ),
+    "da6887c814804df2bf54126b": (
+        "dominant", "In control or having the most influence."
+    ),
+    "2a6f2c483063642a24edee47": (
+        "instantly", "Right away, without waiting."
+    ),
+    "c6069c9e00f4e19ae2d5404e": (
+        "laptop", "A portable computer with a screen that folds over its keyboard."
+    ),
+    "2e327d57769ff0733168cbca": (
+        "recipe", "Instructions for combining ingredients to prepare something."
+    ),
+    "60f225974c592eb466587947": (
+        "serial", "Arranged in a series or having to do with one."
+    ),
+    "5d8660fb78576c1fb819495e": (
+        "substance", "The physical material that things are made of."
+    ),
+    "76a9136d58efa6fcf7655fcd": (
+        "affordable", "Within reach of your budget or reasonably priced."
+    ),
+    "ceaddf83bffd20467e3b4ebd": (
+        "bearing", "A machine part that supports another part or reduces rubbing between surfaces."
+    ),
+    "fb7233be742dc9409a0e57eb": (
+        "completion", "The act of finishing something or the state of being finished."
+    ),
+    "f0899bc971aa299368d643ca": (
+        "cruise", "To sail around, especially for pleasure."
+    ),
+    "e046437356742f7ddda4f2c7": (
+        "employer", "A person or organization that hires someone or pays for their work."
+    ),
+    "b4155c5e973df62ebecff34b": (
+        "integration", "Bringing parts together to form a whole."
+    ),
+    "dd0d8a1444779af6d5d98cdb": (
+        "legitimate", "Following the law and its formal requirements."
+    ),
+    "473322c22e172bb5e7d22d4c": (
+        "outfit", "A set of clothes and accessories worn together."
+    ),
+    "c123055403e74c3c926b612f": (
+        "slight", "A deliberate act of ignoring someone or treating them rudely."
+    ),
+    "cfe2350d4a75c5b42dfbf978": (
+        "backup", "Someone or something kept ready to take another’s place."
+    ),
+    "48eac475caa818eaec35bcd6": (
+        "highlight", "To make something stand out or draw attention to it."
+    ),
+    "f1a0bf7a4919181b6d02a31b": (
+        "identical", "Exactly alike in every feature."
+    ),
+    "d00b66cd994fb3ebe31e054c": (
+        "manufacturer", "A person or company that makes goods."
+    ),
+    "816f5f80ab6e8bdfb6baf9b6": (
+        "veteran", "Someone who has spent a long time doing a particular activity."
+    ),
+    "91f43a809589f80c8202261b": (
+        "wealthy", "Having a lot of money or valuable possessions."
+    ),
+    "42ff14f1410b56d7dd3ca281": (
+        "additionally", "As well as what has already been mentioned."
+    ),
+    "102c9bd40e1ca299ca298356": (
+        "caring", "Kind or sensitive to how others feel."
+    ),
+    "a9fc86c7add1951a86bedec9": (
+        "distinguished", "Widely respected or well known because of achievements or rank."
+    ),
+    "216b64e83426b620e303345b": (
+        "flesh", "The soft parts of the body, especially muscle and fat."
+    ),
+    "a821fd2a6b6f39b143955116": (
+        "implement", "To put a plan or decision into action."
+    ),
+    "b6d6ace331bdb4af098c1c2c": (
+        "precisely", "In an exact way."
+    ),
+    "2fb5154c49464f0e94ad243a": (
+        "striking", "Having a powerful effect on someone who sees or experiences it."
+    ),
+    "97ba7406c1299f7199e47c01": (
+        "nightmare", "A very unpleasant or scary dream."
+    ),
+    "d70a6426058320f1ebe2e41b": (
+        "practically", "In reality, even if the official or legal position may differ."
+    ),
+    "84ece25809edd2d4b2b2dd6e": (
+        "scenario", "An outline of how a series of events might unfold."
+    ),
+    "0949cee77064640764b67ea6": (
+        "trace", "To follow the signs left by someone or something."
+    ),
+    "4dd4ae1a7b284109578e6bc0": (
+        "advisory", "Able to offer guidance."
+    ),
+    "1a2b64395e3bbab14d250be6": (
+        "ceiling", "The surface that closes off the top of a room."
+    ),
+    "c1effeed4cd57a81b3c60314": (
+        "cherry", "A small fruit, usually red, black or yellow, with a smooth hard stone and a short stiff stem."
+    ),
+    "d11c6b3c0a9cfc0f467acd59": (
+        "chill", "A moderate cold that feels uncomfortable and seems to go right through you."
+    ),
+    "150349ffcc057de481b5ee24": (
+        "collapse", "To suddenly fall apart or cave in."
+    ),
+    "b11edabf38c45536b78b2fb3": (
+        "devoted", "Feeling a strong affection for someone or something."
+    ),
+    "b66690eb50e3dfce3c08d3ea": (
+        "grain", "Seeds gathered from grasses grown for food, especially wheat, corn, rye, barley and rice."
+    ),
+    "ff7da3171a75e337ad437437": (
+        "mixture", "The act of bringing different things together."
+    ),
+    "435c1177e5d57436efe3b27a": (
+        "perception", "Sorting out, recognizing and making sense of what your senses tell you."
+    ),
+    "692fa4165b79949e027141f7": (
+        "spray", "A light mist of tiny drops spread through the air."
+    ),
+    "a2a54703c5cc382a48f755df": (
+        "verse", "Poetry with a regular rhythm and a fixed pattern of rhymes."
+    ),
+    "0dd08e192f7dd9e375080d95": (
+        "anonymous", "Having a name that is unknown or kept secret."
+    ),
+    "689a6ac713771c6edfd904b0": (
+        "genre", "A category based on style, especially in writing or art."
+    ),
+    "46a9665edc8df50c5e305e84": (
+        "magnetic", "Related to or caused by the force that makes magnets attract or repel, or using that force."
+    ),
+    "de05bedf6e38f5ac4061133d": (
+        "revolutionary", "Related to or encouraging a major overthrow or change of government."
+    ),
+    "1f25490304de7d532579f1db": (
+        "substitute", "To use one thing in place of another for the same purpose."
+    ),
+    "fab436436e3f172549d72208": (
+        "testimony", "What a witness says in court."
+    ),
+    "4877687f627fbfd8be0b814c": (
+        "counsel", "A discussion to share views and advice, especially on legal matters."
+    ),
+    "f60e981aaf5dedf507ebbe51": (
+        "embrace", "To hold someone in your arms with affection."
+    ),
+    "39a40f19e692d70daf671600": (
+        "hammer", "A tool with a heavy head on a handle for pounding things."
+    ),
+    "d1f9a1dbba2ce913eea024e7": (
+        "legislature", "A government body that can make, change and cancel laws."
+    ),
+    "64faee4c307ffa27ec76958e": (
+        "marathon", "A road race covering exactly 42.195 kilometers."
+    ),
+    "8a562558e38af1b91b09f47a": (
+        "marvel", "To feel great wonder or admiration."
+    ),
+    "d377b3ab7429b35df76fb2e6": (
+        "presidency", "The position or duties of a president."
+    ),
+    "4bb93396d1f6bac753541ffb": (
+        "rocky", "Full of rocks or made of them."
+    ),
+    "f46eca9427cc4e818f387c56": (
+        "yield", "To produce something as a result."
+    ),
+    "de3fa0813d2b2500d0561e03": (
+        "barrier", "A structure that blocks the way."
+    ),
+    "eb6adcefdb7bb21fdf96f3ba": (
+        "burst", "To break open because of pressure from inside."
+    ),
+    "1f8d323d0474baea361ac4a9": (
+        "compromise", "A settlement reached through an outside decision or by each side agreeing to give something up."
+    ),
+    "cc9400665fb652bd96396d79": (
+        "medication", "A medicine or the full set of medicines a patient takes regularly."
+    ),
+    "3a89289ae794290041ddc0a2": (
+        "stake", "A share in a business or an interest in how a situation turns out."
+    ),
+    "7022cdaf81a7362e8d6d7f3d": (
+        "swift", "Moving or happening quickly."
+    ),
+    "21caafbe7ca0049e1f9d9e93": (
+        "conviction", "Something you believe very strongly."
+    ),
+    "803d2425e80f731859c64c92": (
+        "corrupt", "Having very poor moral standards."
+    ),
+    "a9dc8a7854c788918a5d9e59": (
+        "duration", "The length of time something lasts or a particular stretch of time."
+    ),
+    "8b1209eb4e32270d6c154ab9": (
+        "justify", "To give an acceptable reason for something."
+    ),
+    "3d646138840f8c77759a7ec3": (
+        "migration", "A move to another place to live there for a time."
+    ),
+    "b9f62e9e5a659d373301c302": (
+        "motivated", "Eager to make an effort, especially to reach a goal."
+    ),
+    "fb65de05037d7453a7e552d0": (
+        "provision", "An item bought or gathered for later use, especially food."
+    ),
+    "3990e19eea8ab3e69aa2bac4": (
+        "tattoo", "A picture or design made on the body, usually on the skin with ink and a needle."
+    ),
+    "213dc2b00ebdbdeb732c7a78": (
+        "trauma", "Physical harm to the body of any living thing."
+    ),
+    "5b33160464cf3e6cd6a2eaf2": (
+        "consultant", "A person or group asked for advice."
+    ),
+    "3ec90b39d2dff9acec41fe4c": (
+        "corresponding", "Having a similar relationship to something else."
+    ),
+    "555eef974626e99d5e35ec0b": (
+        "courtesy", "Good manners in the way you treat others."
+    ),
+    "61bdf5343b49ea89b2b42e0a": (
+        "demanding", "Taking a lot of strength, patience or staying power."
+    ),
+    "63f82e5cdfdf624d5c759ec0": (
+        "flexible", "Able to bend or twist without breaking."
+    ),
+    "9c6c9885a460c43a1890f5eb": (
+        "prospect", "What might happen in the future, often something good."
+    ),
+    "95eccd9d7af8e1890b653d00": (
+        "retreat", "To move back from a position."
+    ),
+    "ac22ff2906e672ccbbba470b": (
+        "skilled", "Having or showing the ability to do something well."
+    ),
+    "e1c84a4fe93b8b28113515c7": (
+        "excessive", "Going beyond what is usual or reasonable."
+    ),
+    "12103dcf857e908d95132ef5": (
+        "linear", "Shaped like a straight or nearly straight line, or following a direct path."
+    ),
+    "fa5ff92ba9789ace96a7af75": (
+        "ridge", "The line where two surfaces meet at the top and slope away on either side."
+    ),
+    "8cb4e7ba5ad739f8299142e9": (
+        "worrying", "Making someone feel anxious."
+    ),
+    "67297c88ef55096a28e5bc89": (
+        "bankruptcy", "A legally recognized state in which a person or organization cannot pay its debts."
+    ),
+    "66b700f353d56bca80d21c38": (
+        "canon", "A rule or principle that people generally accept."
+    ),
+    "9fb9cddfb89912120586e7cb": (
+        "closure", "Something that marks the end of something else."
+    ),
+    "7c1f386463b851eb02759acc": (
+        "convert", "To change something into a different form, material, state or product."
+    ),
+    "7923af24c09b43336c1cb1cd": (
+        "dental", "Having to do with teeth."
+    ),
+    "b1fb3e71f4ef0d3044605531": (
+        "editorial", "An article expressing what a publication’s editors think about an issue or recent event."
+    ),
+    "5b8f7f14199015cc21d94d9e": (
+        "entertaining", "Very enjoyable or amusing."
+    ),
+    "0cb61adf93863b3b787fcad6": (
+        "humble", "Simple and modest, without trying to impress anyone."
+    ),
+    "6f061bb42f7dfc0f400977b8": (
+        "hybrid", "Made up of different kinds of things or coming from mixed origins."
+    ),
+    "f5caa43ff57c117b68c0e93b": (
+        "openly", "In a way that others can see."
+    ),
+    "413e4f673ef96afb23700325": (
+        "respected", "Worthy of special honor or appreciation."
+    ),
+    "285767613aede11c491af4c8": (
+        "restoration", "Bringing something back to its original condition."
+    ),
+    "6b723418106bf3f0dffde822": (
+        "stamp", "To bring your foot down quickly and heavily, once or repeatedly."
+    ),
+    "f6166bcea712e2e9f839c87a": (
+        "voter", "Someone who casts a ballot or has the right to do so."
+    ),
+    "f246098bccb71ed99cf3a708": (
+        "booth", "A small stand for showing and selling goods."
+    ),
+    "716ec1158d342af0fd6e22b9": (
+        "breakdown", "A failure, especially when a machine stops working."
+    ),
+    "4081fe391f7e24a3129d2861": (
+        "consensus", "A way of making decisions that aims for broad agreement within a group."
+    ),
+    "73f3b2e9cdfd65b5869d76fe": (
+        "facial", "Having to do with the face or affecting it."
+    ),
+    "519895567dd81a1caebf427b": (
+        "fatal", "Causing death or destroying something."
+    ),
+    "8b7e67eae41f3ac078fe44d7": (
+        "genuinely", "In a true or honest way."
+    ),
+    "9963a74a8606c07f9b61de7e": (
+        "import", "Something brought in from elsewhere, especially to sell or trade."
+    ),
+    "6e0b9b6fb14fae7175160928": (
+        "innovative", "Coming up with new ideas or inventions."
+    ),
+    "7229f97cf8f42f39eda7dc1b": (
+        "jurisdiction", "The right or power to decide what laws mean and apply them."
+    ),
+    "af8cd93726e17d3a3c472af2": (
+        "mighty", "Very strong or powerful."
+    ),
+    "db7a7f76ba61b09880f8a912": (
+        "technically", "According to the exact facts, even if people usually think or speak differently."
+    ),
+    "4c078de425e5438c29fe11a1": (
+        "unlimited", "With no restrictions or boundaries."
+    ),
+    "3a385b5b086aa1ad65c43a3b": (
+        "darling", "Someone you love dearly, often used when speaking to them."
+    ),
+    "83ce6e6c698ea621a4d92c4f": (
+        "influential", "Able to shape what others think or do."
+    ),
+    "f94b5ead06fb82094446ffa0": (
+        "invisible", "Impossible to see or out of sight."
+    ),
+    "87033be78de91f7d83e2f6ac": (
+        "passionate", "Prone to strong feelings, sometimes romantic or sexual."
+    ),
+    "034c8a720de77435ff040218": (
+        "smash", "To break something brittle with great force."
+    ),
+    "3b0b51075103702d5e56cdee": (
+        "surrender", "To give someone else control or possession of something."
+    ),
+    "f356fb4af762a788c10d86fa": (
+        "suspicious", "Making you think something might be wrong."
+    ),
+    "868394307faad10de67b6d7c": (
+        "tender", "Sensitive or sore when touched."
+    ),
+    "34c241e4490a80f8faca671a": (
+        "thoroughly", "Completely or with great care."
+    ),
+    "bbc0a546bd2f476cb90229b4": (
+        "beneficial", "Doing someone or something good."
+    ),
+    "05fc2bc4d67c4553353b9fec": (
+        "breed", "To produce young through sexual reproduction."
+    ),
+    "c9e029b00f678a346df1923a": (
+        "console", "To comfort someone who is sad or disappointed."
+    ),
+    "79b6308781247d9f860e3aed": (
+        "contractor", "A person or company that builds or improves structures."
+    ),
+    "f79041206d6a8558987a3589": (
+        "fabric", "The basic framework that supports a structure."
+    ),
+    "08b80b616aed8a34696771db": (
+        "fabulous", "Extremely good or wonderful."
+    ),
+    "b353797e83f50da9c8073091": (
+        "freak", "Someone or something very unusual or hard to predict."
+    ),
+    "cfbc2095cd1d5a95cf6ad2b0": (
+        "gently", "Softly and lightly, without much force or speed."
+    ),
+    "e0f0001d386164d4c0324b2d": (
+        "grief", "Pain or difficult circumstances."
+    ),
+    "04c9f26c699bc07ebd726ce5": (
+        "lodge", "To be firmly stuck in a particular place."
+    ),
+    "a20b43ef0c992bc2bc4f85de": (
+        "merit", "A reason why someone or something deserves praise or a reward."
+    ),
+    "10aae3089efa1f4fc968d368": (
+        "pastor", "A minister or priest who serves a church."
+    ),
+    "453c1f7bd9ced8e8cc674571": (
+        "rebel", "Someone who opposes those in power, often by force."
+    ),
+    "56333b9657d4144925dd48f3": (
+        "separately", "Apart from one another."
+    ),
+    "fa2b245f1fcbf2e4b00daad4": (
+        "trainer", "Someone who coaches another person."
+    ),
+    "32a3dba93e8295374011cb42": (
+        "variation", "A partial change in how something looks, where it is, its condition or its features."
+    ),
+    "5c35adafc0dcd0e06bd07ac7": (
+        "assess", "To judge or estimate how much something is worth."
+    ),
+    "9fec14bf2920196573293958": (
+        "assumption", "The act of taking something on or adopting it as your own."
+    ),
+    "bbe1a1057ed93a51198d5cef": (
+        "capability", "The ability to make something happen."
+    ),
+    "1fce808252d612876ee46a3d": (
+        "charming", "Pleasant in a way that attracts people."
+    ),
+    "33a244454531622525787788": (
+        "drain", "To lose liquid as it flows away."
+    ),
+    "19e111529e7390c46dc35d4b": (
+        "flame", "The visible part of a fire where burning gas gives off light and heat."
+    ),
+    "7c5839cf5e635f31143fb60d": (
+        "nationwide", "Reaching across a whole country."
+    ),
+    "685305631f49a65ceeac3cac": (
+        "nicely", "In a pleasant or satisfactory way."
+    ),
+    "2cc83e35affd2a0a44e8c6a1": (
+        "notable", "Important enough to notice or remember, or well known."
+    ),
+    "169ceb2c06a7ab6e0b951e76": (
+        "outlook", "A place from which you can see something."
+    ),
+    "9fdfa6ebb5f2df869733373b": (
+        "petty", "Of little or no importance."
+    ),
+    "8ac4a4f5aa6345af57504208": (
+        "testament", "Something concrete that proves a point or honors someone or something."
+    ),
+    "0cb8845dd13a15343bec1e8e": (
+        "assure", "To make certain that something happens or is secure."
+    ),
+    "390383e7b48dd81808e5e858": (
+        "cemetery", "A place where people bury the dead."
+    ),
+    "bc7cd2ae702fd32dfd8c872f": (
+        "deficit", "A shortfall in how much there is or how good it is."
+    ),
+    "7be615b8ddbd8de5ba585f24": (
+        "elaborate", "Complex or full of carefully worked out details."
+    ),
+    "6f832227963a71980acc4eb0": (
+        "intimate", "Knowing someone or something very well."
+    ),
+    "4d674f900ab514296810dee7": (
+        "laundry", "The act of washing clothes or linens."
+    ),
+    "ec549b349b0ad67dd3a7d15b": (
+        "presumably", "As far as one can reasonably suppose."
+    ),
+    "5bcd087565b5e2b27e1cfb7a": (
+        "temporarily", "For only a limited time."
+    ),
+    "d85802e9ff75639f28b35547": (
+        "adequate", "Good enough or sufficient to meet a requirement."
+    ),
+    "7a5a50756eef5fcc2611040e": (
+        "alter", "To change how something is shaped or put together."
+    ),
+    "4d5caa4529f09482597df560": (
+        "detect", "To notice or discover something, especially by looking carefully."
+    ),
+    "e5910d37ccf79b941566360c": (
+        "effectiveness", "How well something produces the intended results."
+    ),
+    "061eb9e6120be2a77daec821": (
+        "exceptional", "Unusual or rare enough to stand apart from the ordinary."
+    ),
+    "5413292780eac5ca4e72b25d": (
+        "ignorant", "Lacking knowledge or education."
+    ),
+    "08602a0a89aebae266ea288a": (
+        "medieval", "Having to do with the Middle Ages, roughly the years 500 to 1500."
+    ),
+    "04c6899efe436236ea0d8f76": (
+        "mobility", "The ability to move around."
+    ),
+    "559466402ad38041eec29fa1": (
+        "sophisticated", "Experienced in the ways of the world and no longer naive."
+    ),
+    "073cad5e76b6239ca803c7d4": (
+        "thesis", "A statement or idea backed up by arguments."
+    ),
+    "e45c4befdfb46f7c8c7b221a": (
+        "withdraw", "To pull something back or away from where it was."
+    ),
+    "ecb834d9410a4eaa5c091860": (
+        "withdrawal", "Taking back something you left in someone else’s care, usually money."
+    ),
+    "f1b0b514bffe6a38505f3dfe": (
+        "comply", "To agree or bring your behavior into line with what is asked."
+    ),
+    "b32797934d9b499c0d33481f": (
+        "enhance", "To make something greater."
+    ),
+    "a21e7dc664cb56c496c6f10a": (
+        "immigrant", "Someone who comes from another country to live permanently in a country they are not native to."
+    ),
+    "715e6fe82e4a0460e9614967": (
+        "arctic", "Extremely cold in temperature."
+    ),
+    "8d178945910bdccfe56a8e14": (
+        "cease", "To come to a stop."
+    ),
+    "378986fbcbebd9ad081574c1": (
+        "elect", "To choose or decide to do something."
+    ),
+    "a364951455e79063d5f60f5c": (
+        "lobby", "A space near an entrance for receiving people, or a passage between rooms."
+    ),
+    "760a0bb6e9c2126cc3e51e6e": (
+        "modest", "Not showing off or boasting about what you have achieved."
+    ),
 }

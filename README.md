@@ -251,9 +251,9 @@ The following results cover the **first reading of each of the 2,637 enriched st
 | Three distinct examples | 1,088 | 1,318 |
 | Sentence question | 1,892 | 2,637 |
 | Either type of question | 2,633 | 2,637 |
-| Explain simply | 267 | 337 |
+| Explain simply | 267 | 823 |
 
-There are 2,630 definition questions. Of the 337 plain explanations, 288 are original AI paraphrases, 46 use Simple English and three use whole-definition rules. The first readings include 273 with AI practice examples.
+There are 2,630 definition questions. Of the 823 plain explanations (31.2%), 690 are original AI paraphrases, 119 use Simple English and 14 use whole-definition rules. Adding 400 paraphrases raised coverage from 421 to 823 because *saving* and *provision* share their first readings with *savings* and *provisions* respectively. The first readings include 273 with AI practice examples.
 
 An earlier review changed 77 first choices, including *commute* for travel to work and *decade* for ten years. Of the 526 previous gaps, 49 now use a suitable source sentence on the new first reading and nine use newly supplied sets of three practice examples. The remaining 468 used [study-only prompts](engine/lexcore/study_prompts.py) when source examples are fragments or otherwise unsuitable. These have `prompt.source="lexcore-ai"` and never replace entry examples or contribute to ranking. On the cleaned 2,500-sentence study audit, word-only matches rose from 666 to 681 and contextual matches stayed at 1,567.
 
