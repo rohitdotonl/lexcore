@@ -13,6 +13,14 @@ export function lexCore(request) {
     }
     return Object.freeze({
         lookup: (query, options) => ask("lookup", query, options),
+        async *lookupProgressively(query, options) {
+            const full = {...options}
+            delete full.preview
+            const first = await ask("lookup", query, {...full, preview: true})
+            const pending = first.refinementPending
+            yield first
+            if (pending) yield await ask("lookup", query, full)
+        },
         suggest: (query, options) => ask("suggest", query, options),
         analyze: query => ask("analyze", query),
         pronounce: (query, options) => ask("pronounce", query, options),

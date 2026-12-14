@@ -8,6 +8,62 @@ order intact. Never use these preferences to rank a supplied sentence.
 from .ranking import identifier
 
 FIRST = {
+    "tell": ("verb", "8b63b146612f6eaf5e35df79"),
+    "cue": ("noun", "c3425be8c6c3af6321b743a7"),
+    "anticipate": ("verb", "d8667e36cab9e970a29084ca"),
+    "blast": ("verb", "efb7c4355011e044dd6b3b9c"),
+    "bloom": ("verb", "cc3becec6e336ff08f0fdf2d"),
+    "browser": ("noun", "ccd70d44049a839a76686767"),
+    "candid": ("adj", "d6f1badfc9343a8bc9db3f1c"),
+    "clarify": ("verb", "18285048af496bc33dede765"),
+    "compel": ("verb", "b50504727191929293bd4554"),
+    "corona": ("noun", "348007ac6ceb4be266b8afa2"),
+    "correspondent": ("noun", "11032fc14b4ac6c87467691f"),
+    "counsel": ("noun", "8a29931fb60d68c295284fba"),
+    "counter": ("noun", "67dffd9da50b3eecfdcf631d"),
+    "culmination": ("noun", "bbf6bdea2992bef5e0542ecf"),
+    "elect": ("verb", "064e37bae039d72f982bd5c0"),
+    "exhaustion": ("noun", "88f686191a49e6f68e600110"),
+    "grief": ("noun", "612385c64ed750e053e8d5a8"),
+    "hamper": ("verb", "86627d905277b694e42eb656"),
+    "hazard": ("noun", "69a36fae2f680e89048afd2b"),
+    "headquarters": ("noun", "059950ae9a92c7f6509dd458"),
+    "hygiene": ("noun", "0cc0f32bfc80233d2930fead"),
+    "idiot": ("noun", "fd6be730c7dc37b37586135b"),
+    "impulse": ("noun", "567048554d9c2fc8d580d0db"),
+    "impulsive": ("adj", "d6c93edcdb76bc4c42adaeb5"),
+    "insular": ("adj", "a7b6007aae1953e822e39218"),
+    "irritation": ("noun", "b5a2f348f1e893125fdc0f00"),
+    "legend": ("noun", "07847f935e6f376abebe7205"),
+    "liner": ("noun", "571aade3a8996817451e079e"),
+    "mango": ("noun", "53fceaba42d5ac8738ff144c"),
+    "mastery": ("noun", "5c6a49f47c89ca362bc8f7cb"),
+    "microwave": ("noun", "6ca902a9e4f9035f412da2e8"),
+    "nerves": ("noun", "fb796a22a040c676b005ecf6"),
+    "opaque": ("adj", "df6a27466aeb7588deab2aa6"),
+    "outlook": ("noun", "53e9108e3e52e99ba6740f5b"),
+    "profound": ("adj", "b270a5ea6b268ae210c89cfc"),
+    "programming": ("noun", "c1cfbe6217bc636f4b8f2d4a"),
+    "pumpkin": ("noun", "96062830b7c5567043ca7c40"),
+    "queer": ("adj", "abebefc24dc1c44849292ba3"),
+    "realist": ("noun", "3e89eb13621192d5f4c0ac47"),
+    "regard": ("verb", "e208a541a6d73a015bafeab5"),
+    "shaken": ("adj", "563709420459259e047ee163"),
+    "sharply": ("adv", "66fb13c7d5fbc0245f0698f8"),
+    "sloppy": ("adj", "2cecb5b19f1de00ae3ae6968"),
+    "spire": ("noun", "f173a7637290a0d2bf496b3f"),
+    "stack": ("noun", "9aaf829c5813713700adcd12"),
+    "staple": ("noun", "8ad586fc26392716481cae8a"),
+    "suspension": ("noun", "c8eae8be0c73e9c22bb110fa"),
+    "telescope": ("noun", "f74ff1862aa038dbe7d8da04"),
+    "tenderness": ("noun", "8c5549bc1322c6c3014e0a30"),
+    "witness": ("verb", "145a774f13872376d4a280e1"),
+    "abandoned": ("adj", "3956acff698acefcfa2dbf70"),
+    "arise": ("verb", "53a5b9c3e6802df2a6b97cad"),
+    "attractive": ("adj", "efd57a75ced933ea2ae91c52"),
+    "hollow": ("adj", "84290f5c9aebbc57b6bd92fb"),
+    "regress": ("verb", "247e8298b8922463cb6e4c7d"),
+    "transit": ("noun", "be62010191d6c2f942ac837a"),
     "evolution": ("noun", "947db41454c87bdd95915068"),
     "waist": ("noun", "4d9672dcc8595ba1e9ccee02"),
     "august": ("adj", "cc8de0d61f09036e59267f75"),
@@ -767,5 +823,26 @@ def prefer_form(db, word, groups, hints, levels):
                  if (base := vocabulary.form_reference(db, word, pos, s))]
         if links and (links[0][0] == 0 or len({base for _, base in links}) == 1):
             pairs.insert(0, pairs.pop(links[0][0]))
+            groups.insert(0, groups.pop(index))
+        return
+
+
+def prefer_common_category(word, groups, hints, levels, excluded):
+    """Require agreement of a corpus hint and the learner inventory."""
+    if len(groups) < 2 or word in FIRST or not word.isalpha():
+        return
+    current, readings = groups[0]
+    candidate = hints.get(word, "").lower()
+    if (candidate not in ("noun", "verb", "adj", "adv")
+            or current not in ("noun", "verb", "adj", "adv")
+            or current in levels or readings[0][0].get("inflection")
+            or levels.get(candidate) not in ("A1", "A2", "B1")):
+        return
+    for index, (pos, pairs) in enumerate(groups[1:], 1):
+        if pos != candidate:
+            continue
+        first = pairs[0][0]
+        if (not first.get("inflection") and not excluded.intersection(first["tags"])
+                and first.get("examples")):
             groups.insert(0, groups.pop(index))
         return

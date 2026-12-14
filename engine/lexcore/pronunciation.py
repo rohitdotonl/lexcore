@@ -7,6 +7,14 @@ the stable definition ID as well.
 
 # Fill gaps only. No guessing from a neighbouring category or regional label.
 SUPPLEMENT = {
+    ("telegraphic", "adj"): ("", "ˌtɛləˈɡɹæfɪk"),
+    ("pyjamas", "noun"): ("", "pəˈdʒæməz"),
+    ("behaviourally", "adv"): ("", "bɪˈheɪvjɚəli"),
+    ("behaviorally", "adv"): ("bɪˈheɪvjəɹəli", ""),
+    ("heartwarmer", "noun"): ("ˈhɑːtˌwɔːmə", "ˈhɑɹtˌwɔɹmɚ"),
+    ("heart-warmer", "noun"): ("ˈhɑːtˌwɔːmə", "ˈhɑɹtˌwɔɹmɚ"),
+    ("dependant", "noun"): ("", "dɪˈpɛndənt"),
+    ("chilli", "noun"): ("", "ˈtʃɪli"),
     ("acreage", "noun"): ("", "ˈeɪkɚɪdʒ"),
     ("arctic", "adj"): ("", "ˈɑɹktɪk"),
     ("bestseller", "noun"): ("", "ˌbɛstˈsɛlɚ"),
@@ -39,6 +47,8 @@ SUPPLEMENT = {
 
 # The source has shared one pronunciation across different grammatical uses.
 CORRECTIONS = {
+    ("jewellery", "noun"): ("", "ˈdʒuəlɹi"),
+    ("jewelry", "noun"): ("", "ˈdʒuəlɹi"),
     ("aggregate", "verb"): ("ˈæɡɹɪɡeɪt", "ˈæɡɹəɡeɪt"),
     ("consult", "verb"): ("kənˈsʌlt", "kənˈsʌlt"),
     ("deliberate", "verb"): ("dɪˈlɪbəɹeɪt", "dɪˈlɪbəɹeɪt"),

@@ -81,10 +81,35 @@ with LexCore() as engine:
 
 Use one LexCore per thread. The default directory is ~/.local/share/dictionary under XDG_DATA_HOME. Override it with LexCore(path), DICTIONARY_DATA or the global --data CLI option. The Python package is in the current Python user site and the executable is ~/.local/bin/lexcore. The original dictionary command and Python imports remain available for compatibility. In a virtual environment or after upgrading Python, put this project's engine directory on PYTHONPATH.
 
+### Optional contextual preview
+
+For interactive reading, pass `preview=True` in Python or `"preview": true` in a JSON lookup. This runs the usual small model and uses any available cached fallback scores. Only preview requests add `refinementPending`. If it is false, the answer is complete. If true, the leading meaning may change. Repeat the same lookup without the flag to get the full answer. The engine does not start background work. A client can skip refinement if the reader moves on. Use the full result for saved vocabulary and study.
+
+```python
+with LexCore() as engine:
+    sentence = "She took a seat by the window."
+    result = engine.lookup("seat", context=sentence, preview=True)
+    print(result)
+    if result["refinementPending"]:
+        result = engine.lookup("seat", context=sentence)
+        print(result)
+```
+
+Reuse the same reader or JSON worker for both calls. Each model keeps up to 64 input digests and score vectors in memory to avoid repeating inference. Closing the reader clears them. The cache stores no sentence text and writes nothing to disk. Ordinary lookups retain their existing response format and fallback thresholds.
+
+### Ranking and evidence
+
+For a sentence lookup, a distinctive three-word phrase from a separate example can bring a reading into the model’s eight candidates. The cue must include a content word and occur for only one reading. During a secondary check for another grammatical category or a longer shortlist, a tie between existing readings can bypass the larger model when every challenger and the abstention option are more than two model score units behind. The initial pass retains its normal thresholds. The preview flag also applies to linked base readings.
+
+For plain lookups, the corpus hint and a beginner or intermediate learner level can jointly promote a common grammatical category. Explicit preferences and paired regional spellings retain their existing priority. Display order and dedicated practice prompts stay stable. When there are more than three possible exercises, additional practice prompts favour single blanks with clues shared with the definition. These are selection heuristics. Their effects on retention have not been measured.
+
+A single spelling edit receives extra weight for queries of five or more characters. Reverse search can try attested base forms in a combined query before falling back to partial matches. Both use the installed indexes.
+
 ## Reading a result
 
-- The `confused` field covers 172 commonly confused pairs. Each note links two distinct headwords and gives a marked example for each.
+- The `confused` field covers 196 commonly confused pairs. Each note links two distinct headwords and gives a marked example for each.
 - A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. LexCore skips blank definitions and lone full stops. If no readings remain, it reports the entry as missing. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters. Pass optional `span=(start, end)` (or CLI `--span START:END` / JSON `"span": [start, end]`) to mark a specific occurrence in repeated-word sentences or long paragraphs; LexCore uses up to 80 words for syntax and sense scoring in long contexts. It keeps the target sentence intact when it fits and adds neighbouring sentences for very short targets. If the sentence itself exceeds the budget, the window centers on the selected word. Without a span, a unique word in a multi-sentence paragraph can also trigger both models. Above 100 words the automatic sense comparison starts with four readings and can expand on close scores. Repeated targets still require a span, even in the same sentence. The confidence field describes headword resolution only. An exact headword can still have several plausible meanings.
+- A plain lookup of a rare or unlisted-frequency exact word can also return up to two suggestions formed by inserting one letter. For example, *padle* retains its fish definition and suggests *paddle*. These suggestions use the local spelling index for lowercase ASCII words of 5–20 letters. An explicit exact lookup, a sentence, a part-of-speech filter or a later page suppresses them.
 - Match reports exact, lemma, phrase, spacing, correction or missing. Confidence describes the headword match. Context scores describe sense evidence before the separate part-of-speech adjustment, with no probability interpretation. The engine uses definition, example and synonym overlap, neighboring words and a small set of reviewed cues. Short or ambiguous sentences can give the wrong sense. Explicit pos filters the results. Exact mode keeps the original spelling and bypasses redirection.
 - Groups represent parts of speech. Each has id, pos, level, total, offset, senses and regions. Offset and limit apply per group after ranking. An exhausted page has an empty senses list. An absent part of speech returns an empty groups list.
 - A nested Wiktionary meaning may include `parentDefinition`, the source entry’s immediately preceding level. That relationship can be figurative. For presentation, prefer `displayDefinition` when present. It repairs a dangling introduction or spacing, or joins a dependent fragment to its parent. A countable reading such as *An instance of such use* can also include the immediately preceding uncountable definition for context. Recall cues mask the answer after this expansion. The original `definition`, source and ID stay intact for links and exact requests. Pass both display and source fields if filtering.
@@ -135,9 +160,13 @@ Use `engine.study("depend")["card"]` to prepare one reading. Pass `context` or `
 
 - A card carries the original sense, including the source, example credits and regional pronunciations. When a Simple English definition can be matched to a reading, `learnerDefinition` provides an additional explanation. Matches are heuristic. Keep the original definition available.
 - `grammar` explains supported usage labels. `patterns` shows prepositions from the actual examples. A pattern can be incidental. `combinations` contains curated collocations, and `phrases` lists linked expressions from the dictionary.
+- `usageExamples` quotes phrases from this reading’s credited examples. Each item has `kind`, `phrase`, `sentence` and `source`. A following word illustrates one occurrence and may be incidental. Generated practice sentences are excluded.
+- `usageContrasts` compares explicit labels across meanings of the same part of speech. Each comparison supplies `label`, `otherLabel`, `otherSenseId`, `definition` and `source` for checking the distinction. Missing tags alone never establish a contrast.
 - `family` includes parts of speech and marks derivations linked to the selected sense. `inflections` lists attested forms. Enriched data supports filtering by part of speech and usage labels. Compact data has fewer form annotations.
 - `alternatives` gives up to three related readings with definitions, labels and available examples. Comparison checks meaning through shared content and links between readings. It filters marked older, rare and offensive readings, spelling partners, shared lemmas and duplicate definitions. Among matching candidates, it favours familiar words (local Zipf score of at least 3), concise noncircular definitions and readable examples. Less frequent terms and phrases without frequency data can still appear when no familiar match qualifies. Similar words can differ in tone and usage.
-- `recall` gives a definition clue with the answer masked where it occurs, plus the expected headword and source. When a short definition mostly repeats the word family, a sense-specific plain explanation can supply the clue instead. The clue credits its actual source. A spelling or synonym reference may supply the underlying meaning. The original sense keeps the reference and its source. A clue can have several reasonable answers.
+- `recall` gives a definition clue with the answer masked where it occurs, plus the expected headword and source. When the wording repeats the answer or the original definition exceeds 20 words, a sense-specific plain explanation can supply the clue instead. The clue credits its actual source. A spelling or synonym reference may supply the underlying meaning. The original sense keeps the reference and its source. A clue can have several reasonable answers.
+- `confused` carries the headword-level distinction from lookup. Check which meaning the note discusses before showing it alongside a particular reading.
+- `prompts` contains up to three sentence questions for the selected reading. Clients can rotate these locally. The first is also available as `prompt`. Older workers may return only `prompt`. LexCore keeps no learner history and schedules no reviews.
 - When a suitable example exists, `prompt` contains a sentence with blanks, an ordered list of the exact missing forms, the complete sentence and its source. An unsuitable or missing example leaves the prompt null.
 
 The [JavaScript client](clients/lexcore.mjs) accepts an asynchronous function that takes a JSON object and returns one response. A desktop host can use the line-based worker, and a mobile or web host can supply a native bridge. The client includes no transport or Python runtime. See [the worker test](tests/client.test.mjs) for a working Node example.
@@ -147,6 +176,14 @@ import {lexCore} from "./clients/lexcore.mjs"
 const dictionary = lexCore(requestFromHost)
 const {results} = await dictionary.reverse("study of birds")
 const card = await dictionary.study(results[0].word)
+```
+
+The optional `lookupProgressively` iterator yields the preview first. Break out of the loop after that result to skip the fallback. Continuing requests a final result only when needed. This requires a worker that supports `preview`.
+
+```js
+for await (const result of dictionary.lookupProgressively("seat", {context: "She took a seat by the window."})) {
+    render(result)
+}
 ```
 
 For a sentence containing an expression, look at `expression` before the single-word groups. For example, `bank` in “He banked on a quick recovery” can resolve to *bank on*. The selected headword stays available. The optional `expression.usageLabels` list describes the linked meaning, including regional and register labels where available. Minor regional vowel variants appear in `ipaAlternatives` where supported.
@@ -283,7 +320,7 @@ Run `PYTHONPATH=engine python3 -m builders.readability_audit` for the enriched s
 
 ### Study coverage
 
-When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 687 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. An earlier review added 200 choices for words with a Zipf score of at least 4 and three or more senses. For example, *team* starts with a group of people and *date* with a day on the calendar. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
+When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 743 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. An earlier review added 200 choices for words with a Zipf score of at least 4 and three or more senses. For example, *team* starts with a group of people and *date* with a day on the calendar. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
 
 Wave 5 added 251 choices at Zipf 3.8 or above. *Truck* opens on the vehicle, *concert* on a musical performance and *headline* on a title. Twenty new explanations preserve reading aids for changed defaults. For other bare headwords, a marked specialist, regional or older reading can yield to an unmarked reading in the same part of speech with a readable example or WordNet evidence. A short definition that repeats the headword’s root needs extra caution. Only the next reading can replace it, with at least three readable examples or a WordNet count of five, and the original must lack examples and a reviewed paraphrase.
 
@@ -293,17 +330,21 @@ For a repeatable card sample, use `random.Random(5).sample(sorted(engine.study_w
 
 The enriched dictionary includes 894 prewritten AI practice sentences for 298 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
 
+The [additional reader examples](engine/lexcore/reader_examples.py) supply 1,841 sentences for 1,307 readings. Each requires a matching headword and sense ID. A teaching sentence can lead the display, with existing editorial examples and inherited regional wording keeping priority. Use `example_limit=None` for the complete set. Added lines carry `lexcore-ai` credit and never vote in sense ranking or supply observed preposition patterns. Review was AI-assisted. Automated checks cover placement, spelling, uniqueness and credit. They cannot establish naturalness or teaching quality.
+
+The first-reading changes include *abandoned* for something deserted, *browser* for software, *mango* for fruit and *telescope* for an instrument. A specific sentence can still select other readings. Definition-only projections and `example_limit=0` skip display processing for examples.
+
 The following results cover the **first reading of each of the 2,637 enriched study words**. They describe availability. The wider dictionary and later meanings can still lack examples. A definition question can be available even when an example is too short or too long for a sentence question.
 
 | Feature | Before the reading review | After |
 |---|---:|---:|
 | At least one example | 2,384 | 2,637 |
-| Three distinct examples | 1,088 | 1,438 |
+| Three distinct examples | 1,088 | 2,637 |
 | Sentence question | 1,892 | 2,637 |
 | Either type of question | 2,633 | 2,637 |
-| Explain simply | 267 | 2,623 |
+| Explain simply | 267 | 2,637 |
 
-There are 2,633 definition questions and 273 first readings with AI practice examples. Plain explanations cover 2,623 of 2,637 first readings (99.5%). Of these, 2,490 use original AI paraphrases, 119 use Simple English and 14 use whole-definition rules. The remaining 14 point to other spellings, forms or shortened names. All eligible study readings have explanations.
+All 2,637 first readings have definition questions. Plain explanations use 2,504 AI paraphrases, 118 Simple English definitions and 15 whole-definition rules. A prompt can have several plausible answers. These counts do not measure retention.
 
 Wave 4 raised study coverage from 1,437 by adding 1,185 paraphrases. *Nerve* and *nerves* share a reading. For *cordon*, *geological* and *misfortune*, the synonym and its linked sense must both match their reviewed IDs. Another 500 paraphrases cover non-study first readings. We took alphabetic lowercase headwords without an explanation, excluding names, inflections and form references, with definitions of at least 12 words. Sorting by descending Zipf score (at least 4.5) and then alphabetically gave a cutoff of 4.78.
 
@@ -315,7 +356,7 @@ Run `PYTHONPATH=engine python3 -m builders.prompt_audit` as an internal consiste
 
 The example checks verify the intended sense ID, matching word, source and exact reconstruction from the blanked prompt. A separate model pass flagged possible mismatches for review. Matching a model prediction cannot certify editorial quality.
 
-Reproduce these counts with `PYTHONPATH=engine python3 -m builders.coverage`. Run `PYTHONPATH=engine python3 -m builders.regional_audit` for the 87 listed UK/US spelling pairs. All 174 first readings had both transcriptions, 173 had examples and 92 had three examples. The first category matches across 86 pairs. *Cheque* opens on a noun and *check* on a verb. None was just a redirect to its partner or carried the opposite region’s label. This checks transcription presence, not phonetic accuracy.
+Reproduce these counts with `PYTHONPATH=engine python3 -m builders.coverage`. Run `PYTHONPATH=engine python3 -m builders.regional_audit` for the 109 listed UK/US spelling pairs. All 218 first readings had both transcriptions and three examples. The first category matched across 107 pairs. *Cheque* opens on a noun and *check* on a verb. No first reading was just a redirect to its partner or carried the opposite region’s label. These checks measure transcription presence. They do not evaluate speech quality.
 
 ### Pronunciation by meaning
 

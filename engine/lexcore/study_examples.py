@@ -1303,7 +1303,7 @@ PRACTICE = {
         "The dialogue sounded unnatural when we read it aloud.",
     )),
     "514c124524a5a024c7abcd78": ("vicious", (
-        "The story opens with a vicious attack on a traveller.",
+        "The attack was so vicious that the victim suffered several broken bones.",
         "The prosecutor described the assault as particularly vicious.",
         "The villagers lived in fear of a vicious ruler.",
     )),

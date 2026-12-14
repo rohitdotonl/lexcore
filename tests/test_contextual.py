@@ -350,7 +350,7 @@ class ContextualTests(TestCase):
             teacher._query.assert_not_called()
             # When 150m overrides the pre-ranked leader (index 1) by 1.7 <= 2.0, escalate to teacher.
             student._query = Mock(return_value=[2.0, 3.7, -1.0])
-            self.assertEqual(student("line", ["a", "b"]), [1.35, 3.895, -1.0])
+            self.assertEqual(student("other line", ["a", "b"]), [1.35, 3.895, -1.0])
             teacher._query.assert_called_once()
 
 
@@ -381,3 +381,50 @@ class ParagraphScoringTests(TestCase):
         self.assertEqual(contextual.marked("bank", text), "The money arrived today. *Bank* it!")
         text = "rain " * 101 + "stopped. Bank it! " + "wind " * 105
         self.assertIn("*Bank* it!", contextual.marked("bank", text))
+
+
+class InferenceCacheTests(TestCase):
+    def test_preview_defers_only_missing_teacher_scores(self):
+        with TemporaryDirectory() as tmp:
+            model = contextual.LocalModel(Path(tmp))
+            model.teacher = contextual.LocalModel(Path(tmp))
+            model._query = Mock(return_value=[2.0, 3.7, -1.0])
+            model.teacher._query = Mock(return_value=[1.0, 4.0, -1.0])
+            args = ("a private sentence", ["a", "b"])
+            preview = contextual.Preview(model)
+            self.assertEqual(preview(*args), [2.0, 3.7, -1.0])
+            self.assertTrue(preview.pending)
+            model.teacher._query.assert_not_called()
+            self.assertEqual(model(*args), [1.35, 3.895, -1.0])
+            cached = contextual.Preview(model)
+            self.assertEqual(cached(*args), [1.35, 3.895, -1.0])
+            self.assertFalse(cached.pending)
+            model._query.assert_called_once()
+            model.teacher._query.assert_called_once()
+            model.close()
+            self.assertFalse(model._scores or model.teacher._scores)
+
+    def test_score_cache_is_bounded_ordered_and_isolated(self):
+        with TemporaryDirectory() as tmp:
+            model = contextual.LocalModel(Path(tmp))
+            model._query = Mock(side_effect=[None, [5, 1, 0], [1, 5, 0]])
+            args = ("private", ["a", "b"])
+            self.assertIsNone(model(*args))
+            model(*args)[0] = 0
+            self.assertEqual(model(*args), [5, 1, 0])
+            self.assertEqual(model("private", ["b", "a"]), [1, 5, 0])
+            self.assertNotIn("private", repr(model._scores))
+            model._query = Mock(return_value=[9, 0, 0])
+            for i in range(64):
+                model(str(i), args[1])
+            self.assertEqual(len(model._scores), 64)
+            self.assertEqual(model(*args), [9, 0, 0])
+
+    def test_preview_without_model_is_final(self):
+        with LexCore(use_senses=False) as engine:
+            expected = engine.lookup("bank", context="The river bank.")
+            self.assertNotIn("refinementPending", expected)
+            self.assertEqual(engine.lookup("bank", context="The river bank.", preview=True),
+                             dict(expected, refinementPending=False))
+            with self.assertRaises(ValueError):
+                engine.lookup("bank", preview="no")

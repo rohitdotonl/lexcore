@@ -28,3 +28,26 @@ test("unknown reply formats fail explicitly", async () => {
     const client = lexCore(async () => ({version: 2}))
     await assert.rejects(client.lookup("test"), /Incompatible/)
 })
+
+test("progressive lookup requests refinement only on demand", async () => {
+    const jobs = []
+    const client = lexCore(async job => {
+        jobs.push(job)
+        return {version: 1, refinementPending: Boolean(job.preview && job.context)}
+    })
+    const options = {context: "She took a seat.", limit: 1}
+    const results = client.lookupProgressively("seat", options)
+    assert.equal((await results.next()).value.refinementPending, true)
+    assert.deepEqual(jobs, [{action: "lookup", query: "seat", ...options, preview: true}])
+    assert.equal((await results.next()).value.refinementPending, false)
+    assert.equal((await results.next()).done, true)
+    assert.deepEqual(jobs[1], {action: "lookup", query: "seat", ...options})
+    for await (const result of client.lookupProgressively("seat", options)) {
+        assert.ok(result.refinementPending)
+        break
+    }
+    for await (const result of client.lookupProgressively("seat")) {
+        assert.equal(result.refinementPending, false)
+    }
+    assert.equal(jobs.length, 4)
+})

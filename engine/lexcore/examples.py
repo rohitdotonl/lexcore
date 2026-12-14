@@ -734,9 +734,6 @@ READING_EXAMPLES = {
     ("maneuver", "The planned movement of troops, vehicles etc.; a strategic"): [
         "The driver completed a tricky parking maneuver in one attempt.",
     ],
-    ("mango", "Any of species Mangifera indica of tropical Asian fruit trees."): [
-        "The mango outside our kitchen window finally bore fruit.",
-    ],
     ("manufacture", "To make things, usually on a large scale, with tools and either"): [
         "These factories manufacture millions of glass bottles every year.",
     ],
@@ -1187,7 +1184,7 @@ READING_EXAMPLES = {
     ("surveillance", "Close observation of an individual or group; person or persons under"): [
         "Police kept the suspect under surveillance for several weeks.",
     ],
-    ("suspension", "The act of suspending, or the state of being suspended."): [
+    ("suspension", "A temporary or conditional delay, interruption or discontinuation."): [
         "The storm forced a temporary suspension of ferry services.",
     ],
     ("synthesis", "The formation of something complex or coherent by combining simpler"): [
@@ -1360,10 +1357,17 @@ READING_EXAMPLES = {
     ],
 }
 
-EXAMPLES = {**EVIDENCE_EXAMPLES, **READING_EXAMPLES}
+# Retain the botanical reading after the fruit became the default.
+OTHER_READINGS = {
+    ("mango", "Any of species Mangifera indica of tropical Asian fruit trees."): [
+        "The mango outside our kitchen window finally bore fruit.",
+    ],
+}
+
+EXAMPLES = {**EVIDENCE_EXAMPLES, **READING_EXAMPLES, **OTHER_READINGS}
 
 _BY_WORD = {}
-for (word, fragment), lines in READING_EXAMPLES.items():
+for (word, fragment), lines in (READING_EXAMPLES | OTHER_READINGS).items():
     _BY_WORD.setdefault(word, []).append((fragment, lines))
 
 

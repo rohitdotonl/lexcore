@@ -168,7 +168,7 @@ def split_form(db, word, entries):
             and roots["noun"] != roots["verb"])
 
 
-def base_reading(engine, word, base, pos, sentence):
+def base_reading(engine, word, base, pos, sentence, sense_model):
     """Keep the attested part of speech when following one form in context."""
     from . import contextual, core
 
@@ -179,7 +179,7 @@ def base_reading(engine, word, base, pos, sentence):
     # Call core once. Public lookup would recursively expand more form pointers.
     result = core.lookup(engine.db, base, exact=True, context=sentence, requested_pos=pos,
                          model=engine._vectors(), grammar_weights=engine.grammar_weights,
-                         sense_model=engine.sense_model)
+                         sense_model=sense_model)
     if result.get("key") != base:
         return None
     for group in result.get("groups", []):

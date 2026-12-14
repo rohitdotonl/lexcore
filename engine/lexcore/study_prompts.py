@@ -1,6 +1,9 @@
 """AI-written fallback sentences for practice only, keyed by exact sense ID."""
 
 PROMPTS = {
+    "3226dec8f198ab663d516591": ("exterior", "The paint protects exterior walls from wind and rain outside the house."),
+    "4d595d1ef4aa9f114a410c8b": ("classy", "The elegant furniture gave the plain room a classy look."),
+    "d7379c19235e8eccc14a4cfd": ("converse", "We learnt enough sign language to converse without speaking aloud."),
     "ec66c3f6e3923e9d94db9284": ("ultimate", "The ultimate stage of the competition takes place in London."),
     "c89ec3c883702a77807572b8": ("coarse", "The coarse wool scratched my neck."),
     "64386344e94a67b73b863891": ("aboriginal", "The survey distinguishes aboriginal plant species from recent introductions."),
@@ -136,7 +139,7 @@ PROMPTS = {
     "af1064acd0055be1a70b38be": ("elusive", "The answer remained elusive despite months of research."),
     "e755481e29ebfa3414f8a16a": ("eminence", "A visiting eminence from the world of medicine opened the conference."),
     "e046437356742f7ddda4f2c7": ("employer", "The factory is the largest employer in town."),
-    "ebc971032f54e2cc8cb90be4": ("emulation", "She began painting in emulation of her older sister."),
+    "ebc971032f54e2cc8cb90be4": ("emulation", "In emulation of the champion, she copied his stroke and tried to beat his record."),
     "e1285358c678d5db0d9046e2": ("endeavor", "Their endeavor to restore the garden took years."),
     "d812c44587f0101fe0452303": ("enduring", "The journey sparked an enduring friendship."),
     "b32797934d9b499c0d33481f": ("enhance", "A little salt can enhance the flavour of the soup."),

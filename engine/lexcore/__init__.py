@@ -11,9 +11,35 @@ from .ranking import identifier
 from .examples import add_reading_examples
 from .explanations import explanation
 from .study_examples import PRACTICE
-from .spelling import expressions, frequency, lemmas, phrase_context
+from .reader_examples import ADDITIONS
+from .spelling import expressions, frequency, lemmas, nearby, phrase_context
 
 VERSION = 1
+
+
+def display_examples(word, sense, limit):
+    """Apply study material after ranking, keeping the provenance of each example."""
+    if limit == 0:
+        sense.update(examples=[], exampleSources={})
+        return
+    add_reading_examples(word, sense)
+    lines = core.reading_examples(sense) if len(sense["examples"]) > 1 else sense["examples"]
+    sources = sense["exampleSources"]
+    practice = PRACTICE.get(sense["id"])
+    if not lines and practice and practice[0] == word:
+        lines = list(practice[1])
+        sources.update(dict.fromkeys(lines, "lexcore-ai"))
+    extra = ADDITIONS.get(sense["id"])
+    if extra and extra[0] == word:
+        additions = [line for line in extra[1] if line not in lines]
+        sources.update(dict.fromkeys(additions, "lexcore-ai"))
+        # Preserve existing editorial leads and evidence of inherited spellings.
+        if lines and (sense.get("sourceSpelling") or sources[lines[0]] == "editorial"):
+            lines = lines + additions
+        else:
+            lines = additions[:1] + lines + additions[1:]
+    sense["examples"] = lines[:limit]
+    sense["exampleSources"] = {line: sources[line] for line in sense["examples"]}
 
 
 def data_path():
@@ -223,7 +249,21 @@ class LexCore:
         fields=None,
         exact=False,
         span=None,
+        preview=False,
     ):
+        if not isinstance(preview, bool):
+            raise ValueError("Expected a boolean preview flag")
+        model = self.sense_model
+        if preview and context and model is not None and model.teacher is not None:
+            model = contextual.Preview(model)
+        result = self._lookup(query, context, pos, offset, limit, example_limit, fields,
+                              exact, span, model)
+        if preview:
+            result["refinementPending"] = isinstance(model, contextual.Preview) and model.pending
+        return result
+
+    def _lookup(self, query, context, pos, offset, limit, example_limit, fields,
+                exact, span, sense_model):
         if fields is not None:
             if not isinstance(fields, (list, tuple)) or not all(
                 isinstance(k, str) for k in fields
@@ -259,9 +299,9 @@ class LexCore:
             separated = set()
             phrase_links["expressions"] = expressions(self.db, key, context, separated=separated)
             for phrase in phrase_links["expressions"][:3]:
-                evidence = context if self.sense_model else phrase_context(self.db, phrase, context)
+                evidence = context if sense_model else phrase_context(self.db, phrase, context)
                 entry = core.lookup(self.db, phrase, exact=True, context=evidence,
-                                    model=self._vectors(), sense_model=self.sense_model,
+                                    model=self._vectors(), sense_model=sense_model,
                                     separated=phrase in separated)
                 if not entry.get("groups"):
                     continue
@@ -278,7 +318,7 @@ class LexCore:
         # contextual reading. Avoid another neural pass on its isolated head.
         # Explicit selections and paragraphs still receive both passes.
         link = phrase_links.get("expression")
-        word_model = self.sense_model
+        word_model = sense_model
         if (word_model and idiomatic
                 and not pos and span is None and not contextual.BREAK.search(context.rstrip(".!? "))
                 and contextual.unique_span(key, context)):
@@ -302,6 +342,11 @@ class LexCore:
             result["phrases"] = links["phrases"]
             result["inflections"] = links["inflections"]
         zipf = frequency(self.db, word) / 100
+        if (not exact and not context and not pos and not offset and query == key
+                and result["match"] == "exact" and zipf < 2 and key.isalpha()
+                and key.isascii() and 5 <= len(key) <= 20):
+            if options := nearby(self.db, key):
+                result.update(core.suggestions(self.db, options))
         result.update(
             id=identifier(word),
             confidence="high"
@@ -325,7 +370,10 @@ class LexCore:
         groups = [g for g in result["groups"] if not pos or g["pos"] == pos]
         parents = self._parent_readings(word) if fields is None or fields & {"parentDefinition", "displayDefinition"} else {}
         clusters = self._cluster_ids(word) if context or fields is None or "clusterId" in fields else {}
-        vocabulary.focus_examples(self.db, {"key": word, "groups": groups})
+        show_examples = example_limit != 0 and (
+            fields is None or bool(fields & {"examples", "exampleSources"}))
+        if show_examples:
+            vocabulary.focus_examples(self.db, {"key": word, "groups": groups})
         for group in groups:
             senses = group["senses"]
             group.update(total=len(senses), offset=offset)
@@ -359,7 +407,7 @@ class LexCore:
                     if (context and not offset and (group is groups[0] or alternative) and sense is page[0]
                             and (fields is None or "baseReading" in fields)
                             and context != sense["definition"] and not result.get("expression")):
-                        reading = vocabulary.base_reading(self, word, base, group["pos"], context)
+                        reading = vocabulary.base_reading(self, word, base, group["pos"], context, sense_model)
                         if reading:
                             sense["baseReading"] = reading
                 if fields is None or "displayDefinition" in fields:
@@ -373,19 +421,7 @@ class LexCore:
                 if fields is None or "glossReading" in fields:
                     if term := vocabulary.gloss_reading(self.db, word, group["pos"], sense):
                         sense["glossReading"] = term
-                add_reading_examples(word, sense)
-                if len(sense["examples"]) > 1 and example_limit != 0:
-                    sense["examples"] = core.reading_examples(sense)
-                # Add practice material only after ordering, filtering and
-                # selecting the page. Prefer any attested examples.
-                practice = PRACTICE.get(sense["id"])
-                if practice and practice[0] == word and not sense["examples"]:
-                    sense["examples"] = list(practice[1])
-                    sense["exampleSources"] = dict.fromkeys(practice[1], "lexcore-ai")
-                sense["examples"] = sense["examples"][:example_limit]
-                sense["exampleSources"] = {
-                    e: sense["exampleSources"][e] for e in sense["examples"]
-                }
+                display_examples(word, sense, example_limit if show_examples else 0)
                 if fields is not None:
                     for k in set(sense) - fields:
                         del sense[k]

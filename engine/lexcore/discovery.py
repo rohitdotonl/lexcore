@@ -104,6 +104,7 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
     if category == "word":
         terms = ["word", *terms[:11]]
     groups = []
+    lemma_groups = []
     for term in terms:
         choices = [term]
         if semantic:
@@ -112,7 +113,8 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
                 stem = base.removesuffix("e")
                 choices.extend([base + "or", base + "er", base + "r", stem + "or", stem + "er"])
             roots = db.execute("select lemma from inflections where form=? limit 2", (term,))
-            bases = [term] + [r for r, in roots if r.isalpha()]
+            bases = [term] + [r for r, in roots if r.isascii() and r.isalpha()]
+            lemma_groups.append("(" + " OR ".join(f'"{base}"' for base in bases) + ")")
             if len(bases) == 1 and len(term) > 5 and term.endswith("ed"):
                 bases.extend([term[:-1], term[:-2]])
             for root in bases:
@@ -257,6 +259,13 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
         breadth = 8 if vector else 40
         for anchor in dict.fromkeys((literal[-1], literal[0])):
             for rank, row in enumerate(search(anchor + ' AND ("who" OR "person" OR "someone")', breadth)):
+                add(*row, len(complete), rank)
+    # Try all concepts with their attested inflections before abandoning
+    # conjunction. Do not displace an existing complete match.
+    if not hits and lemma_groups and len(terms) > 1:
+        query = " AND ".join(lemma_groups)
+        if any(" OR " in group for group in lemma_groups):
+            for rank, row in enumerate(search(query, 40)):
                 add(*row, len(complete), rank)
     if not hits and len(terms) > 1:
         partial = [" OR ".join(literal)]

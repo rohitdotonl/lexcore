@@ -201,3 +201,53 @@ def collocations(pairs, word, text, span):
     if len(matches) == 1 and matches[0] is not close[0]:
         matches[0]["contextScore"] = round(matches[0]["contextScore"] + 4, 4)
         pairs.sort(key=lambda pair: -pair[0]["contextScore"])
+
+
+# Require lexical content in addition to any grammatical frame. A determiner,
+# auxiliary or preposition on its own cannot identify a reading.
+FUNCTION = (OBJECTS | DETERMINERS | LINKS | MODALS | PREPOSITIONS |
+            set("i he she we they who that did do does not and but or had have has "
+                "will would been when if than then which as very just so there here".split()))
+
+
+def shortlist_example(pairs, word, text, span):
+    """Give a distinctive attested phrase a slot without deciding the winner."""
+    if len(pairs) <= 8 or pairs[0][0].get("inflection"):
+        return
+    local = window(word, text, span)
+    if not local:
+        return
+    left, right = local
+    frames = []
+    for side, following in ((left[-2:], False), (right[:2], True)):
+        if len(side) != 2 or not all(w.isalpha() for w in side):
+            continue
+        if not any(len(w) >= 3 and w not in FUNCTION for w in side):
+            continue
+        phrase = [word, *side] if following else [*side, word]
+        frames.append(re.compile(r"\b" + r"\s+".join(map(re.escape, phrase)) + r"\b", re.I))
+    if not frames:
+        return
+    query = " ".join(text.casefold().split()).strip(".!? ")
+    winner = None
+    for sense, _ in pairs:
+        if sense.get("inflection"):
+            continue
+        for line in sense["examples"]:
+            if (sense.get("exampleSources", {}).get(line) == "lexcore-ai"
+                    or not any(frame.search(line) for frame in frames)):
+                continue
+            evidence = " ".join(line.casefold().split()).strip(".!? ")
+            if evidence == query:
+                continue
+            if winner is not None:
+                return
+            winner = sense
+            break
+    if winner is None:
+        return
+    # Preserve priors and the leader. The model still has to pick the sense.
+    for i in range(8, len(pairs)):
+        if pairs[i][0] is winner:
+            pairs.insert(7, pairs.pop(i))
+            return i

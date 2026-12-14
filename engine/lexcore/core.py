@@ -39,6 +39,28 @@ LOW_PRIORITY = {
 }
 PART_OF_SPEECH_ORDER = {"noun": 0, "verb": 1, "adj": 2, "adv": 3}
 REGIONAL = {
+    "vapour": "vapor",
+    "rigour": "rigor",
+    "splendour": "splendor",
+    "savour": "savor",
+    "behaviourally": "behaviorally",
+    "colourful": "colorful",
+    "humourless": "humorless",
+    "labouring": "laboring",
+    "woollen": "woolen",
+    "skilful": "skillful",
+    "skilfully": "skillfully",
+    "pyjamas": "pajamas",
+    "haemoglobin": "hemoglobin",
+    "foetus": "fetus",
+    "anaesthetic": "anesthetic",
+    "anaesthesia": "anesthesia",
+    "leukaemia": "leukemia",
+    "encyclopaedia": "encyclopedia",
+    "sceptic": "skeptic",
+    "sceptically": "skeptically",
+    "pretence": "pretense",
+    "omelette": "omelet",
     "armoury": "armory",
     "diarrhoea": "diarrhea",
     "meagre": "meager",
@@ -129,6 +151,126 @@ REGIONAL = {
 }
 # Brackets mark the two headwords in each note and the matching form in each example.
 CONFUSED = [
+    (
+        "To [assure] someone is to tell them something with confidence. To [reassure] them is to ease a worry.",
+        "I [assure] you the figures are correct.",
+        "Call home to [reassure] your parents.",
+    ),
+    (
+        "Use [bring] for movement towards the speaker or another chosen point and [take] for movement away from it.",
+        "Please [bring] your notes here.",
+        "Please [take] these forms to reception.",
+    ),
+    (
+        "You [teach] someone a skill and they [learn] it.",
+        "I [teach] children to swim.",
+        "Children [learn] to swim here.",
+    ),
+    (
+        "You [win] a contest and [beat] an opponent.",
+        "We hope to [win] the final.",
+        "Can we [beat] the champions?",
+    ),
+    (
+        "A [salary] is typically a fixed regular amount for a job. A [wage] is often expressed as an hourly rate.",
+        "The post offers an annual [salary].",
+        "The hourly [wage] went up.",
+    ),
+    (
+        "[Sensible] means showing good judgement. [Sensitive] can mean easily affected by something.",
+        "Taking a map was a [sensible] decision.",
+        "My eyes are [sensitive] to light.",
+    ),
+    (
+        "You [remember] something yourself. You [remind] someone so they remember it.",
+        "I [remember] her birthday.",
+        "Please [remind] me to call.",
+    ),
+    (
+        "Use [say] for the words spoken. Use [tell] with a person when giving them information.",
+        "What did she [say] to you?",
+        "What did she [tell] you?",
+    ),
+    (
+        "You [watch] something by paying attention with your eyes and [listen] to something by paying attention with your ears.",
+        "I [watch] birds through binoculars.",
+        "I [listen] to their calls.",
+    ),
+    (
+        "For time off work, [holiday] is common in Britain and [vacation] in the US. Both use holiday for a special day.",
+        "We are on [holiday] in Wales.",
+        "We are on [vacation] in Maine.",
+    ),
+    (
+        "A [trip] often includes a visit and return. A [journey] focuses on travel from one place to another.",
+        "Our weekend [trip] included a museum visit.",
+        "The train [journey] took two hours.",
+    ),
+    (
+        "A [job] can be one paid position. [Work] in the sense of employment is usually uncountable.",
+        "I found a new [job].",
+        "I am looking for [work].",
+    ),
+    (
+        "[Alone] means without other people. [Lonely] describes sadness about a lack of company.",
+        "I enjoy walking [alone].",
+        "She felt [lonely] in the crowd.",
+    ),
+    (
+        "You [discover] something that already exists and [invent] something new.",
+        "Researchers hope to [discover] another species.",
+        "Can you [invent] a new game?",
+    ),
+    (
+        "A [custom] is a practice shared by a group. A [habit] is something a person does regularly.",
+        "Sharing bread is a local [custom].",
+        "Reading before bed is my [habit].",
+    ),
+    (
+        "A [floor] is the surface you walk on inside a building. The [ground] is the surface of the earth.",
+        "The kitchen [floor] is tiled.",
+        "Rain soaked the [ground].",
+    ),
+    (
+        "A [house] is a building. A [home] is where you live or feel you belong.",
+        "The [house] has three bedrooms.",
+        "This city feels like [home].",
+    ),
+    (
+        "[Shade] gives shelter from direct light. A [shadow] is the dark shape cast by an object blocking light.",
+        "We sat in the [shade].",
+        "The tree cast a long [shadow].",
+    ),
+    (
+        "[Fun] describes enjoyment. [Funny] can mean amusing or strange.",
+        "The picnic was [fun].",
+        "His [funny] story made us laugh.",
+    ),
+    (
+        "[Late] can mean after the expected time. [Lately] means recently.",
+        "The train arrived [late].",
+        "Have you seen her [lately]?",
+    ),
+    (
+        "As an adverb [hard] can mean with great effort. [Hardly] means almost not.",
+        "They trained [hard] for the race.",
+        "I could [hardly] hear him.",
+    ),
+    (
+        "To [deny] a claim is to say it is untrue. To [refuse] an offer is to decline it.",
+        "They [deny] any involvement.",
+        "I must [refuse] the invitation.",
+    ),
+    (
+        "[Effective] means achieving the intended result. [Efficient] means doing so with little waste.",
+        "The treatment was [effective] against pain.",
+        "An [efficient] engine uses less fuel.",
+    ),
+    (
+        "To [expand] is to grow or make larger. To [extend] often means to add to a length or period.",
+        "Hot gases [expand].",
+        "Can we [extend] the deadline?",
+    ),
     (
         "[Affect] is usually a verb meaning “to influence,” whereas [effect] is usually a noun meaning “a result.”",
         "The weather [affected] our plans.",
@@ -2240,9 +2382,16 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             clusters = cluster_ids(source) if cluster_ids else None
 
             def rank(pairs):
-                return contextual.rank_sentence(
+                moved = None
+                if len(pairs) > 8 and evidence == context and len(context.split()) <= 80:
+                    moved = context_evidence.shortlist_example(
+                        pairs, source, span_text, span)
+                accepted = contextual.rank_sentence(
                     sense_model, pairs, source, evidence, context, span, clusters
                 )
+                if moved is not None and not accepted:
+                    pairs.insert(moved, pairs.pop(7))
+                return accepted
 
             def base_candidates(pos, sense):
                 # Compare a verified participle via its lemma without replacing its form link.
@@ -2297,6 +2446,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
     if not context:
         if syntax_model and source == query:
             defaults.prefer_form(db, source, ordered, syntax_model[0], levels)
+            if not partner:
+                defaults.prefer_common_category(source, ordered, syntax_model[0], levels, SPECIALIZED)
         defaults.prefer(query, ordered)
         if ordered and source == query and query.isalpha() and query not in defaults.FIRST:
             pairs = ordered[0][1]

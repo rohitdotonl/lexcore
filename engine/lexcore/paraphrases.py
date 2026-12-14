@@ -3,6 +3,220 @@
 # Original AI paraphrases, compared against the specific reading. A change to
 # the headword, POS or normalized definition invalidates the sense ID.
 PARAPHRASES = {
+    "8b63b146612f6eaf5e35df79": ("tell", "To give someone information or instructions."),
+    "c3425be8c6c3af6321b743a7": ("cue", "A signal that it is time to do something."),
+    "9001063ce53c34597513156f": ("look", "To turn your eyes towards something, often using the word “at”."),
+    "e4472fb55a4fe1c5bc8af287": (
+        "draught", "A British spelling of draft for meanings such as a current of air or a drink."
+    ),
+    "cdd7d21b80906e93cb1cc8ee": (
+        "mould", "A British spelling of mold, for example when shaping something such as clay."
+    ),
+    "e3988a57717780e1a63b5955": ("honourable", "A British spelling of honorable, often meaning worthy of respect."),
+    "d8667e36cab9e970a29084ca": (
+        "anticipate", "Expect something before it happens."
+    ),
+    "efb7c4355011e044dd6b3b9c": (
+        "blast", "To play music at a very high volume."
+    ),
+    "cc3becec6e336ff08f0fdf2d": (
+        "bloom", "To produce flowers or open up into flowers."
+    ),
+    "ccd70d44049a839a76686767": (
+        "browser", "A program that lets you open and read web pages."
+    ),
+    "18285048af496bc33dede765": (
+        "clarify", "To make something easier to understand."
+    ),
+    "b50504727191929293bd4554": (
+        "compel", "To force someone to do something."
+    ),
+    "348007ac6ceb4be266b8afa2": (
+        "corona", "The glowing outer atmosphere of the Sun or another star."
+    ),
+    "11032fc14b4ac6c87467691f": (
+        "correspondent", "A journalist who sends news reports to a newspaper or broadcaster."
+    ),
+    "8a29931fb60d68c295284fba": (
+        "counsel", "Advice about what to do."
+    ),
+    "67dffd9da50b3eecfdcf631d": (
+        "counter", "A flat surface in a shop where goods are shown or measured."
+    ),
+    "bbf6bdea2992bef5e0542ecf": (
+        "culmination", "The final result of a series of events or efforts."
+    ),
+    "064e37bae039d72f982bd5c0": (
+        "elect", "To choose someone for a position by voting."
+    ),
+    "88f686191a49e6f68e600110": (
+        "exhaustion", "Extreme tiredness that leaves you with no energy."
+    ),
+    "612385c64ed750e053e8d5a8": (
+        "grief", "Deep sadness, often after someone dies."
+    ),
+    "86627d905277b694e42eb656": (
+        "hamper", "To slow someone down or make progress difficult."
+    ),
+    "69a36fae2f680e89048afd2b": (
+        "hazard", "Something that could cause harm or loss."
+    ),
+    "059950ae9a92c7f6509dd458": (
+        "headquarters", "The main place from which an organisation is run."
+    ),
+    "0cc0f32bfc80233d2930fead": (
+        "hygiene", "Habits and conditions that help keep people healthy."
+    ),
+    "fd6be730c7dc37b37586135b": (
+        "idiot", "An insulting word for someone who makes foolish choices."
+    ),
+    "567048554d9c2fc8d580d0db": (
+        "impulse", "A sudden urge to do something."
+    ),
+    "d6c93edcdb76bc4c42adaeb5": (
+        "impulsive", "Acting on a sudden feeling without thinking ahead."
+    ),
+    "a7b6007aae1953e822e39218": (
+        "insular", "Unwilling to look beyond your own group or way of life."
+    ),
+    "b5a2f348f1e893125fdc0f00": (
+        "irritation", "A feeling of annoyance."
+    ),
+    "07847f935e6f376abebe7205": (
+        "legend", "A traditional story of uncertain origin about remarkable events in the past."
+    ),
+    "571aade3a8996817451e079e": (
+        "liner", "A removable layer that covers the inside of something."
+    ),
+    "53fceaba42d5ac8738ff144c": (
+        "mango", "A tropical fruit with sweet flesh and a large flat stone."
+    ),
+    "5c6a49f47c89ca362bc8f7cb": (
+        "mastery", "Great skill or knowledge gained by learning something thoroughly."
+    ),
+    "6ca902a9e4f9035f412da2e8": (
+        "microwave", "An oven that uses electromagnetic waves to heat food."
+    ),
+    "fb796a22a040c676b005ecf6": (
+        "nerve", "A feeling of worry or fear, often before an important event."
+    ),
+    "df6a27466aeb7588deab2aa6": (
+        "opaque", "Letting so little light through that you cannot see through it."
+    ),
+    "53e9108e3e52e99ba6740f5b": (
+        "outlook", "The way someone sees or thinks about things."
+    ),
+    "b270a5ea6b268ae210c89cfc": (
+        "profound", "Showing a deep understanding of a subject."
+    ),
+    "96062830b7c5567043ca7c40": (
+        "pumpkin", "A large round fruit, usually orange, with a thick skin."
+    ),
+    "abebefc24dc1c44849292ba3": (
+        "queer", "Describing people whose sexuality or gender falls outside heterosexual or cisgender norms."
+    ),
+    "3e89eb13621192d5f4c0ac47": (
+        "realist", "Someone who sees things as they are, even when they wish they were different."
+    ),
+    "e208a541a6d73a015bafeab5": (
+        "regard", "To think of someone or something in a particular way."
+    ),
+    "563709420459259e047ee163": (
+        "shaken", "Upset or frightened enough to lose your usual calm."
+    ),
+    "66fb13c7d5fbc0245f0698f8": (
+        "sharply", "Suddenly or very quickly."
+    ),
+    "2cecb5b19f1de00ae3ae6968": (
+        "sloppy", "Careless or untidy."
+    ),
+    "f173a7637290a0d2bf496b3f": (
+        "spire", "A tall structure that narrows to a point above a roof or tower."
+    ),
+    "9aaf829c5813713700adcd12": (
+        "stack", "A pile of similar things placed one on top of another."
+    ),
+    "8ad586fc26392716481cae8a": (
+        "staple", "A basic supply that people regularly need."
+    ),
+    "c8eae8be0c73e9c22bb110fa": (
+        "suspension", "A temporary pause or delay in something."
+    ),
+    "f74ff1862aa038dbe7d8da04": (
+        "telescope", "An instrument with lenses or mirrors that makes distant objects appear closer."
+    ),
+    "8c5549bc1322c6c3014e0a30": (
+        "tenderness", "A tendency to show warmth and care for others."
+    ),
+    "145a774f13872376d4a280e1": (
+        "witness", "To see an event happen or experience it yourself."
+    ),
+    "3956acff698acefcfa2dbf70": (
+        "abandoned", "Left empty or uncared for by the people responsible for it."
+    ),
+    "53a5b9c3e6802df2a6b97cad": (
+        "arise", "To begin to exist or become noticeable."
+    ),
+    "efd57a75ced933ea2ae91c52": (
+        "attractive", "Pleasing to look at, especially in someone you might want to date."
+    ),
+    "84290f5c9aebbc57b6bd92fb": (
+        "hollow", "Empty inside, like a pipe."
+    ),
+    "247e8298b8922463cb6e4c7d": (
+        "regress", "To go back to an earlier stage of development."
+    ),
+    "be62010191d6c2f942ac837a": (
+        "transit", "Moving people or goods from one place to another, or the vehicles used for this."
+    ),
+    "0788b6585706f560feea827f": (
+        "ceviche", "A dish of raw seafood left in lime juice or another sour liquid."
+    ),
+    "8592cf2e62858322c0ab3957": (
+        "dating", "Spending time together to see whether a romantic relationship might work."
+    ),
+    "f4430479be62c378ad6f9624": (
+        "immigration", "Coming to live in a country other than the one where you were born."
+    ),
+    "93d8953aad34bd64a0f0c726": (
+        "substantial", "Large enough in size, amount or value to matter."
+    ),
+    "81ec01c6116aea1f6745053f": (
+        "heartwarmer", "Something that makes you feel happy and tender towards others."
+    ),
+    "ce97d711b34ce570b97f4016": (
+        "heartwarming", "Making you feel warmth and sympathy."
+    ),
+    "24642e0032d7b4e4b149c868": (
+        "endeavour", "A serious effort to achieve something."
+    ),
+    "643b4ace252b5e7be3c72c9c": (
+        "madame", "A polite way to address a woman."
+    ),
+    "e30746bf8bf9ad022a8ab6e8": (
+        "neighbouring", "Next to or near someone or something."
+    ),
+    "a2e86ffe26c08f224e1d3ec7": (
+        "polio", "An infection caused by a virus that can leave a person unable to move some muscles."
+    ),
+    "d2f4c7b3a78240ac043c2df3": (
+        "realisation", "The moment you understand or become aware of something."
+    ),
+    "198a6ae78ca6ea66935a4dd8": (
+        "shortlist", "The few candidates still being considered after a larger group has been narrowed down."
+    ),
+    "21d89ac47000f636eb577688": (
+        "showbiz", "The business of entertaining people, for example through films and music."
+    ),
+    "1b3f8cf062f27c484881f8d3": (
+        "micro", "A small oven that heats food with electromagnetic waves."
+    ),
+    "94dd4ad64cd1fb98d1d13fe8": (
+        "somber", "An American spelling of sombre, often meaning dark or serious."
+    ),
+    "b3cf522f0c97fc1e72fe99eb": (
+        "utilize", "To put something to use."
+    ),
     "ca7ccb057cb016781b8c6325": (
         "abstraction", "An idea considered apart from particular things or events."
     ),
@@ -2770,7 +2984,7 @@ PARAPHRASES = {
         "decorative", "Used to make something look more attractive."
     ),
     "e999ce95947ab63077792645": (
-        "evolve", "To change or take on a different form."
+        "evolve", "To change over time, often in a series of small steps."
     ),
     "52bc210737c6a0fd69e601b4": (
         "hairy", "Covered with a lot of body hair."
@@ -9130,6 +9344,17 @@ PARAPHRASES = {
 
 # These synonym glosses depend on the exact linked reading as well.
 REFERENCE_IDS = {
+    "ccd70d44049a839a76686767": "0d17c4e19e3fdff4c102cc9a",  # browser
+    "6ca902a9e4f9035f412da2e8": "eb75b2160746e6c45001abc0",  # microwave
+    "81ec01c6116aea1f6745053f": "0f9e898e2d7348797320abac",  # heartwarmer
+    "ce97d711b34ce570b97f4016": "82ab9152c4789610c6709661",  # heartwarming
+    "24642e0032d7b4e4b149c868": "e1285358c678d5db0d9046e2",  # endeavour
+    "643b4ace252b5e7be3c72c9c": "100019b9f365db59366fe11c",  # madame
+    "e30746bf8bf9ad022a8ab6e8": "68d08277d4751f48fc4c9c69",  # neighbouring
+    "a2e86ffe26c08f224e1d3ec7": "454b1493d4b256b16b5932ba",  # polio
+    "d2f4c7b3a78240ac043c2df3": "9e6951c6ef06c00cf321dd56",  # realisation
+    "198a6ae78ca6ea66935a4dd8": "ec4e8757d050a2d506cd5b38",  # shortlist
+    "21d89ac47000f636eb577688": "f36a3fc4e35475a2b80e740a",  # showbiz
     "591d692986d379a2081d3f52": "697892a4e9c1fdea07b286f9",  # cordon off
     "577c27603d0da764a0e69971": "ff5f7aa85de363136368d030",  # geologic
     "753db1710184bd48c96fbc3c": "c6b2d3c6235c9d1a7c839106",  # bad luck

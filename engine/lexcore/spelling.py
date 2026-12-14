@@ -49,6 +49,29 @@ def transposed(a, b):
     )
 
 
+def nearby(db, key):
+    """Offer common insertions for rare valid words without overriding the entry."""
+    rows = db.execute(
+        "SELECT word, score FROM edits JOIN vocab USING(id) "
+        "WHERE short=? AND length(word)=? AND score>=300 "
+        "ORDER BY score DESC, word LIMIT 24", (key, len(key) + 1))
+    phone = phonetic(key)
+    # SQL already orders ties by frequency and spelling.
+    candidates = [word for word, _ in rows if word.isalpha()]
+    return sorted(candidates, key=lambda word: phonetic(word) != phone)[:2]
+
+
+def single_edit(key, candidate):
+    """A single substitution or insertion/deletion, including doubled letters."""
+    if len(key) == len(candidate):
+        return sum(a != b for a, b in zip(key, candidate)) == 1
+    if abs(len(key) - len(candidate)) != 1:
+        return False
+    short, long = sorted((key, candidate), key=len)
+    i = next((i for i, (a, b) in enumerate(zip(short, long)) if a != b), len(short))
+    return short[i:] == long[i + 1:]
+
+
 def correct(db, key, limit=8):
     if not key or len(key) > 60:
         return []
@@ -86,6 +109,7 @@ def correct(db, key, limit=8):
         return (
             ratio
             + 0.16 * transposed(key, w)
+            + 0.08 * (len(key) >= 5 and single_edit(key, w))
             + 0.00042 * min(600, hits[w])
             + 0.11 * bool(phone and phone == phonetic(w))
             + 0.035 * (key[:2] == w[:2])

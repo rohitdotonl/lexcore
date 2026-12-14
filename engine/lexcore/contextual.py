@@ -9,6 +9,7 @@ import selectors
 import site
 import subprocess
 import sys
+from collections import OrderedDict
 from contextlib import suppress
 from functools import cached_property
 from pathlib import Path
@@ -190,7 +191,7 @@ def rescue_pos(predict, ordered, word, evidence, original, span=None, *, thresho
     options = definitions(candidates)
     if len(options) != len(candidates):
         return False
-    values = predict(line, options)
+    values = challenge(predict, line, options, owners.count(0))
     if not valid_scores(values, len(options)) or len(values) != len(options) + 1:
         return False
     winner = max(range(len(options)), key=values.__getitem__)
@@ -269,7 +270,7 @@ def extend_shortlist(predict, line, pairs, count, priors, clusters=None):
     options = definitions(candidates)
     if len(options) < 3:
         return
-    values = predict(line, options)
+    values = challenge(predict, line, options, 2)
     if not valid_scores(values, len(options)) or len(values) < 4:
         return
     # Logits from different prompts are not directly comparable. Reuse only
@@ -340,6 +341,31 @@ def verified(bundle, files=FILES):
     return True
 
 
+def challenge(predict, line, options, retained):
+    """In secondary checks only a challenger can change the existing decision."""
+    if isinstance(predict, (LocalModel, Preview)):
+        return predict.score(line, options, retained=retained)
+    return predict(line, options)
+
+
+class Preview:
+    """Defer only uncached teacher calls, across all passes of one lookup."""
+
+    def __init__(self, model):
+        self.model = model
+        self.pending = False
+
+    @property
+    def register_weights(self):
+        return self.model.register_weights
+
+    def __call__(self, line, definitions):
+        return self.score(line, definitions)
+
+    def score(self, line, definitions, *, retained=0):
+        return self.model.score(line, definitions, preview=self, retained=retained)
+
+
 class LocalModel:
     """One lazy isolated CPU process per reader. Fail back to ordinary ranking."""
 
@@ -350,6 +376,7 @@ class LocalModel:
         self.files = files
         self.worker = None
         self.disabled = False
+        self._scores = OrderedDict()
         teacher_dir = bundle / "teacher"
         self.teacher = (
             LocalModel(teacher_dir, self.runtime, files=TEACHER_FILES)
@@ -365,6 +392,7 @@ class LocalModel:
         self.close()
 
     def close(self):
+        self._scores.clear()
         if self.teacher is not None:
             self.teacher.close()
         child, self.worker = self.worker, None
@@ -424,9 +452,39 @@ class LocalModel:
             self.close()
             return None
 
-    def __call__(self, line, definitions):
+    def _infer(self, line, definitions, *, preview=None):
+        if self.disabled:
+            return None
+        # Store only digests and immutable logits. Order matters for pair checks.
+        payload = json.dumps([line, definitions]).encode()
+        key = hashlib.blake2b(payload, digest_size=24).digest()
+        if key in self._scores:
+            self._scores.move_to_end(key)
+            return list(self._scores[key])
+        if preview is not None:
+            preview.pending = True
+            return None
         values = self._query(line, definitions)
+        if values and len(values) <= 9 and all(
+            isinstance(v, (float, int)) and math.isfinite(v) for v in values
+        ):
+            self._scores[key] = tuple(values)
+            if len(self._scores) > 64:
+                self._scores.popitem(last=False)
+        return values
+
+    def __call__(self, line, definitions):
+        return self.score(line, definitions)
+
+    def score(self, line, definitions, *, preview=None, retained=0):
+        values = self._infer(line, definitions)
         if not values or self.teacher is None or len(values) < 3:
+            return values
+        # Do not pay for a tie between two incumbents when the small
+        # model rejects all challengers by more than the normal margin.
+        # Truncation and abstention remain on the original path.
+        if (2 <= retained < len(definitions) and len(values) == len(definitions) + 1
+                and max(values[:retained]) - max(values[retained:]) > 2.0):
             return values
         ranked = sorted(values[:-1], reverse=True)
         best_idx = max(range(len(values) - 1), key=values[:-1].__getitem__)
@@ -434,7 +492,7 @@ class LocalModel:
         # the pre-ranked leader, and escalate more readily when they disagree.
         threshold = 1.5 if best_idx == 0 else 2.0
         if ranked[0] - ranked[1] <= threshold or values[-1] >= ranked[0]:
-            second = self.teacher._query(line, definitions)
+            second = self.teacher._infer(line, definitions, preview=preview)
             if second and len(second) == len(values):
                 return [round(0.35 * a + 0.65 * b, 4) for a, b in zip(values, second)]
         return values
