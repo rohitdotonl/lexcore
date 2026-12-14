@@ -1250,6 +1250,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         if syntax_model and source == query:
             defaults.prefer_form(db, source, ordered, syntax_model[0], levels)
         defaults.prefer(query, ordered)
+        if source != query and key == query and query.isalpha() and query not in defaults.FIRST:
+            defaults.prefer_plural(source, original, ordered, LOW_PRIORITY)
 
     if language and source == query and not selected_pos:
         capitalization.prefer_language(db, ordered, language[1], context, language[2], source, syntax_model)

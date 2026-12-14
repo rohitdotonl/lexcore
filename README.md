@@ -246,7 +246,7 @@ The following results cover the **first reading of each of the 2,637 enriched st
 | Feature | Before the reading review | After |
 |---|---:|---:|
 | At least one example | 2,384 | 2,637 |
-| Three distinct examples | 1,088 | 1,317 |
+| Three distinct examples | 1,088 | 1,318 |
 | Sentence question | 1,892 | 2,637 |
 | Either type of question | 2,633 | 2,637 |
 | Explain simply | 267 | 337 |
@@ -274,6 +274,16 @@ Run `PYTHONPATH=engine python3 -m builders.pronunciation_audit` with enriched da
 | Recording links with conflicting category labels | 9 / 34 | 0 / 25 |
 
 These are targeted regression examples. Different audio samples alone cannot establish naturalness or accuracy. File labels do not verify spoken content, and some recordings lack grammatical labels. Nine conflicting links were withheld. No recordings were added.
+
+### Plural nouns without a sentence
+
+*Belongings* can mean possessions, while *belonging* can mean a feeling of acceptance. When a plural resolves to a noun, LexCore checks for an unqualified plural link to the same base. If the opening senses are explicitly uncountable, a nearby countable-only reading can take priority. The check stops at an unlabelled or mixed reading and examines at most four senses. Direct entries, explicit exact lookups and searches with a sentence retain their usual order. The resolved key and reading IDs remain unchanged.
+
+On the enriched installation, `PYTHONPATH=engine python3 -m builders.plural_audit` checked 12,882 forms with plural links to nouns with an uncountable sense. Of 6,496 ambiguous noun lookups resolving to a base entry, 1,766 changed first choice. Exactly one reading contained the plural in non-AI examples for 1,648 lookups. First-choice agreement with that reading rose from 523 to 948. There were 434 gains, nine losses and 67 changes with neither choice matching. This is an internal check of example agreement. The heuristic uses labels from the same dictionary and individual examples can be unrepresentative.
+
+A separate AI review compared both definitions in ID order against the matching plural uses in the three English treebanks below. Only the word was supplied to the engine. The pilot includes changed defaults for 32 forms across 51 contexts. The reviewer accepted the old choice six times and the new one 45 times. Both were acceptable in three cases, neither in three. For example, neither option for *hearings* captured the sense of formal proceedings. The reviewer knew the rule and some example words. These results cannot establish overall plural accuracy or independent human agreement.
+
+Run `PYTHONPATH=engine python3 -m builders.plural_audit --pilot EWT.conllu GUM.conllu PUD.conllu` with the pinned test files to score the [frozen pairs](builders/plural_pilot.json). The pairs contain source identifiers, sentence fingerprints, candidate IDs and accepted IDs. A changed pair needs fresh review.
 
 ### Looking up a word on its own
 
