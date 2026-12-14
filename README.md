@@ -707,7 +707,30 @@ Run `PYTHONPATH=engine python3 -m builders.phrase_audit` on enriched data. With 
 
 A separate mechanical check inserted a pronoun into each of 106 indexed expressions labelled separable and selected each end in turn. All 212 checks returned the expected phrase and a compatible reading. This tests lookup mechanics only. Some generated combinations would be unnatural in conversation.
 
+### Where the reference meaning appears
+
+With the enriched installation and optional models at [e91d447](https://github.com/rohitdotonl/lexcore/tree/e91d447), the first answer matched 7,376 of 10,786 fixed reserved examples. Run each bucket separately with the same installation.
+
+```sh
+PYTHONPATH=engine python3 -m builders.error_audit --bucket 0
+PYTHONPATH=engine python3 -m builders.error_audit --bucket 1
+```
+
+| Location of the reference reading | Bucket 0 | Bucket 1 |
+|---|---:|---:|
+| First | 3,649 | 3,727 |
+| Second with an alternative preview | 248 | 217 |
+| Second or third without a matching preview | 774 | 807 |
+| Fourth through eighth | 181 | 186 |
+| Ninth or later | 150 | 106 |
+| Different part of speech selected | 369 | 369 |
+| Right category, reading absent from leading group | 0 | 3 |
+
+Positions refer to the final ordering within the leading part of speech. Of 3,410 misses, 2,046 (60%) placed the reference second or third. The audit freezes pre-review example links and masks the test sentence during ranking. Some links are imperfect and several readings can fit a sentence. These counts describe the output and cannot isolate the cause of a mistake or establish independent accuracy.
+
 Priorities for the next evaluation cycle
+
+Start with close choices within the same part of speech. Review randomly ordered definitions without seeing predictions, allow multiple defensible answers and flag insufficient context. Keep the original exact-ID benchmark unchanged. Separate pilot AI judgements from independent evaluation. Compare a second pass over the leading readings against the current engine on development words before using a fresh held-out set. Report gains and losses on previously correct answers, UK and US outcomes and response time. Keep the current ranking if gains fail to transfer.
 
 1. Collect independent, rights-cleared test sentences, split by headword before tuning and report British and American results separately.
 2. Measure wrong-sense explanations and lost qualifications on a blind sample alongside coverage. Expand paraphrases where the study list has gaps.
