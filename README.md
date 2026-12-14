@@ -938,6 +938,30 @@ PYTHONPATH=engine python3 -m builders.error_audit --bucket 1
 
 Positions refer to the final ordering within the leading part of speech. Of 3,410 misses, 2,046 (60%) placed the reference second or third. The audit freezes pre-review example links and masks the test sentence during ranking. Some links are imperfect and several readings can fit a sentence. These counts describe the output and cannot isolate the cause of a mistake or establish independent accuracy.
 
+### Comparing revisions on fixed inputs
+
+Rebuilding the reserved set after changes to spelling or redirects can change which examples qualify. To compare revisions, freeze the word, sentence, reference ID, part of speech and initial prediction once. Replay that same file with the second engine. Keep it outside Git because it contains dictionary examples. From the repository root, with each engine's matching enriched data and sentence models installed, run the following commands. Set the four path variables to absolute paths. Use this checkout for the audit code in both runs.
+
+```sh
+work=$(mktemp -d)
+DICTIONARY_DATA="$FIRST_DATA" PYTHONPATH="$FIRST_ENGINE:." python3 -m builders.replay_audit freeze "$work/cases.jsonl"
+DICTIONARY_DATA="$SECOND_DATA" PYTHONPATH="$SECOND_ENGINE:." python3 -m builders.replay_audit compare "$work/cases.jsonl"
+```
+
+Each engine path points to the directory containing the lexcore package. The audit aborts on missing syntax weights or incomplete snapshots. Check that both engines use compatible sense IDs. Missing answers count as misses.
+
+For this comparison, 80110a9 supplied the reference set and ran first, followed by 7c668f1. The table presents the older revision first, so gains here are losses in the reverse replay. Both used the same installed dictionary, vectors and sentence model. The syntax file SHA-256 prefixes were 4710c7ee for the older engine and a9f640ed for the newer one. Only the newer engine uses register weights.
+
+| Reserved examples | Cases | 7c668f1 | 80110a9 | Fixed | Lost |
+|---|---:|---:|---:|---:|---:|
+| All | 10,831 | 7,371 | 7,442 | 84 | 13 |
+| Bucket 0 | 5,390 | 3,648 | 3,683 | 42 | 7 |
+| Bucket 1 | 5,441 | 3,723 | 3,759 | 42 | 6 |
+| Single part of speech | 4,129 | 3,017 | 3,036 | 25 | 6 |
+| Multiple parts of speech | 6,702 | 4,354 | 4,406 | 59 | 7 |
+
+Exact first-choice agreement rose from 68.05% to 68.71%. Both buckets improved. The single-category subset gained 19 answers, leaving 1,093 misses where selecting the part of speech alone cannot help. These are repeatedly inspected internal examples with the test sentence masked. They measure agreement with source links and do not establish independent accuracy or an overall quality rating.
+
 ### Where sentence pairs disagree
 
 With the enriched sentence model, run the existing WiC and English MCL-WiC commands with `--split test --breakdown`. Both sentences are masked in the examples. A close disagreement means the first reading for either sentence appears among the other sentence’s top three.
