@@ -53,6 +53,15 @@ def close_readings(first, second, excluded):
     return len(second["definition"]) <= 100
 
 
+def surface_form(word, evidence, original):
+    forms = [
+        a[0].casefold()
+        for a, b in zip(TARGET.finditer(original), TARGET.finditer(evidence))
+        if a[0] != b[0] and b[0] == word
+    ]
+    return forms[0] if len(forms) == 1 else None
+
+
 def rank_sentence(predict, pairs, word, evidence, original):
     """Keep explicit form links and use the reader's original verb tense."""
     if not pairs or pairs[0][0].get("inflection"):
@@ -61,15 +70,11 @@ def rank_sentence(predict, pairs, word, evidence, original):
         return refine(predict, pairs, word, original)
     # sentence_form replaced one attested inflection. Preserve its spelling
     # in the model prompt. Keep a short list when the lexical evidence is strong.
-    forms = [
-        a[0].casefold()
-        for a, b in zip(TARGET.finditer(original), TARGET.finditer(evidence))
-        if a[0] != b[0] and b[0] == word
-    ]
-    if len(forms) != 1:
+    form = surface_form(word, evidence, original)
+    if not form:
         return False
     clear = len(pairs) >= 2 and pairs[0][0]["contextScore"] - pairs[1][0]["contextScore"] >= 2
-    return refine(predict, pairs, forms[0], original, limit=4 if clear else 8)
+    return refine(predict, pairs, form, original, limit=4 if clear else 8)
 
 
 def valid_scores(values, count):

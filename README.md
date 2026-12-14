@@ -277,9 +277,13 @@ These are targeted regression examples. Different audio samples alone cannot est
 
 ### Plural nouns without a sentence
 
-*Belongings* can mean possessions, while *belonging* can mean a feeling of acceptance. When a plural resolves to a noun, LexCore checks for an unqualified plural link to the same base. If the opening senses are explicitly uncountable, a nearby countable-only reading can take priority. The check stops at an unlabelled or mixed reading and examines at most four senses. Direct entries, explicit exact lookups and searches with a sentence retain their usual order. The resolved key and reading IDs remain unchanged.
+*Belongings* can mean possessions, while *belonging* can mean a feeling of acceptance. When a plural resolves to a noun, LexCore checks for an unqualified plural link to the same base. If the opening senses are explicitly uncountable, a nearby countable-only reading can take priority. The check stops at an unlabelled or mixed reading and examines at most four senses. This word-only rule skips direct entries, explicit exact lookups and sentence searches. The resolved key and reading IDs remain unchanged.
 
 On the enriched installation, `PYTHONPATH=engine python3 -m builders.plural_audit` checked 12,882 forms with plural links to nouns with an uncountable sense. Of 6,496 ambiguous noun lookups resolving to a base entry, 1,766 changed first choice. Exactly one reading contained the plural in non-AI examples for 1,648 lookups. First-choice agreement with that reading rose from 523 to 948. There were 434 gains, nine losses and 67 changes with neither choice matching. This is an internal check of example agreement. The heuristic uses labels from the same dictionary and individual examples can be unrepresentative.
+
+With the optional sentence model, *She suffered many misfortunes* favours an instance of bad luck. After the noun category wins, a verified plural can move a countable-only second choice above an uncountable first choice when the score gap is below 12. The rule requires a single changed form in the sentence and an explicit plural link.
+
+Run `PYTHONPATH=engine python3 -m builders.plural_context_audit --half 0` and repeat with `--half 1`. The audit masks one eligible non-AI example per reading containing the plural and compares the same model with and without the adjustment. Splitting by base word gave 606 → 641 / 946 and 603 → 643 / 962. Overall, 80 choices gained the example's reading, five lost it and 13 changed between two other readings. Both halves contain development material. This measures internal consistency. The broader inflection check moved from 995 to 997 / 2,403. WiC gained one pair, English MCL-WiC was unchanged and DWUG English balanced agreement stayed at 65.50%.
 
 A separate AI review compared both definitions in ID order against the matching plural uses in the three English treebanks below. Only the word was supplied to the engine. The pilot includes changed defaults for 32 forms across 51 contexts. The reviewer accepted the old choice six times and the new one 45 times. Both were acceptable in three cases, neither in three. For example, neither option for *hearings* captured the sense of formal proceedings. The reviewer knew the rule and some example words. These results cannot establish overall plural accuracy or independent human agreement.
 
@@ -822,9 +826,25 @@ PYTHONPATH=engine python3 -m builders.error_audit --bucket 1
 
 Positions refer to the final ordering within the leading part of speech. Of 3,410 misses, 2,046 (60%) placed the reference second or third. The audit freezes pre-review example links and masks the test sentence during ranking. Some links are imperfect and several readings can fit a sentence. These counts describe the output and cannot isolate the cause of a mistake or establish independent accuracy.
 
-Priorities for the next evaluation cycle
+### Where sentence pairs disagree
 
-Start with close choices within the same part of speech. Review randomly ordered definitions without seeing predictions, allow multiple defensible answers and flag insufficient context. Keep the original exact-ID benchmark unchanged. Separate pilot AI judgements from independent evaluation. Compare a second pass over the leading readings against the current engine on development words before using a fresh held-out set. Report gains and losses on previously correct answers, UK and US outcomes and response time. Keep the current ranking if gains fail to transfer.
+With the enriched sentence model, run the existing WiC and English MCL-WiC commands with `--split test --breakdown`. Both sentences are masked in the examples. A close disagreement means the first reading for either sentence appears among the other sentence’s top three.
+
+| Outcome | WiC | English MCL-WiC |
+|---|---:|---:|
+| Correctly matched | 407 | 336 |
+| Correctly distinguished | 558 | 416 |
+| Same meaning split across two IDs | 292 | 164 |
+| Different meanings assigned one ID | 142 | 84 |
+| Missing | 1 | 0 |
+| Close among incorrect splits | 217 | 131 |
+| Close among correct distinctions | 294 | 208 |
+
+Treating every close disagreement as a match would recover 348 pairs and break 502. These are repeatedly inspected regression sets. They do not tell us which individual reading is right. Two definitions can overlap, or the engine can make a poor choice in one sentence.
+
+### Priorities for the next evaluation cycle
+
+Review the two sentences independently with definitions in random order and predictions hidden. Allow multiple defensible answers, insufficient context and missing meanings. Count ranking errors separately from overlapping definitions. Include correctly distinguished pairs as controls. Keep AI pilots separate from independent evaluation and retain exact-ID scores. Test broad changes on development words first. Require gains on fresh headwords and check lost distinctions, British and American results and response time before adopting a new ranking strategy. Report narrow fixes separately.
 
 1. Collect independent, rights-cleared test sentences, split by headword before tuning and report British and American results separately.
 2. Measure wrong-sense explanations and lost qualifications on a blind sample alongside coverage. Expand paraphrases where the study list has gaps.

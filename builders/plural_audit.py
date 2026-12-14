@@ -7,7 +7,7 @@ import re
 from unittest.mock import patch
 import zlib
 
-from lexcore import LexCore, defaults
+from lexcore import LexCore, plurals
 from .noun_audit import digest
 from .pos_audit import cases
 
@@ -40,7 +40,7 @@ def audit(reader):
         if len(senses) < 2:
             continue
         counts["ambiguous"] += 1
-        with patch.object(defaults, "prefer_plural", lambda *args: None):
+        with patch.object(plurals, "prefer_plural", lambda *args: None):
             previous = reader.lookup(form, example_limit=None)
         before = previous["groups"][0]["senses"]
         if result["key"] != previous["key"] or {s["id"] for s in senses} != {s["id"] for s in before}:
@@ -74,7 +74,7 @@ def pilot(reader, files):
             if (tag, key) not in expected:
                 continue
             ids, accepted = expected.pop((tag, key))
-            with patch.object(defaults, "prefer_plural", lambda *args: None):
+            with patch.object(plurals, "prefer_plural", lambda *args: None):
                 old = reader.lookup(form)
             new = reader.lookup(form)
             before, after = [r["groups"][0]["senses"][0]["id"] for r in (old, new)]

@@ -316,31 +316,3 @@ def prefer_form(db, word, groups, hints, levels):
             pairs.insert(0, pairs.pop(links[0][0]))
             groups.insert(0, groups.pop(index))
         return
-
-
-def prefer_plural(source, original, groups, excluded):
-    """A direct plural lookup can distinguish a count noun from a mass noun."""
-    pos, pairs = groups[0]
-    if pos != "noun" or len(pairs) < 2:
-        return
-    if not any(
-        entry["pos"] == "noun" and source in entry.get("commonLemmas", ())
-        and any(set(s["tags"]) == {"form-of", "plural"}
-                and s["definition"].casefold().rstrip(".") == "plural of " + source
-                for s in entry["senses"])
-        for entry in original
-    ):
-        return
-    # Stop at the first competing interpretation. A mixed or unlabelled
-    # reading might already fit the plural, even without a separate example.
-    for index, (sense, _) in enumerate(pairs[:4]):
-        tags = set(sense["tags"])
-        if "uncountable" in tags and not tags.intersection(
-                {"countable", "in-plural", "plural-only", "plural-normally"}):
-            continue
-        if (index and "countable" in tags and "uncountable" not in tags
-                and not sense.get("inflection") and not excluded.intersection(tags)
-                and not tags.intersection({"nonstandard", "slang", "vulgar", "derogatory",
-                                           "offensive", "proscribed", "misspelling"})):
-            pairs.insert(0, pairs.pop(index))
-        return

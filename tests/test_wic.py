@@ -41,6 +41,16 @@ class PairedMeaningTest(unittest.TestCase):
         self.assertEqual(result["missing"], 2)
         self.assertEqual(result["correct"], 0)
 
+    def test_close_alternatives_can_also_be_correctly_distinct(self):
+        cases = [("x", "noun", "left", "right", gold) for gold in (True, False, False, True)]
+        answers = [(["a"], ["b", "a"], False), (["b", "a"], ["a"], False),
+                   (["a"], ["a"], False), ([], [], False)]
+        with patch.object(wic_audit, "rankings", side_effect=answers):
+            engine = type("Reader", (), {"sense_model": None})()
+            self.assertEqual(wic_audit.breakdown(engine, cases), {
+                "split": 1, "split_close": 1, "correct_distinct": 1,
+                "correct_distinct_close": 1, "merged": 1, "merged_one_choice": 1, "missing": 1})
+
     def test_examples_are_masked_on_both_sides(self):
         with LexCore() as engine:
             first, second = "The cat slept .", "I fed the cat ."

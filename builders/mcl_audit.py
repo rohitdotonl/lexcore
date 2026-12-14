@@ -8,7 +8,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from lexcore import LexCore
-from .wic_audit import audit
+from .wic_audit import audit, breakdown
 
 DIGEST = "aae349aa14f82694cdd5558721d056b470fd6a4a20afd443fc2d471799034f1e"
 PREFIX = "MCL-WiC/SemEval-2021_MCL-WiC_"
@@ -49,14 +49,16 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path)
     parser.add_argument("--split", choices=("dev", "test"), default="dev")
     parser.add_argument("--without-senses", action="store_true")
+    parser.add_argument("--breakdown", action="store_true", help="Report same and different errors with top-three overlap")
     args = parser.parse_args()
+    evaluate = breakdown if args.breakdown else audit
     by_pos = defaultdict(list)
     for row in cases(args.archive, args.split):
         by_pos[row[1]].append(row)
     with LexCore(use_senses=not args.without_senses) as engine:
         total = Counter()
         for pos, rows in sorted(by_pos.items()):
-            results = audit(engine, rows)
+            results = evaluate(engine, rows)
             total.update(results)
             print(pos, results, flush=True)
         print(args.split, engine.data_profile, dict(total))

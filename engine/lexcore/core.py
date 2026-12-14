@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import capitalization, contextual, defaults, example_review, objects, pronunciation, register, syntax, vocabulary
+from . import capitalization, contextual, defaults, example_review, objects, plurals, pronunciation, register, syntax, vocabulary
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -1233,6 +1233,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 register.refine(sense_model, selected, source, evidence, LOW_PRIORITY)
                 if selected is groups.get("verb"):
                     objects.refine(syntax_model, selected, source, evidence)
+                elif selected is groups.get("noun"):
+                    plurals.refine(db, source, context, evidence, selected, LOW_PRIORITY)
                 compared = tuple(s["id"] for s, _ in selected[:2])
         # Keep local IDs, examples and audio. An exact counterpart lookup cannot
         # trigger another spelling comparison or a fuzzy spelling correction.
@@ -1251,7 +1253,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             defaults.prefer_form(db, source, ordered, syntax_model[0], levels)
         defaults.prefer(query, ordered)
         if source != query and key == query and query.isalpha() and query not in defaults.FIRST:
-            defaults.prefer_plural(source, original, ordered, LOW_PRIORITY)
+            plurals.prefer_plural(source, original, ordered, LOW_PRIORITY)
 
     if language and source == query and not selected_pos:
         capitalization.prefer_language(db, ordered, language[1], context, language[2], source, syntax_model)

@@ -28,7 +28,7 @@ def normalize(text):
     return re.findall(r"\w+", text.casefold())
 
 
-def predict(engine, word, pos, first, second):
+def rankings(engine, word, pos, first, second, limit):
     excluded = [normalize(first), normalize(second)]
     overlap = False
 
@@ -41,13 +41,40 @@ def predict(engine, word, pos, first, second):
         ranking.order(db, key, category, pairs, context, model)
 
     def resolve(sentence):
-        result = engine.lookup(word, pos=pos, context=sentence, exact=True, limit=1)
+        result = engine.lookup(word, pos=pos, context=sentence, exact=True, limit=limit)
         if result.get("groups"):
-            return result["groups"][0]["senses"][0]["id"]
+            return [s["id"] for s in result["groups"][0]["senses"]]
+        return []
 
     with patch.object(core, "order", masked):
         a, b = resolve(first), resolve(second)
+    return a, b, overlap
+
+
+def predict(engine, word, pos, first, second):
+    a, b, overlap = rankings(engine, word, pos, first, second, 1)
     return (a == b if a and b else None), overlap
+
+
+def breakdown(engine, rows):
+    """Check near misses against the control of correctly distinguished pairs."""
+    counts = Counter()
+    for word, pos, first, second, same in rows:
+        a, b, _ = rankings(engine, word, pos, first, second, 3)
+        if not a or not b:
+            counts["missing"] += 1
+        elif a[0] == b[0]:
+            counts["correct_same" if same else "merged"] += 1
+            if not same and len(a) == len(b) == 1:
+                counts["merged_one_choice"] += 1
+        else:
+            key = "split" if same else "correct_distinct"
+            counts[key] += 1
+            if a[0] in b or b[0] in a:
+                counts[key + "_close"] += 1
+        if engine.sense_model and engine.sense_model.disabled:
+            raise RuntimeError("Sense model failed")
+    return dict(counts)
 
 
 def audit(engine, rows):
@@ -69,6 +96,8 @@ if __name__ == "__main__":
     parser.add_argument("archive", type=Path)
     parser.add_argument("--split", choices=("dev", "test"), default="dev")
     parser.add_argument("--without-senses", action="store_true", help="Disable optional sentence reranking")
+    parser.add_argument("--breakdown", action="store_true", help="Report same and different errors with top-three overlap")
     args = parser.parse_args()
+    evaluate = breakdown if args.breakdown else audit
     with LexCore(use_senses=not args.without_senses) as engine:
-        print(args.split, engine.data_profile, audit(engine, cases(args.archive, args.split)))
+        print(args.split, engine.data_profile, evaluate(engine, cases(args.archive, args.split)))
