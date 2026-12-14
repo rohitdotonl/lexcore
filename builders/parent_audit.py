@@ -16,8 +16,19 @@ def audit(engine):
                                    example_limit=0)
             if result.get("key") != word:
                 continue
-            linked = False
+            linked = grouped = False
             for group in result["groups"]:
+                stop = 0
+                for section in group.get("sections", []):
+                    start, size = section["start"], section["count"]
+                    members = group["senses"][start:start + size]
+                    if (start < stop or size < 3 or len(members) != size
+                            or any(expected.get(s["id"]) != section["title"] for s in members)):
+                        raise ValueError((word, section))
+                    stop = start + size
+                    counts["sections"] += 1
+                    counts["sectionMembers"] += size
+                    grouped = True
                 for sense in group["senses"]:
                     if "parentDefinition" not in sense:
                         continue
@@ -27,6 +38,7 @@ def audit(engine):
                     counts["resolved"] += 1
                     counts["expanded"] += "displayDefinition" in sense
             counts["words"] += linked
+            counts["sectionWords"] += grouped
     return dict(counts)
 
 

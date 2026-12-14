@@ -290,3 +290,24 @@ def display_definition(sense, parent=None):
         else:
             text = base + ". " + text[0].upper() + text[1:]
     return text if text != gloss else None
+
+
+def reading_sections(senses):
+    """Label consecutive subsenses without changing order or equivalence."""
+    if len(senses) < 3:
+        return []
+    sections = []
+    start = 0
+    while start < len(senses):
+        title = senses[start].get("parentDefinition")
+        end = start + 1
+        while end < len(senses) and senses[end].get("parentDefinition") == title:
+            end += 1
+        if (title and end - start >= 3 and len(title) <= 76 and title[0].isalpha()
+                and not re.search(r"[\[\]{}<>|…]|https?://|\bsenses? \d|^(?:To do with|Alternative|Synonym of)\b",
+                                  title, re.I)
+                and sum(s.get("displayDefinition", "").startswith(title.rstrip(".:"))
+                        for s in senses[start:end]) < end - start):
+            sections.append(dict(start=start, count=end - start, title=title))
+        start = end
+    return sections

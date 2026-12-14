@@ -324,6 +324,8 @@ class LexCore:
                 if fields is not None:
                     for k in set(sense) - fields:
                         del sense[k]
+            if sections := vocabulary.reading_sections(page):
+                group["sections"] = sections
         if groups and (target := groups[0].get("formAlternativeId")):
             if offset or result.get("expression") or not any(
                 g["senses"] and g["senses"][0]["id"] == target and g["senses"][0].get("baseWord")
