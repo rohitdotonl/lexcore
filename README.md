@@ -78,9 +78,13 @@ Use one LexCore per thread. The default directory is ~/.local/share/dictionary u
 - A successful lookup has query, key, word, id, match, confidence, groups, regions, family, combinations, origins, confused, variant, frequency, zipf, forms and lemmas. Missing entries return suggestions and parts. LexCore skips blank definitions and lone full stops. If no readings remain, it reports the entry as missing. Invalid inputs set invalid. The query is normalized and limited to 80 characters. Context is optional and limited to 4,096 characters. The confidence field describes headword resolution only. An exact headword can still have several plausible meanings.
 - Match reports exact, lemma, phrase, spacing, correction or missing. Confidence describes the headword match. Context scores describe sense evidence before the separate part-of-speech adjustment, with no probability interpretation. The engine uses definition, example and synonym overlap, neighboring words and a small set of reviewed cues. Short or ambiguous sentences can give the wrong sense. Explicit pos filters the results. Exact mode keeps the original spelling and bypasses redirection.
 - Groups represent parts of speech. Each has id, pos, level, total, offset, senses and regions. Offset and limit apply per group after ranking. An exhausted page has an empty senses list. An absent part of speech returns an empty groups list.
-- Sense fields include id, definition, tags, examples, synonyms, antonyms, regions, source and exampleSources. Optional fields include summary, contextScore and wordnetCount. Pass fields as a list to restrict sense output. The ID is always returned. Set example_limit=None in Python for all retained examples. Source data may itself be truncated. IDs depend on normalized headword, part of speech and definition, so ordering changes preserve them and edited glosses get new IDs.
+- Sense fields include id, definition, tags, usageLabels, examples, synonyms, antonyms, regions, source and exampleSources. Optional fields include summary, contextScore and wordnetCount. Pass fields as a list to restrict sense output. The ID is always returned. Set example_limit=None in Python for all retained examples. Source data may itself be truncated. IDs depend on normalized headword, part of speech and definition, so ordering changes preserve them and edited glosses get new IDs.
 - The enriched profile also uses Wiktionary, EnglishCue, Simple English Wiktionary, Open English WordNet, Tatoeba and editorial examples. Older imported multiword entries combine sources under simple/wn. For ambiguous readings, a regional IPA supplement can fill a gap when exactly one transcription agrees with that lexical entry, ignoring syllable separators and tie bars. Synthetic voices can still mispronounce unusual words. The optional wordnetCount is matched conservatively by overlapping glosses.
 - In the enriched profile, frequency comes from wordfreq. English Zipf scores of 5 and above are labeled very common, 4 to under 5 common, 3 to under 4 less common and lower values rare. CEFR-J and Octanove levels apply to the word and part of speech. Neither field is a rating of an individual sense. Missing values stay null.
+
+For display, use `usageLabels`. A verb such as *read* can take a direct object or stand alone. The panel shows “transitive or intransitive” and the study card explains both uses together. `tags` retains the original labels for filtering. A frequency such as “usually” joins a label only when its scope is clear.
+
+Run `PYTHONPATH=engine python3 -m builders.usage_audit` to count notes across the enriched study list. Of 16,703 readings, 10,415 carried tags and 9,636 had at least one plain-language note, up from 7,481. The display changed on 4,612 readings, including 3,098 with both countability labels and 72 with both transitivity labels. These are coverage counts. Source labels can be incomplete or imprecise.
 
 ## Find a word by meaning
 
@@ -184,6 +188,26 @@ The audit supplies the headword and grammatical category, leaves both sentences 
 
 On the enriched installation with vectors at `ef03c5a`, LexCore got 380 of 638 development pairs right and 842 of 1,400 test pairs (60.1%). The balanced test set gave 290 of 700 same-meaning pairs and 552 of 700 different-meaning pairs. One pair had no answer. The audit masked overlapping examples in 602 test pairs. Always predicting the same label scores 50%. These figures measure sense consistency on external labels, separately from exact definition recovery. Future comparisons on this published split are regression checks.
 
+On the enriched installation with the optional sense pass, WiC test agreement rose from 854 to 955 of 1,400 (61.0% to 68.2%). Agreement on same-meaning pairs rose from 295 to 398 of 700. Different-meaning pairs slipped from 559 to 557 of 700. The audit masked overlapping examples on 602 pairs and missed one pair entirely. For a comparison with vectors alone, add `--without-senses`. The test set has been used for repeated evaluation.
+
+### Wikipedia contexts
+
+We used [CoarseWSD-20 by Loureiro, Rezaee, Pilehvar and Camacho-Collados](https://github.com/danlou/bert-disambiguation) for a separate grouping check. Download the [pinned archive](https://codeload.github.com/danlou/bert-disambiguation/zip/d8728bc5f0bbd2a14cdeb19aa71844fb89a31cb6) locally. No sentences are bundled.
+
+```sh
+PYTHONPATH=engine python3 -m builders.coarse_audit /path/to/archive.zip --without-senses
+PYTHONPATH=engine python3 -m builders.coarse_audit /path/to/archive.zip
+```
+
+From 10,196 test sentences, we sampled up to 20 per Wikipedia class in SHA-256 order, giving 978 contexts across 20 words. LexCore received the word and sentence without a grammatical hint. The audit compared every pair within each word and averaged rates across words with equal weight. Both runs returned all 978 readings.
+
+| Profile | Same class, same ID | Different classes, different IDs | Mean |
+|---|---:|---:|---:|
+| Vectors | 32.5% | 89.8% | 61.1% |
+| Vectors and sense model | 53.0% | 89.2% | 71.1% |
+
+This measures grouping consistency. It cannot verify the exact chosen definition. Dictionary meanings can be narrower than Wikipedia topics, proper names may be absent, repeated mentions are ambiguous and pairs reuse sentences. This custom diagnostic is separate from the authors’ classification task. Pretraining may include Wikipedia text.
+
 ### Measured baseline and next steps
 
 The enriched installation with optional local vectors produced this baseline before the final definition comparison on 14 December 2026. The compact profile uses different data.
@@ -219,6 +243,8 @@ The optional semantic model compares each of up to three examples separately wit
 Run `PYTHONPATH=engine python3 -m builders.grammar_audit` against an enriched installation to compare with the previous ranker on the same examples. Results depend on whether optional vectors are installed. The local run above used 1,593 headwords with multiple parts of speech and 1,423 additional headwords with multiple meanings in one part of speech. In the second group, choosing a grammatical category cannot improve the result. The small gain there is weaker evidence for generalisation. The training split excludes study headwords and reserves two of ten hash buckets. This comparison uses bucket zero, excludes duplicate sentences and sentences repeated verbatim in training, and withholds the tested example from sense scoring. It uses one example per eligible meaning. The labels come from the dictionary itself. These results do not establish accuracy on independently annotated prose.
 
 Use `--bucket 1` for the other reserved headwords. On that second set with vectors, exact matches rose from 1,406 to 1,717 of 3,293 among words with several parts of speech. Grammatical category matches rose from 2,455 to 2,912. Among words with one part of speech, exact matches rose from 1,217 to 1,246 of 2,136, with 88 gains and 59 losses. Both buckets compare the combined grammar and sentence changes against disabling those features on the same installation.
+
+With vectors and the optional sense model, exact matches for the inflection check rose from 865 to 1,118 of 2,401. This check uses the base word as the query with an inflected form in the sentence.
 
 ### Following a form back to its base word
 
@@ -292,10 +318,12 @@ Run `PYTHONPATH=engine python3 -m builders.paired_audit` for a paired check. It 
 |---|---:|---:|---:|---:|
 | Separate scores with vectors | 225 | 222 | 199 | 350 |
 | Combined scores with vectors | 226 | 226 | 223 | 411 |
+| Separate scores with sense model | 293 | 291 | 271 | 374 |
+| Combined scores with sense model | 288 | 287 | 284 | 413 |
 | Separate scores without vectors | 201 | 184 | 160 | 326 |
 | Combined scores without vectors | 196 | 195 | 192 | 407 |
 
-Agreement includes shared errors. Without vectors, UK accuracy fell on this sample. With vectors, the general context check moved from 1,133 to 1,135 / 2,500 and the inflection check from 863 to 865 / 2,401. Reserved exact matches fell by one to 5,971 / 10,813. WiC agreement stayed at 854 / 1,400 (295 same and 559 different). A local timing sample of 14 regional queries repeated six times after warmup showed median lookup time rising from 7.8 to 13.8 ms. Ordinary lookups without a sentence skip the extra work.
+With the sense model, averaging improved the number of pairs with both answers correct but lost five individual UK answers and four US answers compared with scoring each spelling separately. Agreement includes shared errors. Without vectors, UK accuracy fell on this sample. With vectors, the general context check moved from 1,133 to 1,135 / 2,500 and the inflection check from 863 to 865 / 2,401. Reserved exact matches fell by one to 5,971 / 10,813. WiC agreement stayed at 854 / 1,400 (295 same and 559 different). A local timing sample of 14 regional queries repeated six times after warmup showed median lookup time rising from 7.8 to 13.8 ms. Ordinary lookups without a sentence skip the extra work.
 
 On 65 spelling pairs (130 lookups), first readings with at least one example rose from 77 to 113. Those with three examples rose from 22 to 43. Five first readings previously gave a spelling pointer and now open with a definition. The opposite region’s label appeared on 26 first readings before the change and none afterwards. Both transcriptions were present for 130 of 130 lookups. On the broader study list, 2,630 of 2,637 first readings had UK IPA, 2,622 had US IPA and 2,617 had both.
 

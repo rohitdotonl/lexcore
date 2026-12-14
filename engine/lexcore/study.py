@@ -4,18 +4,8 @@ import re
 from .explanations import circular
 from .ranking import tokens
 from .vocabulary import example_forms
+from .usage import guidance
 
-LABELS = {
-    "transitive": "Takes a direct object.",
-    "intransitive": "Can stand without a direct object.",
-    "countable": "Can be counted as individual items.",
-    "uncountable": "Usually used without a number in this sense.",
-    "plural": "Used in the plural.",
-    "attributive": "Used before a noun.",
-    "predicative": "Used after a linking verb.",
-    "informal": "Mainly used in casual conversation or writing.",
-    "formal": "Mainly used in formal speech or writing.",
-}
 PREPOSITIONS = set("about against at by for from in into of on over through to toward towards under with without".split())
 
 
@@ -114,7 +104,7 @@ def material(engine, result, group, sense):
             break
     return dict(word=word, pos=group["pos"], level=group.get("level"), sense=sense,
                 recall=recall(word, sense, forms),
-                grammar=[dict(label=t, explanation=LABELS[t]) for t in sense["tags"] if t in LABELS],
+                grammar=guidance(sense["tags"]),
                 patterns=patterns, combinations=result["combinations"], family=family,
                 expressions=result.get("expressions", []), expression=result.get("expression"), prompt=prompt,
                 phrases=result.get("phrases", []), inflections=forms,

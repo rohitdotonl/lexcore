@@ -5,7 +5,7 @@ from functools import cached_property
 import sqlite3
 from pathlib import Path
 
-from . import contextual, core, discovery, grammar, study, vocabulary
+from . import contextual, core, discovery, grammar, study, usage, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
 from .explanations import explanation
@@ -246,6 +246,8 @@ class LexCore:
                     sense["summarySource"] = linked["source"]
                 elif base := vocabulary.form_reference(self.db, word, group["pos"], sense):
                     sense["baseWord"] = base
+                if fields is None or "usageLabels" in fields:
+                    sense["usageLabels"] = usage.labels(sense["tags"])
                 if fields is None or "explanation" in fields:
                     if aid := explanation(sense, group["pos"]):
                         sense["explanation"] = aid
