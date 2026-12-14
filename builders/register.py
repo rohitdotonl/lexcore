@@ -5,9 +5,8 @@ import math
 from pathlib import Path
 import random
 from tempfile import TemporaryDirectory
-import zlib
 
-from lexcore import LexCore, core, data_path, grammar, register
+from lexcore import LexCore, codec, core, data_path, grammar, register
 from .grammar import partition
 
 
@@ -18,7 +17,7 @@ def samples(reader):
         if (len(word) < 3 or not word.isascii() or not word.isalpha()
                 or word in excluded or partition(word) < 2):
             continue
-        entry = json.loads(zlib.decompress(blob))
+        entry = json.loads(codec.unpack(blob))
         if entry["pos"] not in grammar.PARTS:
             continue
         for sense in entry["senses"]:

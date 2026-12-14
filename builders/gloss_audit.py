@@ -1,9 +1,8 @@
 """Verify supporting gloss links against the installed read-only dictionary."""
 from collections import Counter
 import json
-import zlib
 
-from lexcore import LexCore, vocabulary
+from lexcore import LexCore, codec, vocabulary
 
 
 def candidates(db):
@@ -12,7 +11,7 @@ def candidates(db):
     for word, payload in db.execute("select key,entry from entries"):
         if not word.isalpha():
             continue
-        entry = json.loads(zlib.decompress(payload) if isinstance(payload, bytes) else payload)
+        entry = json.loads(codec.unpack(payload))
         if any(vocabulary.complement(entry["pos"], s["definition"]) for s in entry["senses"]):
             words.add(word)
         for sense in entry["senses"]:

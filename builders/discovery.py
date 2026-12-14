@@ -7,7 +7,7 @@ import sqlite3
 from tempfile import TemporaryDirectory
 import zlib
 
-from lexcore import LexCore, core, data_path, discovery
+from lexcore import LexCore, codec, core, data_path, discovery
 
 
 def rows(engine, *, extended=False):
@@ -15,7 +15,7 @@ def rows(engine, *, extended=False):
         if extended:
             return
         for word, raw in engine.db.execute("select key,entry from entries order by rowid"):
-            entry = json.loads(zlib.decompress(raw))
+            entry = json.loads(codec.unpack(raw))
             for sense in entry["senses"]:
                 yield word, entry["pos"], sense["definition"], "oewn", sense["synonyms"]
     else:
@@ -31,7 +31,7 @@ def rows(engine, *, extended=False):
                 select key from supplements union select word from frequency where zipf>=200
             ) order by rowid""")
         for word, raw in stream:
-            entry = json.loads(zlib.decompress(raw))
+            entry = json.loads(codec.unpack(raw))
             if entry["pos"] not in {"adj", "adv", "noun", "verb"}:
                 continue
             for sense in entry["senses"]:
@@ -62,7 +62,7 @@ def add_language_links(db, engine):
         parts = phrase.split()
         if len(parts) > 6:
             continue
-        entry = json.loads(zlib.decompress(raw))
+        entry = json.loads(codec.unpack(raw))
         kind = entry["pos"]
         curated = kind in ("phrasal", "idiom", "collocation")
         senses = [s for s in entry["senses"] if not s.get("inflection")

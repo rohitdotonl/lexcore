@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import capitalization, case_alias, contextual, defaults, example_review, explanations, objects, plurals, pronunciation, register, syntax, vocabulary
+from . import capitalization, case_alias, codec, contextual, defaults, example_review, explanations, objects, plurals, pronunciation, register, syntax, vocabulary
 from .alignment import align
 from .examples import EVIDENCE_EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -1201,7 +1201,7 @@ def entry_rows(db, key):
 def decoded_entries(rows):
     entries = []
     for word, payload in rows:
-        entry = json.loads(zlib.decompress(payload) if isinstance(payload, bytes) else payload)
+        entry = json.loads(codec.unpack(payload))
         # Some source rows contain only a full stop after markup removal.
         # Filter before choosing a primary sense or constructing a POS group.
         entry["senses"] = [s for s in entry["senses"] if s["definition"].strip().rstrip(".")]
@@ -1559,7 +1559,7 @@ WN_READINGS = {
 
 
 def supplement(db, word):
-    if db.execute("PRAGMA user_version").fetchone()[0] != 2:
+    if db.execute("PRAGMA user_version").fetchone()[0] not in (2, 3):
         return [], [], None, []
     row = db.execute("SELECT data FROM supplements WHERE key=?", (word,)).fetchone()
     combos = db.execute(

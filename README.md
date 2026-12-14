@@ -18,7 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/rohitdotonl/lexcore/main/install.sh
 
 The [installer](install.sh) downloads LexCore from GitHub and builds the indexes on your computer.
 
-A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The three finished indexes use about 789 MB, including the offline search index. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
+A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 3 GB of free space during setup, including temporary compression and verification files. The three finished indexes use about 560 MB on the tested Python 3.14 build, including offline search. Sizes vary by Python and SQLite version. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
 
 For optional offline semantic ranking, replace `| bash` in the install command with `| bash -s -- --semantic`. This downloads about 31 MB of pinned [MinishLab English embeddings](https://huggingface.co/minishlab/potion-base-8M) and builds a local search index. Allow about 42 MiB of additional disk space for the full edition or 35 MiB for compact. Once installed, ordinary updates reuse the model. No account, hosted inference or API key is required.
 
@@ -27,6 +27,8 @@ For a lightweight grammar upgrade, use `| bash -s -- --syntax`. This selects the
 For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the grammar upgrade, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain installed options. If you already have the sense model, rerun the installer with `--syntax` to upgrade older grammar files. When two close verb meanings differ over whether the verb takes an object, LexCore checks the surrounding words. Compare *We tried to budge the wardrobe* with *The wardrobe would not budge*. This runs offline. The same upgrade uses sentence style to reconsider an archaic or obsolete first choice in contemporary writing. It can still misread short sentences and historical quotations.
 
 The extra model compares competing definitions when you supply a sentence. It starts on the first eligible lookup and runs locally on the CPU. A plain word search skips it. It can still pick the wrong meaning, so other readings remain available. If the model cannot load, ordinary ranking continues.
+
+Fresh full builds use a shared zlib dictionary for individual entries (lexicon format 3). The reader also accepts existing format 2 enriched and compact data. Updating code leaves existing lexicon files in their original format. To compress an existing enriched dictionary in a separate directory, follow the [staging guide](builders/README.md#compress-an-existing-enriched-dictionary). Older readers need the original format 2 files.
 
 Run the same command to update the code and verify your existing indexes. The first update of an older locally built dictionary packs the spelling tables offline. Allow 500 MB of temporary free space. This saves about 127 MB in the full dictionary and 46 MB in the compact edition. The first update from an older search index rebuilds it locally. If vectors are installed, it also regenerates their search codes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 116 MiB).
 
@@ -43,7 +45,7 @@ Fresh full builds include parent definitions. On an existing full installation, 
 | | Compact | Full (default) |
 | --- | --- | --- |
 | Distinct words and expressions | 126,570 | 1,374,256 |
-| Approximate local footprint | 116 MiB | 752 MiB |
+| Approximate local footprint | 116 MiB | 538 MiB |
 | Definitions, synonyms, examples, spelling suggestions and IPA | Where available | Where available |
 | Additional idioms, CEFR levels, word frequencies and recorded pronunciation links | Unavailable | Where available |
 

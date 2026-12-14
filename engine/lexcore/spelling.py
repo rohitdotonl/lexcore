@@ -2,8 +2,9 @@
 
 import json
 import re
-import zlib
 from difflib import SequenceMatcher
+
+from . import codec
 
 
 def phonetic(word):
@@ -173,7 +174,7 @@ def separation(db, phrase):
     labels = set()
     transitive = False
     for raw, in db.execute("select entry from entries where key=?", (phrase,)):
-        entry = json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)
+        entry = json.loads(codec.unpack(raw))
         for sense in entry["senses"]:
             labels.update(sense["tags"])
             if entry["pos"] in {"verb", "phrasal"} and {"transitive", "ambitransitive"}.intersection(sense["tags"]):
@@ -191,7 +192,7 @@ def named_object(db, tokens, particle, boundary):
     word = tokens[0]
     if not word.istitle() and not word.isupper():
         return False
-    return any(json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)["pos"] == "name"
+    return any(json.loads(codec.unpack(raw))["pos"] == "name"
                for raw, in db.execute("select entry from entries where key=?", (word.casefold(),)))
 
 
@@ -226,7 +227,7 @@ def preferred_gaps(db, matches):
 
 
 def noun_entry(db, word):
-    return any(json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)["pos"] == "noun"
+    return any(json.loads(codec.unpack(raw))["pos"] == "noun"
                for raw, in db.execute("select entry from entries where key=?", (word,)))
 
 

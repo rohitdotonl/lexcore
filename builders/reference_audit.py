@@ -1,10 +1,9 @@
 """Check explicit short forms across the dictionary without using spelling guesses."""
 
 import json
-import zlib
 from collections import Counter
 
-from lexcore import LexCore
+from lexcore import LexCore, codec
 from lexcore.vocabulary import SHORT_FORM
 
 
@@ -12,7 +11,7 @@ def audit(engine):
     counts = Counter()
     keys = set()
     for key, blob in engine.db.execute("select key,entry from entries"):
-        for sense in json.loads(zlib.decompress(blob))["senses"]:
+        for sense in json.loads(codec.unpack(blob))["senses"]:
             if SHORT_FORM.fullmatch(sense["definition"]):
                 keys.add(key)
                 break

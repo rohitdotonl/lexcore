@@ -1,15 +1,14 @@
 """Check the public definitions and recall cues for dependent count nouns."""
 from collections import Counter
 import json
-import zlib
 
-from lexcore import LexCore, plurals
+from lexcore import LexCore, codec, plurals
 
 
 def audit(reader):
     counts = Counter()
     for word, spelling, blob in reader.db.execute("SELECT key,word,entry FROM entries"):
-        entry = json.loads(zlib.decompress(blob))
+        entry = json.loads(codec.unpack(blob))
         if entry["pos"] != "noun" or len(entry["senses"]) < 2:
             continue
         entry["provider"] = entry.get("provider") or ("simple/wn" if " " in word else "wiktionary")

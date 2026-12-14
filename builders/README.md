@@ -19,16 +19,33 @@ Run these commands from the LexCore checkout with system Python 3.11 or newer. T
 
 ## Full build
 
-The default build uses [14 upstream files](sources.json). Each file must match its SHA-256 digest in [SHA256SUMS](SHA256SUMS) or [METADATA.sha256](METADATA.sha256). The historical voice packages in the latter file are unused. For an offline build, put the files under the exact names in the JSON mapping and substitute `install.py --full --inputs /path/to/files`. The sources are copied into a temporary directory. Allow 2 GB of free space beyond your original files.
+The default build uses [14 upstream files](sources.json). Each file must match its SHA-256 digest in [SHA256SUMS](SHA256SUMS) or [METADATA.sha256](METADATA.sha256). The historical voice packages in the latter file are unused. For an offline build, put the files under the exact names in the JSON mapping and substitute `install.py --full --inputs /path/to/files`. The sources are copied into a temporary directory. Allow 3 GB of free space beyond your original files.
 
 1. The importer streams English Wiktionary via Kaikki into compressed entries, inflections and regional pronunciation links. The same verified archive supplies a separate parents.sqlite3 index keyed by word and stable sense ID. Rebuild it locally with `python3 install.py --parents --inputs /path/to/files` using the pinned english.gz. Keep this derived Wiktionary data outside Git with its source credits.
 2. The supplemental and phrase builders add learner definitions, examples, word families, confusion notes, idioms and collocations.
 3. The metadata builder adds frequency, levels, IPA, spelling indexes and usage hints. The frequency reader supports the pinned wordfreq format only.
-4. The installer checks both SQLite indexes, representative lookups and the size budget before replacing an existing compact pair. It records the local checksums in public.sha256 because SQLite output can vary by platform.
+4. The full builder packs the lexicon into format 3 and verifies every entry and auxiliary table. The installer checks both SQLite indexes, representative lookups and the size budget before replacing an existing compact pair. It records the local checksums in public.sha256 because SQLite output can vary by platform.
 
 5. The installer derives `discovery.sqlite3` from those local files using SQLite FTS5. This index contains searchable definitions, related terms, word forms and phrase links. The extended FTS5 table adds single-word readings outside the common-word and supplemented sets. Keeping them separate bounds the size of the optional vector search and leaves its row mapping intact. The three indexes together must fit within 1.9 GB. Fresh builds publish all three and the receipt together. Updates verify the original pair and reuse the derived index when its schema and base-file signature match. Standalone builders can add it using `PYTHONPATH=engine python3 -m builders.discovery` with DICTIONARY_DATA pointing at the stage.
 
 Upstream exports change. A digest mismatch stops installation. Keep matching input files for reproducible builds. When refreshing a source, review the format and licensing before changing the checksum and rerun the tests. Kaikki has marked its postprocessed export for eventual retirement. See [English data](https://kaikki.org/dictionary/English/).
+
+## Compress an existing enriched dictionary
+
+Use a trusted, inactive format 2 data directory. This offline command creates a **new** directory next to the original. Allow space for a copy of the data and about 1 GB of temporary files. Leave the original in place for old readers. No model downloads or installation steps are required.
+
+```sh
+source_dir="${DICTIONARY_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/dictionary}"
+candidate="$source_dir-v3"
+export PYTHONPATH="$PWD/engine"
+python3 -m builders.entry_packing "$source_dir" "$candidate"
+DICTIONARY_DATA="$candidate" python3 builders/smoke.py
+DICTIONARY_DATA="$candidate" python3 -m unittest discover -s tests
+```
+
+The builder verifies the original pair against its local receipt or the legacy release hashes. The candidate must pass SQLite integrity checks, row-by-row comparison of IDs, keys, spellings and decoded JSON bytes, and comparisons of forms, usage hints, supplements and combinations. Only then does the builder update matching discovery, vector, grammar and register signatures in the copy and write a new receipt. Stale dependencies stop conversion. Keep all generated data, including the compression dictionary, outside Git with its source notices.
+
+Each format 3 entry is an independent zlib stream. The reader verifies the shared dictionary digest and exposes JSON through a connection-local SQLite view. Supplement blobs retain their original encoding. Python 3.14 can use the standard library Zstandard trainer to choose up to 32 KiB of shared bytes. Earlier Python versions use a deterministic sample of entries. Both use the same zlib reader on Python 3.11 or newer.
 
 ## Compact build and updates
 

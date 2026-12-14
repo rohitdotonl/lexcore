@@ -2,16 +2,15 @@
 from collections import Counter
 import json
 import re
-import zlib
 
-from lexcore import LexCore, core
+from lexcore import LexCore, codec, core
 
 
 def audit(engine):
     counts = Counter()
     affected = set()
     for word, payload in engine.db.execute("select key,entry from entries"):
-        entry = json.loads(zlib.decompress(payload) if isinstance(payload, bytes) else payload)
+        entry = json.loads(codec.unpack(payload))
         for sense in entry["senses"]:
             for raw in sense["examples"]:
                 line = raw.strip()

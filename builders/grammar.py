@@ -8,9 +8,8 @@ from pathlib import Path
 import random
 import re
 from tempfile import TemporaryDirectory
-import zlib
 
-from lexcore import LexCore, core, data_path, grammar
+from lexcore import LexCore, codec, core, data_path, grammar
 
 
 def partition(word):
@@ -22,7 +21,7 @@ def samples(engine):
     for key, raw in engine.db.execute("select key,entry from entries order by key,rowid"):
         if len(key) < 3 or not key.isascii() or not key.isalpha() or key in excluded:
             continue
-        entry = json.loads(zlib.decompress(raw))
+        entry = json.loads(codec.unpack(raw))
         pos = entry["pos"]
         if pos not in grammar.PARTS:
             continue

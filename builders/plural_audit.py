@@ -5,9 +5,8 @@ from pathlib import Path
 import json
 import re
 from unittest.mock import patch
-import zlib
 
-from lexcore import LexCore, plurals
+from lexcore import LexCore, codec, plurals
 from .noun_audit import digest
 from .pos_audit import cases
 
@@ -15,7 +14,7 @@ from .pos_audit import cases
 def candidates(reader):
     roots = set()
     for word, payload in reader.db.execute("select key,entry from entries"):
-        entry = json.loads(zlib.decompress(payload))
+        entry = json.loads(codec.unpack(payload))
         if entry["pos"] == "noun" and any(
                 "uncountable" in s["tags"] and "countable" not in s["tags"] for s in entry["senses"]):
             roots.add(word)

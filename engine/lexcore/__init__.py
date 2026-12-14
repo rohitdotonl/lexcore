@@ -5,7 +5,7 @@ from functools import cached_property
 import sqlite3
 from pathlib import Path
 
-from . import contextual, core, discovery, grammar, study, syntax, usage, vocabulary
+from . import codec, contextual, core, discovery, grammar, study, syntax, usage, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
 from .examples import add_reading_examples
@@ -50,13 +50,10 @@ class LexCore:
                 "attach database ? as meta",
                 ((directory / "metadata.sqlite3").as_uri() + "?mode=ro",),
             )
+            codec.configure(self.db)
             self.db.execute("pragma query_only=on")
-            for name, expected in [("main", 2), ("meta", 1)]:
-                if (
-                    self.db.execute(f"pragma {name}.user_version").fetchone()[0]
-                    != expected
-                ):
-                    raise ValueError("Unsupported index version")
+            if self.db.execute("pragma meta.user_version").fetchone()[0] != 1:
+                raise ValueError("Unsupported index version")
         except Exception:
             self.close()
             raise

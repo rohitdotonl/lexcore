@@ -1,15 +1,14 @@
 """Count whole-gloss rewrites before lookup filtering and deduplication."""
 from collections import Counter
 import json
-import zlib
-from lexcore import LexCore
+from lexcore import LexCore, codec
 from lexcore.explanations import simplify
 
 
 def audit(engine):
     counts = Counter()
     for key, blob in engine.db.execute("select key,entry from entries order by key"):
-        entry = json.loads(zlib.decompress(blob))
+        entry = json.loads(codec.unpack(blob))
         for sense in entry["senses"]:
             if simplify(entry["pos"], sense["definition"]):
                 counts[key] += 1
