@@ -20,6 +20,10 @@ A fresh install downloads about 606 MB from 14 source files and takes several mi
 
 For optional offline semantic ranking, replace `| bash` in the install command with `| bash -s -- --semantic`. This downloads about 31 MB of pinned [MinishLab English embeddings](https://huggingface.co/minishlab/potion-base-8M) and builds a local search index. Allow about 42 MiB of additional disk space for the full edition or 35 MiB for compact. Once installed, ordinary updates reuse the model. No account, hosted inference or API key is required.
 
+For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain it.
+
+The extra model compares competing definitions when you supply a sentence. It starts on the first eligible lookup and runs locally on the CPU. A plain word search skips it. It can still pick the wrong meaning, so other readings remain available. If the model cannot load, ordinary ranking continues.
+
 Run the same command to update the code and verify your existing indexes. The first update from an older search index rebuilds it locally. If vectors are installed, it also regenerates their search codes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 160 MiB).
 
 Try your first lookup with `/usr/bin/python3 -m lexcore lookup dictionary --limit 1`. Add `$HOME/.local/bin` to PATH for the shorter `lexcore` command.
@@ -141,6 +145,31 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 The enriched dictionary includes 330 prewritten AI practice sentences for 110 study meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
 
 The 2,637 first study meanings now include 2,384 with an example (previously 2,274), 1,088 with three examples (previously 978) and 1,892 with a sentence question (previously 1,782). These are availability counts.
+
+### Offline sense selection
+
+With `--senses`, LexCore first selects a grammatical category and then compares candidate definitions against the sentence. For example, *bank* can refer to a financial institution or the land beside a river even when both readings are nouns. To compare results in Python, open a second reader with `LexCore(use_senses=False)`.
+
+The CPU worker uses a locally converted [Ettin model](https://huggingface.co/sign/Ettin-150m-WSD). It considers up to eight definitions within a 256-token input. For a single recognised inflection it keeps the original sentence and considers the closest four readings. Explicit form links, selected definitions and ordinary lookups without context bypass this step. Ambiguous repetitions and a “none of the above” decision leave the previous ranking in place. A reader reuses its worker until it closes. The Python integration was tested on Linux ARM64. A mobile or browser host would need its own inference runtime or access to the local engine.
+
+On this Linux ARM64 installation, data, code, native packages and Lemma together occupied about 1.35 GB before audio caching. The worker consumes additional RAM. The full installer and test procedure are in the [build guide](builders/README.md#optional-offline-sense-model).
+
+#### Ranking evaluation
+
+The component check applies the model to the existing first grammatical category after ordinary ranking. A reserved headword was excluded from local grammar training. Its example was hidden during ranking. These examples may still overlap the pretrained model’s sources. This is an internal diagnostic. The 2,500-example study sample informed the model weight and shortlist length.
+
+| Reserved examples, both buckets | Cases | Vectors | With raw sense pass | Fixed | Lost |
+|---|---:|---:|---:|---:|---:|
+| One part of speech | 4,123 | 2,468 | 3,001 | 810 | 277 |
+| Several parts of speech | 6,690 | 3,503 | 4,339 | 1,092 | 256 |
+| Total | 10,813 | 5,971 | 7,340 | 1,902 | 533 |
+
+Run the following from a checkout with the full sense profile. Omit `--replay` to evaluate the full lookup including regional averaging and form links.
+
+```sh
+PYTHONPATH=engine python3 -m builders.sense_audit --bucket 0 --replay
+PYTHONPATH=engine python3 -m builders.sense_audit --bucket 1 --replay
+```
 
 ### External same-meaning check
 
@@ -299,7 +328,7 @@ Every Monday at 04:27 UTC, the [upstream workflow](https://github.com/rohitdoton
 
 LexCore opens its dictionary indexes read-only. It keeps no lookup history, bookmarks or analytics. A normal lookup, including a context sentence, runs on the machine. The worker communicates over standard input and output. A calling app can store results independently. For example, [Lemma maintains its own local library](https://github.com/rohitdotonl/lemma#privacy).
 
-- Installation and updates contact GitHub. The full build also contacts Kaikki, en-word.net, Tatoeba, EnglishCue and GitHub’s raw file service. The base compact build needs en-word.net for its data. The optional semantic installer also contacts Hugging Face for model files. Searches and context sentences remain on this device. Offline builds use your local files.
+- Installation and updates contact GitHub. The full build also contacts Kaikki, en-word.net, Tatoeba, EnglishCue and GitHub’s raw file service. The base compact build needs en-word.net for its data. Optional models come from Hugging Face. The sense option also uses uv to fetch Python wheels from the configured package index (normally PyPI). Searches and context sentences remain on this device. Offline builds use your local files.
 - Pronunciation lookups return available phonetic text and recording metadata. They do not download audio. The `--speak` option uses local speech synthesis.
 - An application that explicitly calls the recording player can fetch an audio file from upload.wikimedia.org. The file name can identify the word. The cache is limited to 32 MiB in `$XDG_CACHE_HOME/dictionary/audio` or `~/.cache/dictionary/audio`.
 - Commands typed into a terminal may be saved by your shell. To keep a sentence out of command arguments, pass it through the Python API or a worker’s standard input.

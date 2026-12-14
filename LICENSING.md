@@ -24,6 +24,8 @@ The default installer downloads these data sources directly and verifies them be
 
 The repository excludes the mixed database. This review does not establish redistribution rights for the combined enriched build.
 
-## Optional model
+## Optional models
 
 The [MinishLab potion-base-8M model card](https://huggingface.co/minishlab/potion-base-8M) lists the MIT license. The installer downloads the pinned vocabulary and tensor data separately. [The Model2Vec project notice](docs/sources/model2vec.txt) is installed alongside the source credits. The generated search codes are derived from dictionary text and stay out of Git.
+
+[Rylo Sign’s Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD/tree/8751b577199d1bb95b74fa2457da7065d57100ae) lists [Apache 2.0](docs/sources/Apache-2.0.txt). The installer converts the checkpoint into a quantized ONNX graph locally. [Source credits](SOURCES.txt) describe the changes. Weights, tokenizer, answer labels, generated graph and third-party Python packages stay outside Git. The packages carry their own license files.

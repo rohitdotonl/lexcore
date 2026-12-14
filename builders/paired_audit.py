@@ -1,4 +1,5 @@
 """Test the same example with both spellings of a shared regional reading."""
+import argparse
 from collections import Counter
 from itertools import chain
 import re
@@ -64,7 +65,10 @@ def audit(engine, pairs):
 
 
 if __name__ == "__main__":
-    with LexCore() as engine:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--without-senses", action="store_true", help="Disable optional sentence reranking")
+    args = parser.parse_args()
+    with LexCore(use_senses=not args.without_senses) as engine:
         if not engine.grammar_weights:
             raise ValueError("Requires enriched dictionary with grammar weights")
         pairs = list(chain(core.REGIONAL.items(), candidates(engine)))

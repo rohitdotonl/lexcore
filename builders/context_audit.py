@@ -1,4 +1,5 @@
 """Can LexCore recover a reading from one of its own held-out examples?"""
+import argparse
 from collections import Counter
 import os
 import re
@@ -56,7 +57,10 @@ def audit(engine, maximum=2500, words=None):
 
 
 if __name__ == "__main__":
-    with LexCore() as engine:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--without-senses", action="store_true", help="Disable optional sentence reranking")
+    args = parser.parse_args()
+    with LexCore(use_senses=not args.without_senses) as engine:
         score = audit(engine)
         line = (f"Held-out example check ({engine.data_profile}) — {score['cases']} sentences, "
                 f"{score['default']} default matches, {score['context']} contextual matches.")

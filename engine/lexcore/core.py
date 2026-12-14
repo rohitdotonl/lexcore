@@ -4,6 +4,7 @@ import re
 import unicodedata
 import zlib
 
+from . import contextual
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -934,7 +935,7 @@ def share_scores(pos, pairs, other):
 
 
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
-           grammar_weights=None, *, compare_spelling=True):
+           grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     rows = entry_rows(db, key)
@@ -1166,6 +1167,9 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         refine_usage(ordered, source, evidence)
         if model:
             model.refine_definitions(ordered, source, evidence)
+        if sense_model is not None:
+            selected = groups.get(requested_pos) if requested_pos else ordered[0][1]
+            contextual.rank_sentence(sense_model, selected, source, evidence, context)
         # Keep local IDs, examples and audio. An exact counterpart lookup cannot
         # trigger another spelling comparison or a fuzzy spelling correction.
         pos, pairs = ordered[0]
@@ -1173,7 +1177,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             paired = paired_sentence(source, partner, evidence)
             if paired:
                 other = lookup(db, partner, context=paired, exact=True, model=model,
-                               grammar_weights=grammar_weights, compare_spelling=False)
+                               grammar_weights=grammar_weights, compare_spelling=False,
+                               sense_model=sense_model, requested_pos=requested_pos)
                 if other.get("variant") == source and other.get("groups"):
                     share_scores(pos, pairs, other["groups"][0])
 

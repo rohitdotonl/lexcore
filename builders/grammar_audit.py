@@ -84,7 +84,7 @@ if __name__ == "__main__":
     parser.add_argument("--definitions-only", action="store_true",
                         help="Disable only the final definition comparison in the baseline")
     args = parser.parse_args()
-    with LexCore() as engine, LexCore() as baseline:
+    with LexCore(use_senses=False) as engine, LexCore(use_senses=False) as baseline:
         for label, result in compare(engine, baseline, args.bucket, definitions_only=args.definitions_only).items():
             if not result["cases"]:
                 raise ValueError("No evaluation cases")

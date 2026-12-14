@@ -68,6 +68,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--split", choices=("dev", "test"), default="dev")
+    parser.add_argument("--without-senses", action="store_true", help="Disable optional sentence reranking")
     args = parser.parse_args()
-    with LexCore() as engine:
+    with LexCore(use_senses=not args.without_senses) as engine:
         print(args.split, engine.data_profile, audit(engine, cases(args.archive, args.split)))

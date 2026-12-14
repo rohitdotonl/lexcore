@@ -61,6 +61,7 @@ def audit(engine, surface=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--surface", action="store_true", help="Look up the form in the sentence")
+    parser.add_argument("--without-senses", action="store_true", help="Disable optional sentence reranking")
     args = parser.parse_args()
-    with LexCore() as engine:
+    with LexCore(use_senses=not args.without_senses) as engine:
         print(engine.data_profile, audit(engine, args.surface))

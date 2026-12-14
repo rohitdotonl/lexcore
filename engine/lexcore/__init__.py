@@ -5,7 +5,7 @@ from functools import cached_property
 import sqlite3
 from pathlib import Path
 
-from . import core, discovery, grammar, study, vocabulary
+from . import contextual, core, discovery, grammar, study, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
 from .explanations import explanation
@@ -29,11 +29,14 @@ def check(value, minimum=0):
 
 
 class LexCore:
-    def __init__(self, path=None):
+    def __init__(self, path=None, *, use_senses=True):
         directory = Path(path or data_path()).resolve()
         self.directory = directory
         self._index = None
         self._model = None
+        bundle = directory / "senses"
+        self.sense_model = (contextual.LocalModel(bundle)
+                            if use_senses and (bundle / "sense.onnx").is_file() else None)
         self._signature = discovery.signature(directory / "lexicon.sqlite3")
         self.db = sqlite3.connect(
             (directory / "lexicon.sqlite3").as_uri() + "?mode=ro", uri=True
@@ -61,6 +64,8 @@ class LexCore:
         self.close()
 
     def close(self):
+        if self.sense_model is not None:
+            self.sense_model.close()
         if self._model is not None:
             self._model.close()
             self._model = None
@@ -176,7 +181,8 @@ class LexCore:
             return {"version": VERSION, "invalid": True, "query": ""}
         result = core.lookup(self.db, key, context=context, exact=exact,
                              model=self._vectors() if context else None,
-                             grammar_weights=self.grammar_weights if context else None)
+                             grammar_weights=self.grammar_weights if context else None,
+                             sense_model=self.sense_model, requested_pos=pos)
         result.update(version=VERSION)
         if not result.get("word"):
             return dict(result, match="missing", confidence="none")

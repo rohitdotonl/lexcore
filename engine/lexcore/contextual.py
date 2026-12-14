@@ -1,0 +1,169 @@
+"""Optional second pass over the selected grammatical category."""
+
+import hashlib
+import json
+import math
+import os
+import re
+import selectors
+import site
+import subprocess
+import sys
+from contextlib import suppress
+from pathlib import Path
+
+TARGET = re.compile(r"\b[^\W\d_]+\b")
+RESERVED = re.compile(r"\*|\[(?:MASK|CLS|SEP|PAD|UNK|unused\d+)\]", re.IGNORECASE)
+
+
+def marked(word, text):
+    """Mark one occurrence, reject ambiguous or pre-marked text."""
+    if not word.isalpha() or RESERVED.search(text):
+        return ""
+    hits = list(TARGET.finditer(text))
+    if not 3 <= len(hits) <= 100:
+        return ""
+    matches = [hit for hit in hits if hit[0].casefold() == word]
+    if len(matches) != 1:
+        return ""
+    hit = matches[0]
+    return text[: hit.start()] + "*" + hit[0] + "*" + text[hit.end() :]
+
+
+def rank_sentence(predict, pairs, word, evidence, original):
+    """Keep explicit form links and use the reader's original verb tense."""
+    if not pairs or pairs[0][0].get("inflection"):
+        return False
+    if original == evidence:
+        return refine(predict, pairs, word, original)
+    # sentence_form replaced one attested inflection. Preserve its spelling
+    # in the model prompt and narrow the shortlist to the closest readings.
+    forms = [
+        a[0].casefold()
+        for a, b in zip(TARGET.finditer(original), TARGET.finditer(evidence))
+        if a[0] != b[0] and b[0] == word
+    ]
+    return len(forms) == 1 and refine(predict, pairs, forms[0], original, limit=4)
+
+
+def refine(predict, pairs, word, sentence, *, limit=8):
+    if len(pairs) < 2:
+        return False
+    line = marked(word, sentence)
+    if not line:
+        return False
+    options = []
+    for sense, _ in pairs[:limit]:
+        gloss = sense["definition"]
+        if len(gloss) > 500 or RESERVED.search(gloss):
+            break
+        options.append(" ".join(gloss.split()))
+    if len(options) < 2:
+        return False
+    values = predict(line, options)
+    if (
+        not isinstance(values, list)
+        or not 3 <= len(values) <= len(options) + 1
+        or any(type(x) not in (float, int) or not math.isfinite(x) for x in values)
+    ):
+        return False
+    # The last slot means that none of the displayed definitions fits.
+    best = max(values[:-1])
+    if values[-1] >= best:
+        return False
+    for (sense, _), value in zip(pairs, values[:-1]):
+        # A nonnegative adjustment keeps unscored tail readings behind the shortlist.
+        sense["contextScore"] = round(sense["contextScore"] + 5 * (value - min(values[:-1])), 4)
+    pairs.sort(key=lambda pair: -pair[0]["contextScore"])
+    return True
+
+
+# Only load the reviewed graph and tokenizer. No model scripts or plugins.
+FILES = {
+    "sense.onnx": "210422ddd53f92649b7200477d6cca7532ed3b563302a127a3957569909043a2",
+    "tokenizer.json": "c4d6854a74370769dcf674360468feb68f80d5c14ab4e9ebe388914f1e646a34",
+    "answer_letters.json": "02915f504301a324efb024fafe468944c652d684ea4092655abfb37f112c8650",
+}
+
+
+def runtime_path():
+    return Path(site.getusersitepackages()) / "_lexcore_ettin"
+
+
+def verified(bundle):
+    for name, digest in FILES.items():
+        with (bundle / name).open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                return False
+    return True
+
+
+class LocalModel:
+    """One lazy isolated CPU process per reader. Fail back to ordinary ranking."""
+
+    def __init__(self, bundle, runtime=None):
+        self.bundle = bundle
+        self.runtime = runtime or runtime_path()
+        self.worker = None
+        self.disabled = False
+
+    def __del__(self):
+        self.close()
+
+    def close(self):
+        child, self.worker = self.worker, None
+        if child is not None:
+            with suppress(OSError):
+                child.stdin.close()
+            try:
+                child.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+            child.stdout.close()
+
+    def receive(self, timeout):
+        with selectors.DefaultSelector() as poll:
+            poll.register(self.worker.stdout, selectors.EVENT_READ)
+            if not poll.select(timeout):
+                raise TimeoutError
+            return self.worker.stdout.readline(4096)
+
+    def __call__(self, line, definitions):
+        if self.disabled:
+            return None
+        try:
+            if self.worker is None:
+                if not self.runtime.is_dir() or not verified(self.bundle):
+                    raise ValueError("Missing runtime or invalid model")
+                self.worker = subprocess.Popen(
+                    [
+                        sys.executable,
+                        "-I",
+                        "-S",
+                        "-B",
+                        str(Path(__file__).with_name("sense_worker.py")),
+                        str(self.runtime),
+                        str(self.bundle),
+                    ],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    env={
+                        **os.environ,
+                        "OPENBLAS_NUM_THREADS": "1",
+                        "OMP_NUM_THREADS": "1",
+                        "TOKENIZERS_PARALLELISM": "false",
+                        "HF_HUB_OFFLINE": "1",
+                    },
+                )
+                if self.receive(15) != b"ready\n":
+                    raise ValueError("Could not load offline model")
+            payload = json.dumps([line, definitions]).encode() + b"\n"
+            self.worker.stdin.write(payload)
+            self.worker.stdin.flush()
+            return json.loads(self.receive(5))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            self.disabled = True
+            self.close()
+            return None

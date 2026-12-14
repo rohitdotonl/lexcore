@@ -3,11 +3,16 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from builders import wic_audit
+from builders import coarse_audit, wic_audit
 from lexcore import LexCore
 
 
 class PairedMeaningTest(unittest.TestCase):
+    def test_coarse_agreement_penalizes_missing_answers(self):
+        self.assertEqual(coarse_audit.agreement([(0, "a"), (0, "a"), (1, "b")]), (1, 1))
+        self.assertEqual(coarse_audit.agreement([(0, "a"), (0, "a"), (1, None)]), (1, 0))
+        self.assertEqual(coarse_audit.agreement([(0, None), (0, "a"), (1, "b")]), (0, 0.5))
+
     def test_unverified_archive_rejected(self):
         with TemporaryDirectory() as tmp:
             file = Path(tmp) / "input.zip"
