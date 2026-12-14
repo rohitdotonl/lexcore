@@ -208,7 +208,10 @@ def extend_shortlist(predict, line, pairs, count, priors):
     scores = [priors[id(s)] + 5 * v for (s, _), v in zip(candidates, values[:-1])]
     winner = max(range(2, len(scores)), key=scores.__getitem__)
     lead = scores[winner] - max(scores[:2])
-    if lead >= 7.5:
+    # A shorter first prompt leaves less evidence for comparing the two
+    # lists. Require a decisive margin before displacing its leader.
+    threshold = 12 if count < 8 else 7.5
+    if lead >= threshold:
         sense = candidates[winner][0]
         sense["contextScore"] = round(pairs[0][0]["contextScore"] + lead, 4)
         pairs.sort(key=lambda pair: -pair[0]["contextScore"])

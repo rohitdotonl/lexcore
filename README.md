@@ -180,7 +180,7 @@ Fewer previews appeared, with precision rising from 80.5% to 83.0%. The study re
 
 ### Wider sense comparison
 
-With `--senses`, when some definitions did not fit and the first two scores differ by less than 12 points, the worker compares those leaders against up to six unscored readings. A challenger needs a margin of at least 7.5 points over both leaders within that comparison. We keep decisive first choices after a wider trial misread “He broke the glass.” The cutoffs are development choices. Scores from separate prompts are never treated as probabilities.
+With `--senses`, when some definitions did not fit and the first two scores differ by less than 12 points, the worker compares those leaders against up to six unscored readings. A challenger must beat both leaders by at least 7.5 points. When the first pass scored fewer than eight readings, we require a 12-point margin because fewer readings were compared together. We keep decisive first choices after a wider trial misread “He broke the glass.” The cutoffs are development choices. Scores from separate prompts are never treated as probabilities.
 
 | Diagnostic | Previous shortlist | Wider comparison |
 |---|---:|---:|
