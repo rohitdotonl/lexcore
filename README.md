@@ -144,7 +144,7 @@ const {results} = await dictionary.reverse("study of birds")
 const card = await dictionary.study(results[0].word)
 ```
 
-For a sentence containing an expression, look at `expression` before the single-word groups. For example, `bank` in “He banked on a quick recovery” can resolve to *bank on*. The selected headword stays available. Minor regional vowel variants appear in `ipaAlternatives` where supported.
+For a sentence containing an expression, look at `expression` before the single-word groups. For example, `bank` in “He banked on a quick recovery” can resolve to *bank on*. The selected headword stays available. The optional `expression.usageLabels` list describes the linked meaning, including regional and register labels where available. Minor regional vowel variants appear in `ipaAlternatives` where supported.
 
 With the enriched data, try `engine.lookup("turned", context="She turned the light off.")` or enter `turned the light off` directly. LexCore checks for a separable reading of *turn off* and can also match the expression from *off*. This covers pronouns and some short noun phrases. Try *tripped him up* or *broke it apart*. When the source lacks a separation label, a verb that takes an object can still support a pronoun before a particle. The particle can end the sentence or precede a connector such as *before* or *because*. For example, *She sent it off to the workshop* links to *send off*. Some short noun phrases also qualify, as in *She wrote the debt off after a year*. An explicit inseparable label rules out that inference. If two base verbs fit the same span, an explicit separation label takes priority. For example, *laid him off* links to *lay off*. A full entry such as *hear me out* still takes precedence. A preposition, long object or ambiguous verb can still cause a miss. Punctuation such as a full stop prevents a phrase from spanning two sentences. Pass the returned phrase definition as context when opening the link.
 
@@ -797,6 +797,25 @@ The check selects an alphabetic verb occurring once with exactly one annotated `
 | Flagged controls | 8 / 981 | 10 / 981 |
 
 The two additional controls involved *keep out* and *keep away*. Both received plausible links in an AI review, but remain flagged here. Fifteen misses in each run had a longer expression starting with the annotated pair. This measures expression recognition only. It does not evaluate the linked definition. The test files have been inspected in other experiments. The small separated subset and differences in annotation make this a regression check.
+
+#### Older readings and expression previews
+
+Previously a dated, archaic or obsolete first meaning could prevent the expression preview from appearing. With the optional sentence model, LexCore now compares that reading with the eligible alternatives for an adjacent two-word verb. The original stays first unless another reading leads by at least 12 points, the same margin used for base-reading previews. LexCore skips this extra check for explicit older language cues such as *thou*. Historical readings remain accessible.
+
+Run `PYTHONPATH=engine python3 -m builders.older_phrase_audit` with enriched data and `--senses`. For each example whose expected phrase is the first expression candidate, remove the matching sentence before ranking. Keep only cases where the lexical leader carries an older label. Compare the first definition ID inside the phrase with the extra check disabled and enabled.
+
+| Verb buckets | First candidates | Older leaders | Correct before | Correct after | Gains | Losses | Changed between wrong answers |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 0–4 | 3,285 | 99 | 49 | 64 | 16 | 1 | 1 |
+| 5–9 | 3,657 | 106 | 42 | 50 | 9 | 1 | 6 |
+
+These are diagnostic results. Both halves were inspected while comparing margins. Examples can repeat a headword, and the counts concern ranking inside the entry, not whether the preview was displayed. They do not establish how often this helps on unfamiliar prose.
+
+#### Returning to a phrase example
+
+With the sentence model installed, a unique match to a complete example in the selected verb group can restore its original meaning. LexCore allows whitespace differences and omitted final sentence punctuation. It skips partial matches, duplicated examples and inflection pointers. For example, try *fit in* with “The doctor can fit you in at four”.
+
+Run `PYTHONPATH=engine python3 -m builders.phrase_identity_audit` on the enriched sense profile. This deliberately keeps examples visible and requests the phrase directly. In 500 examples, 433 source readings came first without this check and 497 with it, with 64 gains and no losses. The three remaining misses may involve a different leading group or an unsupported expression span. This checks navigation consistency only. The separate linked-meaning evaluation below masks the examples before ranking.
 
 #### Choosing a linked verb meaning
 

@@ -242,7 +242,8 @@ class LexCore:
                 reading = first["senses"][0]
                 if not reading.get("inflection") and not core.LOW_PRIORITY.intersection(reading["tags"]):
                     result["expression"] = dict(word=phrase, pos=first["pos"], id=reading["id"],
-                                                definition=reading["definition"], source=reading["source"])
+                                                definition=reading["definition"], source=reading["source"],
+                                                usageLabels=usage.labels(reading["tags"]))
                     break
         if " " not in word:
             primary_pos = result["groups"][0]["pos"] if result["groups"] else None

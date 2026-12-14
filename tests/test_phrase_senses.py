@@ -28,6 +28,28 @@ class PhraseSenses(unittest.TestCase):
         model.assert_called_once_with("It *tripped him up* again.", ["1", "2"])
         self.assertEqual([s["id"] for s, _ in pairs], [2, 1, 0, 3])
 
+    def test_example_identity_requires_a_unique_full_match(self):
+        line = "The bus will turn up soon."
+        a = ({"examples": [line]}, None)
+        b = ({"examples": ["Other words"]}, None)
+        self.assertIs(core.phrase_example([b, a], line[:-1]), a)
+        self.assertIsNone(core.phrase_example([b, a], "turn up soon"))
+        b[0]["examples"].append(line)
+        self.assertIsNone(core.phrase_example([b, a], line))
+
+    def test_older_phrase_requires_a_decisive_comparison(self):
+        for margin, winner in [(2, "old"), (3, "new")]:
+            old = {"id": "old", "definition": "Old.", "tags": ["obsolete"], "contextScore": 1}
+            new = {"id": "new", "definition": "Current.", "tags": [], "contextScore": 0}
+            pairs = [(old, None), (new, None)]
+            core.reconsider_older_phrase(Mock(return_value=[0, margin, -1]), "We *turn up* on time.", pairs, pairs[1:])
+            self.assertEqual(pairs[0][0]["id"], winner)
+            if winner == "old":
+                self.assertEqual(new["contextScore"], 0)
+        model = Mock()
+        core.reconsider_older_phrase(model, "Thou shalt *turn up* soon.", [(old, None)], [(new, None)])
+        model.assert_not_called()
+
     def test_inflected_and_split_target_keep_input_text(self):
         if self.engine.data_profile != "enriched":
             self.skipTest("Needs enriched phrase labels")

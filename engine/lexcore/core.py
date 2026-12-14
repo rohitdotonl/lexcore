@@ -1029,6 +1029,38 @@ def phrase_target(db, phrase, text):
     return text[:start] + "*" + text[start:end] + "*" + text[end:], gap
 
 
+def reconsider_older_phrase(model, line, pairs, eligible):
+    """Require a decisive comparison before replacing an older phrase reading."""
+    first = pairs[0]
+    if (not eligible or first[0].get("inflection") or register.EARLY.search(line)
+            or not contextual.OLDER_USAGE.intersection(first[0]["tags"])):
+        return
+    # Keep the original scores on abstention, including a short or invalid reply.
+    trial = [(dict(sense), entry) for sense, entry in [first, *eligible]]
+    if not contextual.refine_line(model, trial, line):
+        return
+    winner, runner = trial[0][0], trial[1][0]
+    if winner["id"] == first[0]["id"] or winner["contextScore"] - runner["contextScore"] < 12:
+        return
+    promoted = next(pair for pair in eligible if pair[0]["id"] == winner["id"])
+    promoted[0]["contextScore"] = winner["contextScore"]
+    pairs.remove(promoted)
+    pairs.insert(0, promoted)
+
+
+def phrase_example(pairs, text):
+    """Recover an example's own reading when followed from a dictionary page."""
+    # Lemma omits final sentence punctuation from double-click context.
+    def clean(line):
+        return " ".join(line.split()).rstrip(".!?")
+
+    target = clean(text)
+    matches = [pair for pair in pairs if any(clean(line) == target for line in pair[0].get("examples", ()))]
+    if len(matches) == 1 and not matches[0][0].get("inflection"):
+        return matches[0]
+    return None
+
+
 def rank_phrase(db, model, phrase, text, ordered):
     """Only compare eligible readings within the current verb group."""
     pos, pairs = ordered[0]
@@ -1037,10 +1069,17 @@ def rank_phrase(db, model, phrase, text, ordered):
     line, gap = phrase_target(db, phrase, text)
     if not line:
         return
+    if match := phrase_example(pairs, text):
+        pairs.remove(match)
+        pairs.insert(0, match)
+        return
     eligible = [(s, entry) for s, entry in pairs
                 if (not gap or gap_priority(pos, s) <= 1)
                 and not s.get("inflection") and not LOW_PRIORITY.intersection(s["tags"])]
-    if not eligible or (not gap and eligible[0][0] is not pairs[0][0]):
+    if not eligible:
+        return
+    if not gap and eligible[0][0] is not pairs[0][0]:
+        reconsider_older_phrase(model, line, pairs, eligible)
         return
     if contextual.refine_line(model, eligible, line):
         selected = {s["id"] for s, _ in eligible}
