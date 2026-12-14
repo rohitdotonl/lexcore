@@ -11,7 +11,7 @@ from .grammar import adjustments, refine_usage
 from .ranking import identifier, order
 from .spelling import (
     DETERMINERS, PARTICLES, PREPOSITIONS, allows_gap, correct, inflections_in,
-    lemmas, object_gap, particle_boundary, phrase_context, resolve,
+    lemmas, named_object, object_gap, particle_boundary, phrase_context, resolve,
 )
 
 WORD = re.compile(r"[^\W\d_]+(?:[ '-][^\W\d_]+)*\Z")
@@ -1506,7 +1506,9 @@ def phrase_target(db, phrase, text):
                 if tail in PREPOSITIONS and token_after in DETERMINERS:
                     continue
                 boundary = particle_boundary(token_after)
-                if not object_gap(db, gap) or not allows_gap(db, phrase, gap, boundary=boundary):
+                named = named_object(db, [m[0] for m in words[j + 1:i]], tail, boundary)
+                if not (named or object_gap(db, gap)) or not allows_gap(
+                        db, phrase, gap, boundary=boundary, named=named):
                     continue
             hits.append((words[j].start(), token.end(), bool(gap)))
     if len(hits) != 1:
@@ -1576,7 +1578,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
            syntax_model=None, spelling_hint="", follow_case=True, separated=False, span=None, cluster_ids=None):
     query = key
-    key, strategy = (key, "exact") if exact else resolve(db, key)
+    key, strategy = (key, "exact") if exact else resolve(db, key, original=spelling_hint)
     language = capitalization.language_rows(db, key, spelling_hint, context, requested_pos) if key == query else None
     rows = language[0] if language else entry_rows(db, key)
     source = key

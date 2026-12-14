@@ -792,16 +792,20 @@ Use the three English Universal Dependencies test files linked above. Run `PYTHO
 
 The check selects an alphabetic verb occurring once with exactly one annotated `compound:prt` dependent. It counts an exact match only when the primary expression equals the verb lemma followed by that particle. The rule is strict. For example, a longer expression starting with both words counts as a miss. Among controls without an attached particle, a particle-like word appears two to five tokens after the verb. A flag means LexCore found a separated candidate. It need not be the link shown to the reader or a genuine error.
 
-| External annotations, identical totals with and without --senses | Earlier | Updated |
-|---|---:|---:|
-| Adjacent or otherwise not separated | 181 / 209 | 181 / 209 |
-| Separated, EWT | 10 / 20 | 12 / 20 |
-| Separated, GUM | 5 / 19 | 10 / 19 |
-| Separated, PUD | 1 / 6 | 2 / 6 |
-| All exact links | 197 / 254 | 205 / 254 |
-| Flagged controls | 8 / 981 | 10 / 981 |
+The matcher now recognizes a capitalized name recorded in the dictionary before a result particle at a phrase boundary, as in *sets Harvey up as the next leader*. A transitive expression ending in *along* can also take a determiner and up to three nouns before the particle, as in *pass this web site address along to a friend*.
 
-The two additional controls involved *keep out* and *keep away*. Both received plausible links in an AI review, but remain flagged here. Fifteen misses in each run had a longer expression starting with the annotated pair. This measures expression recognition only. It does not evaluate the linked definition. The test files have been inspected in other experiments. The small separated subset and differences in annotation make this a regression check.
+| External annotations, without sentence scoring | 3427e50 | Before | Current |
+|---|---:|---:|---:|
+| Adjacent or otherwise not separated | 181 / 209 | 181 / 209 | 181 / 209 |
+| Separated, EWT | 10 / 20 | 12 / 20 | 14 / 20 |
+| Separated, GUM | 5 / 19 | 10 / 19 | 10 / 19 |
+| Separated, PUD | 1 / 6 | 2 / 6 | 4 / 6 |
+| All exact links | 197 / 254 | 205 / 254 | 209 / 254 |
+| Flagged controls | 8 / 981 | 10 / 981 | 10 / 981 |
+
+Compared with 7e7f484, separated recall rose from 24/45 (53.3%) to 28/45 (62.2%). All 981 controls returned the same separated candidates as before. With `--senses`, separated recall was the same and total exact links rose from 206/254 to 210/254.
+
+The two extra flags relative to 3427e50 involved *keep out* and *keep away*. Both received plausible links in an AI review, but remain flagged here. Fifteen misses in each run had a longer expression starting with the annotated pair. This measures expression recognition only. It does not evaluate the linked definition. The test files have been inspected in other experiments. The small separated subset and differences in annotation make this a regression check.
 
 #### Older readings and expression previews
 

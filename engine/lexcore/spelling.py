@@ -182,17 +182,33 @@ def separation(db, phrase):
     return "transitive" if transitive else ""
 
 
-def allows_gap(db, phrase, gap, *, boundary=True):
+def named_object(db, tokens, particle, boundary):
+    """Require both capitalization and a dictionary name before a final particle."""
+    if not boundary or particle not in RESULT_PARTICLES or len(tokens) != 1:
+        return False
+    word = tokens[0]
+    if not word.istitle() and not word.isupper():
+        return False
+    return any(json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)["pos"] == "name"
+               for raw, in db.execute("select entry from entries where key=?", (word.casefold(),)))
+
+
+def allows_gap(db, phrase, gap, *, boundary=True, named=False):
     label = separation(db, phrase)
     if label == "separable":
         return True
     if not boundary or label != "transitive":
         return False
     particle = phrase.partition(" ")[2]
+    # "Pass the office phone number along to ..." has a bounded noun
+    # compound. Avoid inferring a particle before a path or destination.
+    if particle == "along":
+        return (2 <= len(gap) <= 4 and gap[0] in DETERMINERS
+                and all(noun_entry(db, word) for word in gap[1:]))
     if particle not in INFERRED_PARTICLES or not gap:
         return False
     if len(gap) == 1:
-        return gap[0] in SINGLE_OBJECTS
+        return named or gap[0] in SINGLE_OBJECTS
     if len(gap) == 2 and gap[0] in OBJECT_PRONOUNS and gap[1] in {"all", "both"}:
         return True
     return (particle in {"up", "off", "apart", "away", "out"} and len(gap) <= 3
@@ -239,17 +255,18 @@ def object_gap(db, words):
     return noun_entry(db, words[-1])
 
 
-def resolve(db, key):
+def resolve(db, key, *, original=""):
     if db.execute("select 1 from entries where key=?", (key,)).fetchone():
         return key, "exact"
     words = key.split()
     if 1 < len(words) <= 12:
         suffix = 2 if words[-2:] == ["out", "of"] else 1
-        if words[-suffix] in PARTICLES and object_gap(db, words[1:-suffix]):
+        named = named_object(db, original.split()[1:-suffix], words[-1], True) if suffix == 1 else False
+        if words[-suffix] in PARTICLES and (named or object_gap(db, words[1:-suffix])):
             matches = []
             for verb in [words[0], *(r["lemma"] for r in lemmas(db, words[0])[:3])]:
                 phrase = " ".join([verb, *words[-suffix:]])
-                if allows_gap(db, phrase, words[1:-suffix]):
+                if allows_gap(db, phrase, words[1:-suffix], named=named):
                     matches.append(phrase)
             if matches:
                 return preferred_gaps(db, matches)[0], "phrase"
@@ -306,9 +323,10 @@ def phrase_context(db, phrase, sentence):
 
 def expressions(db, key, context, *, separated=None):
     """Return attested expressions around an explicitly selected token."""
-    parts = re.findall(
-        r"[^\W\d_]+(?:['-][^\W\d_]+)*|[.!?;:,\n]", context.replace("’", "'").casefold()
+    tokens = re.findall(
+        r"[^\W\d_]+(?:['-][^\W\d_]+)*|[.!?;:,\n]", context.replace("’", "'")
     )
+    parts = [token.casefold() for token in tokens]
     if key not in parts and key.isalpha():
         # A caller may pass a lemma with a sentence containing only its inflection.
         candidates = sorted(set(parts))[:300]
@@ -344,7 +362,9 @@ def expressions(db, key, context, *, separated=None):
                         unlikely.update(verb + " " + parts[j + 1] for verb in variants(parts[j]))
                     continue
                 span = parts[j:end + 1]
-                if any(len(t) == 1 and not t.isalpha() for t in span) or not object_gap(db, span[1:-1]):
+                boundary = end + 1 == len(parts) or particle_boundary(parts[end + 1])
+                named = named_object(db, tokens[j + 1:end], parts[end], boundary)
+                if any(len(t) == 1 and not t.isalpha() for t in span) or not (named or object_gap(db, span[1:-1])):
                     continue
                 # Compare lemmas within this span only. A more distant verb
                 # may describe a different action with the same particle.
@@ -355,8 +375,7 @@ def expressions(db, key, context, *, separated=None):
                         suffixes.insert(0, "out of")
                     for suffix in suffixes:
                         phrase = verb + " " + suffix
-                        boundary = end + 1 == len(parts) or particle_boundary(parts[end + 1])
-                        if phrase not in split and allows_gap(db, phrase, span[1:-1], boundary=boundary):
+                        if phrase not in split and allows_gap(db, phrase, span[1:-1], boundary=boundary, named=named):
                             if phrase not in matches:
                                 matches.append(phrase)
                 split.extend(preferred_gaps(db, matches))

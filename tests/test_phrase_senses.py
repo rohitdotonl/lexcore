@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from lexcore import LexCore, core
+from lexcore import LexCore, core, spelling
 
 
 class PhraseSenses(unittest.TestCase):
@@ -77,6 +77,39 @@ class PhraseSenses(unittest.TestCase):
                 self.assertEqual(link["word"], phrase)
                 marked = line.replace(fragment, "*" + fragment + "*")
                 self.assertEqual(core.phrase_target(self.engine.db, phrase, line), (marked, True))
+
+    def test_named_objects_and_noun_compounds(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Needs enriched names and transitivity labels")
+        for phrase, fragment, line in [
+            ("set up", "sets Harvey up", "She sets Harvey up as the next leader."),
+            ("give up", "give Italy up", "They refused to give Italy up for good."),
+            ("open up", "opened VW up", "It opened VW up to legal claims."),
+            ("pass along", "pass this web site address along",
+             "Please pass this web site address along to your friends."),
+        ]:
+            with self.subTest(line=line):
+                self.assertEqual(self.engine.lookup(fragment)["key"], phrase)
+                for word in (fragment.split()[0], fragment.split()[-1]):
+                    self.assertEqual(self.engine.lookup(word, context=line)["expression"]["word"], phrase)
+                marked = line.replace(fragment, "*" + fragment + "*")
+                self.assertEqual(core.phrase_target(self.engine.db, phrase, line), (marked, True))
+
+    def test_paths_and_prepositional_phrases(self):
+        for word, line in [
+            ("put", "She put the book on the table."),
+            ("ran", "He ran the marathon in the rain."),
+            ("kept", "They kept the door of the house open."),
+            ("took", "They took Harvey up the hill."),
+            ("led", "She led Harvey up narrow stairs."),
+            ("pass", "We pass the station along the river."),
+            ("pass", "We pass the office building along Main Street."),
+        ]:
+            with self.subTest(line=line):
+                separated = set()
+                spelling.expressions(self.engine.db, word, line, separated=separated)
+                self.assertFalse(separated)
+                self.assertNotIn("expression", self.engine.lookup(word, context=line))
 
     def test_prepositions_and_boundaries(self):
         if self.engine.data_profile != "enriched":
