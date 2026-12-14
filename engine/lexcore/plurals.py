@@ -1,5 +1,7 @@
 """Noun countability and verified plural forms, independent of editorial defaults."""
 
+import re
+
 
 def mass_only(sense):
     tags = set(sense["tags"])
@@ -56,3 +58,29 @@ def refine(db, source, original, evidence, pairs, excluded):
         return
     first["contextScore"] = round(first["contextScore"] - 12, 4)
     pairs.sort(key=lambda pair: -pair[0]["contextScore"])
+
+
+def standalone(sense, entry):
+    """Resolve 'such use' only against an adjacent, unrestricted source reading."""
+    readings = entry["senses"]
+    if (len(readings) < 2 or readings[1] is not sense or entry.get("provider") != "wiktionary"
+            or sense.get("inflection") or set(sense["tags"]) != {"countable"}):
+        return None
+    previous = readings[0]
+    if (set(previous["tags"]) != {"uncountable"} or previous.get("inflection")
+            or any(item.get("source", "wiktionary") != "wiktionary" for item in (previous, sense))):
+        return None
+    base, detail = previous["definition"], sense["definition"]
+    if (not base.endswith(".") or len(base) + len(detail) > 395
+            or re.search(r"[\[\]{}<>|…]|https?://|\bsenses? \d", base + " " + detail, re.I)
+            or re.match(r"(?:Synonym|Alternative|Clipping|Abbreviation|Ellipsis) of ", base, re.I)):
+        return None
+    match = re.search(r"\b(?:this |such (?:an? )?)(?!as\b)([a-z]+(?: [a-z]+)?)", detail, re.I)
+    if not match:
+        return None
+    words = set(re.findall(r"[a-z]{3,}", base.casefold()))
+    targets = set(match[1].casefold().split())
+    if targets.intersection({"kind", "type", "sort"}):
+        targets = set(re.findall(r"[a-z]{4,}", detail[:match.start()].casefold())) - {"particular", "specific"}
+    targets.difference_update({"the", "and", "for", "with", "from", "that", "which"})
+    return base + " " + detail if words.intersection(targets) else None

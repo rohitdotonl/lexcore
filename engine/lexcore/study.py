@@ -76,7 +76,7 @@ def recall(word, sense, forms):
     reading = sense.get("reference", sense)
     terms = [re.escape(t) for t in [word, *forms, reading.get("word"), sense.get("sourceSpelling")] if t]
     pattern = re.compile(r"(?<!\w)(?:" + "|".join(terms) + r")(?!\w)", re.I)
-    text, source = reading["definition"], reading["source"]
+    text, source = reading.get("displayDefinition") or reading["definition"], reading["source"]
     aid = sense.get("explanation")
     if (aid and reading is sense
             and (circular(word, text) or text.lower().startswith(("synonym of ", "alternative form of ")))

@@ -1292,6 +1292,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         senses = []
         group_regions = []
         for sense, entry in items:
+            if pos == "noun" and (text := plurals.standalone(sense, entry)):
+                sense["displayDefinition"] = text
             sense["tags"] = [
                 tag
                 for tag in sense["tags"]
