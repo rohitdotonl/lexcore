@@ -134,11 +134,23 @@ DETERMINERS = set("a an the my your his her its our their some this that these t
 PARTICLES = set("up down on off in out apart away back through around over across along together forward aside into about".split())
 
 
-# In a short "verb + pronoun + particle" span, a transitive reading is
-# useful evidence when the dictionary gives no separation label. Exclude
-# ambiguous prepositions such as "on", "in" and "through".
+# A transitive reading is weaker evidence than a separation label.
+# Require a bounded object and evidence that the particle ends the span.
 OBJECT_PRONOUNS = frozenset("me you him her it us them".split())
 RESULT_PARTICLES = frozenset("up down off out away back apart".split())
+INFERRED_PARTICLES = RESULT_PARTICLES | {"on", "in", "over"}
+REFLEXIVES = frozenset("myself yourself himself herself itself ourselves yourselves themselves oneself".split())
+SINGLE_OBJECTS = OBJECT_PRONOUNS | REFLEXIVES | {"this", "that", "these", "those"}
+PREPOSITIONS = frozenset("on off in over into through around down up".split())
+
+FOLLOWERS = frozenset("""
+and but or nor yet so if because although when while before after until unless then
+to by for with from as at into about without during despite since
+""".split())
+
+
+def particle_boundary(next_token):
+    return not next_token or next_token in ".!?;:,\n" or next_token in FOLLOWERS
 
 
 def separation(db, phrase):
@@ -149,7 +161,7 @@ def separation(db, phrase):
         entry = json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)
         for sense in entry["senses"]:
             labels.update(sense["tags"])
-            if entry["pos"] == "verb" and "transitive" in sense["tags"]:
+            if entry["pos"] in {"verb", "phrasal"} and {"transitive", "ambitransitive"}.intersection(sense["tags"]):
                 transitive = True
     for label in ("separable", "inseparable"):
         if label in labels:
@@ -161,8 +173,17 @@ def allows_gap(db, phrase, gap, *, boundary=True):
     label = separation(db, phrase)
     if label == "separable":
         return True
-    return (boundary and label == "transitive" and len(gap) == 1 and gap[0] in OBJECT_PRONOUNS
-            and phrase.partition(" ")[2] in RESULT_PARTICLES)
+    if not boundary or label != "transitive":
+        return False
+    particle = phrase.partition(" ")[2]
+    if particle not in INFERRED_PARTICLES or not gap:
+        return False
+    if len(gap) == 1:
+        return gap[0] in SINGLE_OBJECTS
+    if len(gap) == 2 and gap[0] in OBJECT_PRONOUNS and gap[1] in {"all", "both"}:
+        return True
+    return (particle in {"up", "off", "apart", "away", "out"} and len(gap) <= 3
+            and gap[0] in DETERMINERS - {"a", "an", "some"} and noun_entry(db, gap[-1]))
 
 
 def preferred_gaps(db, matches):
@@ -173,9 +194,20 @@ def preferred_gaps(db, matches):
     return sorted(matches, key=lambda phrase: separation(db, phrase) != "separable")
 
 
+def noun_entry(db, word):
+    return any(json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)["pos"] == "noun"
+               for raw, in db.execute("select entry from entries where key=?", (word,)))
+
+
 def object_gap(db, words):
+    if words in (["each", "other"], ["one", "another"]):
+        return True
+    if len(words) == 2 and words[0] in OBJECT_PRONOUNS and words[1] in {"all", "both"}:
+        return True
+    if len(words) == 4 and words[0] in DETERMINERS and words[2] == "of":
+        return noun_entry(db, words[1]) and noun_entry(db, words[3])
     if len(words) == 1:
-        if words[0] in OBJECTS:
+        if words[0] in OBJECTS or words[0] in REFLEXIVES:
             return True
         # Bare plurals can be objects, as in "puts people down".
         return bool(db.execute(
@@ -191,8 +223,7 @@ def object_gap(db, words):
     if not hint or hint[0] == "noun":
         return True
     # A word primarily used as a verb may still be a noun after a determiner.
-    return any(json.loads(zlib.decompress(raw) if isinstance(raw, bytes) else raw)["pos"] == "noun"
-               for raw, in db.execute("select entry from entries where key=?", (words[-1],)))
+    return noun_entry(db, words[-1])
 
 
 def resolve(db, key):
@@ -294,7 +325,7 @@ def expressions(db, key, context, *, separated=None):
                 if j < 0 or end >= len(parts) or parts[end] not in PARTICLES:
                     continue
                 # "Put the book on the table" uses a preposition, not "put on".
-                if (parts[end] in {"on", "off", "in", "over", "into", "through", "around", "down", "up"}
+                if (parts[end] in PREPOSITIONS
                         and end + 1 < len(parts) and parts[end + 1] in DETERMINERS):
                     if distance == 2 and parts[j + 1] in OBJECTS:
                         unlikely.update(verb + " " + parts[j + 1] for verb in variants(parts[j]))
@@ -311,7 +342,7 @@ def expressions(db, key, context, *, separated=None):
                         suffixes.insert(0, "out of")
                     for suffix in suffixes:
                         phrase = verb + " " + suffix
-                        boundary = end + 1 == len(parts) or parts[end + 1] in ".!?;:,\n"
+                        boundary = end + 1 == len(parts) or particle_boundary(parts[end + 1])
                         if phrase not in split and allows_gap(db, phrase, span[1:-1], boundary=boundary):
                             if phrase not in matches:
                                 matches.append(phrase)

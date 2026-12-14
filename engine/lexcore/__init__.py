@@ -234,16 +234,12 @@ class LexCore:
             for phrase in result["expressions"][:3]:
                 evidence = context if self.sense_model else phrase_context(self.db, phrase, context)
                 entry = core.lookup(self.db, phrase, exact=True, context=evidence,
-                                    model=self._vectors(), sense_model=self.sense_model)
+                                    model=self._vectors(), sense_model=self.sense_model,
+                                    separated=phrase in separated)
                 if not entry.get("groups"):
                     continue
                 first = entry["groups"][0]
                 reading = first["senses"][0]
-                if phrase in separated:
-                    first, reading = min(
-                        ((g, s) for g in entry["groups"] for s in g["senses"]),
-                        key=lambda pair: core.gap_priority(pair[0]["pos"], pair[1]),
-                    )
                 if not reading.get("inflection") and not core.LOW_PRIORITY.intersection(reading["tags"]):
                     result["expression"] = dict(word=phrase, pos=first["pos"], id=reading["id"],
                                                 definition=reading["definition"], source=reading["source"])

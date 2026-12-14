@@ -37,10 +37,51 @@ class PhraseSenses(unittest.TestCase):
         ]:
             self.assertEqual(core.phrase_target(self.engine.db, "turn down", line), (expected, gap))
 
+    def test_objects_and_continuations(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Needs transitivity and inflection data")
+        for phrase, fragment, line in [
+            ("send off", "sent it off", "She sent it off to the workshop."),
+            ("egg on", "egged him on", "They egged him on until he finished."),
+            ("turn in", "turned himself in", "He turned himself in after the trial."),
+            ("mix up", "mixed it all up", "We mixed it all up before dinner."),
+            ("write off", "wrote the debt off", "She wrote the debt off after a year."),
+            ("put out", "put a bowl of food out", "I put a bowl of food out."),
+        ]:
+            with self.subTest(fragment=fragment):
+                self.assertEqual(self.engine.lookup(fragment)["key"], phrase)
+                form = fragment.split()[0]
+                link = self.engine.lookup(form, context=line)["expression"]
+                self.assertEqual(link["word"], phrase)
+                marked = line.replace(fragment, "*" + fragment + "*")
+                self.assertEqual(core.phrase_target(self.engine.db, phrase, line), (marked, True))
+
+    def test_prepositions_and_boundaries(self):
+        if self.engine.data_profile != "enriched":
+            self.skipTest("Needs enriched labels")
+        for word, phrase, line in [
+            ("took", "take down", "She took a flight down to the island."),
+            ("put", "put on", "They put the book on the table."),
+            ("wrote", "write off", "She wrote it. Off they went."),
+            ("tripped", "trip up", "They tripped him up north last winter."),
+            ("kicked", "kick up", "She kicked the ball up the hill."),
+        ]:
+            with self.subTest(line=line):
+                self.assertNotIn(phrase, self.engine.lookup(word, context=line)["expressions"])
+                self.assertEqual(core.phrase_target(self.engine.db, phrase, line), ("", False))
+
+    def test_unlabelled_separation_can_win_on_context(self):
+        if self.engine.data_profile != "enriched" or not self.engine.sense_model:
+            self.skipTest("Requires the offline model")
+        result = self.engine.lookup("mixed", context="I mixed them up in the bowl.")
+        self.assertEqual(result["expression"]["word"], "mix up")
+        self.assertIn("blend", result["expression"]["definition"])
+
     def test_same_phrase_two_meanings_and_exact_reopening(self):
         if self.engine.data_profile != "enriched" or not self.engine.sense_model:
             self.skipTest("Needs --senses")
         for line, clue in [
+            ("He turned the offer down because of the low salary.", "offer"),
             ("She turned down a generous job offer.", "offer"),
             ("The music was too loud, so he turned it down.", "volume"),
         ]:

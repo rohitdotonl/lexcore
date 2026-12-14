@@ -10,7 +10,8 @@ from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
 from .ranking import identifier, order
 from .spelling import (
-    OBJECT_PRONOUNS, PARTICLES, allows_gap, correct, inflections_in, lemmas, phrase_context, resolve,
+    DETERMINERS, PARTICLES, PREPOSITIONS, allows_gap, correct, inflections_in,
+    lemmas, object_gap, particle_boundary, phrase_context, resolve,
 )
 
 WORD = re.compile(r"[^\W\d_]+(?:[ '-][^\W\d_]+)*\Z")
@@ -985,7 +986,7 @@ def share_scores(pos, pairs, other):
 def gap_priority(pos, sense):
     if "separable" in sense["tags"]:
         return 0
-    if pos == "verb" and "transitive" in sense["tags"]:
+    if pos in ("verb", "phrasal") and {"transitive", "ambitransitive"}.intersection(sense["tags"]):
         return 1
     return 2
 
@@ -998,24 +999,30 @@ def phrase_target(db, phrase, text):
     words = list(contextual.TARGET.finditer(text))
     if not 5 <= len(words) <= 100:
         return "", False
+    forms = {head} | inflections_in(db, head, [token[0].casefold() for token in words])
     hits = []
     for i, token in enumerate(words):
         if not i or token[0].casefold() != tail:
             continue
-        previous = words[i - 1][0].casefold()
-        gap = previous in OBJECT_PRONOUNS
-        j = i - 1 - int(gap)
-        if j < 0 or any(not re.fullmatch(r"[ \t]+", text[words[k].end():words[k + 1].start()])
-                        for k in range(j, i)):
-            continue
-        verb = words[j][0].casefold()
-        if verb != head and verb not in inflections_in(db, head, [verb]):
-            continue
-        if gap:
-            rest = text[token.end():].lstrip(" \t")
-            if not allows_gap(db, phrase, [previous], boundary=not rest or rest[0] in ".,!?;:\n"):
+        # Match the same object spans as expression lookup. Preserve the
+        # inflected verb and object in the text passed to the offline model.
+        for j in range(i - 1, max(-1, i - 6), -1):
+            if not re.fullmatch(r"[ \t]+", text[words[j].end():words[j + 1].start()]):
+                break
+            verb = words[j][0].casefold()
+            if verb not in forms:
                 continue
-        hits.append((words[j].start(), token.end(), gap))
+            gap = [match[0].casefold() for match in words[j + 1:i]]
+            if gap:
+                rest = text[token.end():].lstrip(" \t")
+                following = re.search(r"[a-z]+(?:['-][a-z]+)*|[.!?;:,\n]", rest.casefold())
+                token_after = following[0] if following else ""
+                if tail in PREPOSITIONS and token_after in DETERMINERS:
+                    continue
+                boundary = particle_boundary(token_after)
+                if not object_gap(db, gap) or not allows_gap(db, phrase, gap, boundary=boundary):
+                    continue
+            hits.append((words[j].start(), token.end(), bool(gap)))
     if len(hits) != 1:
         return "", False
     start, end, gap = hits[0]
@@ -1030,9 +1037,8 @@ def rank_phrase(db, model, phrase, text, ordered):
     line, gap = phrase_target(db, phrase, text)
     if not line:
         return
-    best = min(gap_priority(pos, s) for s, _ in pairs) if gap else None
     eligible = [(s, entry) for s, entry in pairs
-                if (not gap or gap_priority(pos, s) == best)
+                if (not gap or gap_priority(pos, s) <= 1)
                 and not s.get("inflection") and not LOW_PRIORITY.intersection(s["tags"])]
     if not eligible or (not gap and eligible[0][0] is not pairs[0][0]):
         return
@@ -1043,7 +1049,7 @@ def rank_phrase(db, model, phrase, text, ordered):
 
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
-           syntax_model=None, spelling_hint="", follow_case=True):
+           syntax_model=None, spelling_hint="", follow_case=True, separated=False):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     language = capitalization.language_rows(db, key, spelling_hint, context, requested_pos) if key == query else None
@@ -1320,6 +1326,12 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 if other.get("variant") == source and other.get("groups"):
                     share_scores(pos, pairs, other["groups"][0])
 
+    if separated:
+        # Start with explicitly separable senses. Other transitive readings
+        # can compete when there is enough sentence context to score them.
+        for pos, pairs in ordered:
+            pairs.sort(key=lambda pair: gap_priority(pos, pair[0]))
+        ordered.sort(key=lambda group: gap_priority(group[0], group[1][0][0]))
     if phrase_model and not selected_pos and ordered:
         rank_phrase(db, phrase_model, source, context, ordered)
     if split_object:
