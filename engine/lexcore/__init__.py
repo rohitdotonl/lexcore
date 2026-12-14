@@ -260,7 +260,7 @@ class LexCore:
                              grammar_weights=self.grammar_weights if context else None,
                              sense_model=self.sense_model, requested_pos=pos,
                              syntax_model=self.syntax_model, spelling_hint=query.strip(),
-                             span=span)
+                             span=span, cluster_ids=self._cluster_ids)
         result.update(version=VERSION)
         if not result.get("word"):
             return dict(result, match="missing", confidence="none")
@@ -310,7 +310,7 @@ class LexCore:
         )
         groups = [g for g in result["groups"] if not pos or g["pos"] == pos]
         parents = self._parent_readings(word) if fields is None or fields & {"parentDefinition", "displayDefinition"} else {}
-        clusters = self._cluster_ids(word) if fields is None or "clusterId" in fields else {}
+        clusters = self._cluster_ids(word) if context or fields is None or "clusterId" in fields else {}
         vocabulary.focus_examples(self.db, {"key": word, "groups": groups})
         for group in groups:
             senses = group["senses"]
@@ -321,11 +321,20 @@ class LexCore:
             group["senses"] = page
             group["regions"] = page[0]["regions"] if page else []
             for sense in page:
+                if sense["id"] in clusters:
+                    sense["clusterId"] = clusters[sense["id"]]
+            if group.get("alternativeId") and len(page) >= 3:
+                cluster = page[0].get("clusterId")
+                if cluster is not None and cluster == page[1].get("clusterId"):
+                    for candidate in page[2:]:
+                        if (candidate.get("clusterId") != cluster
+                                and contextual.close_readings(page[0], candidate, core.LOW_PRIORITY)):
+                            group["alternativeId"] = candidate["id"]
+                            break
+            for sense in page:
                 if (sense["source"] == "wiktionary" and not sense.get("sourceSpelling")
                         and not sense.get("inflection") and sense["id"] in parents):
                     sense["parentDefinition"] = parents[sense["id"]]
-                if sense["id"] in clusters:
-                    sense["clusterId"] = clusters[sense["id"]]
                 if linked := vocabulary.reference(self.db, word, group["pos"], sense):
                     sense["reference"] = linked
                     sense["summary"] = linked["definition"]

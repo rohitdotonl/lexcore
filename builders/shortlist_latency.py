@@ -17,16 +17,17 @@ def measure(engine, archive, forms=False):
     compare = contextual.extend_shortlist
     original = contextual.rank_sentence
 
-    def previous(predict, pairs, word, evidence, sentence):
+    def previous(predict, pairs, word, evidence, sentence, *args, **kwargs):
         if evidence == sentence:
-            return original(predict, pairs, word, evidence, sentence)
+            return original(predict, pairs, word, evidence, sentence, *args, **kwargs)
         refine = contextual.refine
 
         def four(*args, **kwargs):
-            return refine(*args, limit=4)
+            kwargs["limit"] = 4
+            return refine(*args, **kwargs)
 
         with patch.object(contextual, "refine", four):
-            return original(predict, pairs, word, evidence, sentence)
+            return original(predict, pairs, word, evidence, sentence, *args, **kwargs)
 
     engine.lookup("bank", context="I went to the bank.")
     for i, (word, pos, sentence, _, _) in enumerate(islice(cases(archive, "dev"), 80)):

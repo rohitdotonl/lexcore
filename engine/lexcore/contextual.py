@@ -104,22 +104,22 @@ def surface_form(word, evidence, original):
     return forms[0] if len(forms) == 1 else None
 
 
-def rank_sentence(predict, pairs, word, evidence, original, span=None):
+def rank_sentence(predict, pairs, word, evidence, original, span=None, clusters=None):
     """Keep explicit form links and use the reader's original verb tense."""
     if not pairs or pairs[0][0].get("inflection"):
         return False
     if span is not None:
         line = marked(word, original, span=span)
-        return refine_line(predict, pairs, line, limit=8)
+        return refine_line(predict, pairs, line, limit=8, clusters=clusters)
     if original == evidence:
-        return refine(predict, pairs, word, original)
+        return refine(predict, pairs, word, original, clusters=clusters)
     # sentence_form replaced one attested inflection. Preserve its spelling
     # in the model prompt. Keep a short list when the lexical evidence is strong.
     form = surface_form(word, evidence, original)
     if not form:
         return False
     clear = len(pairs) >= 2 and pairs[0][0]["contextScore"] - pairs[1][0]["contextScore"] >= 2
-    return refine(predict, pairs, form, original, limit=4 if clear else 8)
+    return refine(predict, pairs, form, original, limit=4 if clear else 8, clusters=clusters)
 
 
 def rescue_pos(predict, ordered, word, evidence, original, span=None, *, threshold=1.5):
@@ -191,12 +191,17 @@ def definitions(pairs):
     return options
 
 
-def extend_shortlist(predict, line, pairs, count, priors):
+def extend_shortlist(predict, line, pairs, count, priors, clusters=None):
     """Compare unscored definitions with both leaders in the same prompt."""
     # Keep a decisive result, using the same separation as the base-form preview.
     if count >= len(pairs) or pairs[0][0]["contextScore"] - pairs[1][0]["contextScore"] >= 12:
         return
-    candidates = pairs[:2] + pairs[count:count + 6]
+    overflow = pairs[count:]
+    if clusters:
+        represented = {clusters.get(s["id"]) for s, _ in pairs[:count]} - {None}
+        # Stable partition: keep unclustered readings eligible and preserve ties.
+        overflow.sort(key=lambda pair: clusters.get(pair[0]["id"]) in represented)
+    candidates = pairs[:2] + overflow[:6]
     options = definitions(candidates)
     if len(options) < 3:
         return
@@ -217,13 +222,13 @@ def extend_shortlist(predict, line, pairs, count, priors):
         pairs.sort(key=lambda pair: -pair[0]["contextScore"])
 
 
-def refine(predict, pairs, word, sentence, *, limit=8):
+def refine(predict, pairs, word, sentence, *, limit=8, clusters=None):
     if len(pairs) < 2:
         return False
-    return refine_line(predict, pairs, marked(word, sentence), limit=limit)
+    return refine_line(predict, pairs, marked(word, sentence), limit=limit, clusters=clusters)
 
 
-def refine_line(predict, pairs, line, *, limit=8):
+def refine_line(predict, pairs, line, *, limit=8, clusters=None):
     """Score a validated sentence with a single marked target span."""
     if len(pairs) < 2 or not line:
         return False
@@ -240,7 +245,7 @@ def refine_line(predict, pairs, line, *, limit=8):
         # A nonnegative adjustment keeps unscored tail readings behind the shortlist.
         sense["contextScore"] = round(sense["contextScore"] + 5 * (value - min(values[:-1])), 4)
     pairs.sort(key=lambda pair: -pair[0]["contextScore"])
-    extend_shortlist(predict, line, pairs, count, priors)
+    extend_shortlist(predict, line, pairs, count, priors, clusters)
     return True
 
 

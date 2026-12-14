@@ -1088,7 +1088,7 @@ def rank_phrase(db, model, phrase, text, ordered):
 
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
-           syntax_model=None, spelling_hint="", follow_case=True, separated=False, span=None):
+           syntax_model=None, spelling_hint="", follow_case=True, separated=False, span=None, cluster_ids=None):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     language = capitalization.language_rows(db, key, spelling_hint, context, requested_pos) if key == query else None
@@ -1201,7 +1201,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 db, normalized(typo[1]), False, context, model=model,
                 grammar_weights=grammar_weights, sense_model=sense_model,
                 syntax_model=syntax_model, requested_pos=requested_pos,
-                compare_spelling=compare_spelling,
+                compare_spelling=compare_spelling, cluster_ids=cluster_ids,
             )
             if corrected.get("word"):
                 return dict(corrected, query=query, correction=True, match="correction")
@@ -1357,11 +1357,14 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             model.refine_definitions(ordered, source, span_text, span=span)
         if sense_model is not None:
             selected = groups.get(requested_pos) if requested_pos else ordered[0][1]
-            ranked = (
-                contextual.rank_sentence(sense_model, selected, source, evidence, context, span=span)
-                if span is not None
-                else contextual.rank_sentence(sense_model, selected, source, evidence, context)
-            )
+            clusters = cluster_ids(source) if cluster_ids else None
+
+            def rank(pairs):
+                return contextual.rank_sentence(
+                    sense_model, pairs, source, evidence, context, span, clusters
+                )
+
+            ranked = rank(selected)
             uncertain_pos = not ranked or predicted is None or (pos_margin is not None and pos_margin < 1.5)
             if uncertain_pos and not requested_pos and len(ordered) >= 2:
                 threshold = 1.5 if not ranked else 2.5
@@ -1369,11 +1372,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                     sense_model, ordered, source, evidence, context, span=span, threshold=threshold
                 ):
                     selected = ordered[0][1]
-                    ranked = (
-                        contextual.rank_sentence(sense_model, selected, source, evidence, context, span=span)
-                        if span is not None
-                        else contextual.rank_sentence(sense_model, selected, source, evidence, context)
-                    )
+                    ranked = rank(selected)
             if ranked:
                 register.refine(sense_model, selected, source, evidence, LOW_PRIORITY)
                 if selected is groups.get("verb"):
@@ -1389,7 +1388,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             if paired:
                 other = lookup(db, partner, context=paired, exact=True, model=model,
                                grammar_weights=grammar_weights, compare_spelling=False,
-                               sense_model=sense_model, requested_pos=requested_pos, syntax_model=syntax_model)
+                               sense_model=sense_model, requested_pos=requested_pos, syntax_model=syntax_model,
+                               cluster_ids=cluster_ids)
                 if other.get("variant") == source and other.get("groups"):
                     share_scores(pos, pairs, other["groups"][0])
 
@@ -1430,7 +1430,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             if selected_pos or any(s["definition"] == context for g in groups.values() for s, _ in g):
                 prefer_name = False
             if prefer_name and context and sense_model is not None and name_pairs[0][0]["definition"] != context:
-                contextual.rank_sentence(sense_model, name_pairs, source, context, context)
+                contextual.rank_sentence(sense_model, name_pairs, source, context, context,
+                                         clusters=cluster_ids(source) if cluster_ids else None)
             ordered.insert(0 if prefer_name else len(ordered), ("name", name_pairs))
 
     ipa_lookup = {}

@@ -236,3 +236,13 @@ class ContextualTests(TestCase):
             teacher._query.assert_called_once()
 
 
+
+
+class ClusterShortlistTests(TestCase):
+    def test_prioritize_unrepresented_clusters_then_fill_in_order(self):
+        pairs = [(dict(id=i, definition=str(i), contextScore=10-i), i) for i in range(10)]
+        worker = Mock(side_effect=[[1, 1, 1, -1], None])
+        contextual.rank_sentence(worker, pairs, "lead", "They lead us.", "They lead us.",
+                                 clusters={0: "a", 2: "b", 3: "b", 5: "a", 7: "c"})
+        worker.assert_called_with("They *lead* us.", list("01467893"))
+        self.assertEqual([index for _, index in pairs], list(range(10)))

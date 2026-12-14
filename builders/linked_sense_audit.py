@@ -55,7 +55,7 @@ def experiment(reader, mode):
     """Keep dictionary IDs and evidence fixed. Only vary the prompt presented to the model."""
     original = contextual.rank_sentence
 
-    def rerank(model, pairs, word, evidence, context):
+    def rerank(model, pairs, word, evidence, context, *args, **kwargs):
         changes = []
         terms = ranking.tokens(context) - {word}
         try:
@@ -70,7 +70,7 @@ def experiment(reader, mode):
                     continue
                 changes.append((sense, text))
                 sense["definition"] = link["label"] + ": " + link["definition"]
-            return original(model, pairs, word, evidence, context)
+            return original(model, pairs, word, evidence, context, *args, **kwargs)
         finally:
             for sense, text in changes:
                 sense["definition"] = text
