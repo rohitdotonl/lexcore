@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import capitalization, contextual, defaults, pronunciation, syntax, vocabulary
+from . import capitalization, contextual, defaults, example_review, pronunciation, syntax, vocabulary
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -1169,6 +1169,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             and sum(item[0] == "wn" for item in supplements) == 1
             and sum(item[0] == "simple" for item in supplements) <= 1,
         )
+        example_review.apply(source, pos, senses)
         order(db, source, pos, senses, evidence, model)
     if not preferred_pos:
         hint = db.execute(

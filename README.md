@@ -226,25 +226,25 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 ### Study coverage
 
-When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 234 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
+When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 236 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
 
-The enriched dictionary includes 885 prewritten AI practice sentences for 295 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
+The enriched dictionary includes 891 prewritten AI practice sentences for 297 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
 
 The following results cover the **first reading of each of the 2,637 enriched study words**. They describe availability. The wider dictionary and later meanings can still lack examples. A definition question can be available even when an example is too short or too long for a sentence question.
 
 | Feature | Before the reading review | After |
 |---|---:|---:|
 | At least one example | 2,384 | 2,637 |
-| Three distinct examples | 1,088 | 1,311 |
+| Three distinct examples | 1,088 | 1,315 |
 | Sentence question | 1,892 | 2,637 |
 | Either type of question | 2,633 | 2,637 |
 | Explain simply | 267 | 337 |
 
-There are 2,630 definition questions. Of the 337 plain explanations, 288 are original AI paraphrases, 46 use Simple English and three use whole-definition rules. The first readings include 270 with AI practice examples.
+There are 2,630 definition questions. Of the 337 plain explanations, 288 are original AI paraphrases, 46 use Simple English and three use whole-definition rules. The first readings include 272 with AI practice examples.
 
-The latest review changed 77 first choices, including *commute* for travel to work and *decade* for ten years. Of the 526 previous gaps, 49 now use a suitable source sentence on the new first reading and nine use newly supplied sets of three practice examples. The remaining 468 use [study-only prompts](engine/lexcore/study_prompts.py) when source examples are fragments or otherwise unsuitable. These have `prompt.source="lexcore-ai"` and never replace entry examples or contribute to ranking. On the cleaned 2,500-sentence study audit, word-only matches rose from 666 to 681 and contextual matches stayed at 1,567.
+An earlier review changed 77 first choices, including *commute* for travel to work and *decade* for ten years. Of the 526 previous gaps, 49 now use a suitable source sentence on the new first reading and nine use newly supplied sets of three practice examples. The remaining 468 used [study-only prompts](engine/lexcore/study_prompts.py) when source examples are fragments or otherwise unsuitable. These have `prompt.source="lexcore-ai"` and never replace entry examples or contribute to ranking. On the cleaned 2,500-sentence study audit, word-only matches rose from 666 to 681 and contextual matches stayed at 1,567.
 
-Run `PYTHONPATH=engine python3 -m builders.prompt_audit` as an internal consistency check. With all optional models, the ranker agreed with 372/468 study-only targets and 646/885 entry examples on the first guess. The intended reading was among the first three in the leading category for 450 and 836 respectively. These AI-written cases are development material. Nearby meanings can overlap, and neither model agreement nor complete coverage establishes independent accuracy.
+Run `PYTHONPATH=engine python3 -m builders.prompt_audit` as an internal consistency check. Before the placement review, the ranker agreed with 372/468 study-only targets and 646/885 entry examples on the first guess. The intended reading was among the first three in the leading category for 450 and 836 respectively. These AI-written cases are development material. Nearby meanings can overlap, and neither model agreement nor complete coverage establishes independent accuracy.
 
 The example checks verify the intended sense ID, matching word, source and exact reconstruction from the blanked prompt. A separate model pass flagged possible mismatches for review. Matching a model prediction cannot certify editorial quality.
 
@@ -467,6 +467,15 @@ The [transfer audit](builders/unseen_audit.py) reserves 537 English words in the
 PYTHONPATH=engine python3 -m builders.unseen_audit WiC_dataset.zip MCL-WiC.zip dwug_en.zip
 ```
 
+On the first comparison, the enriched engine before and after example corrections matched 373 pairs (251/372 same and 122/165 different). Always answering “same” would get 372. The compact inventory experiment matched 427 (290 same and 137 different). It corrected 99 and lost 45 relative to the updated enriched reader. The paired bootstrap interval was +5.77 to +14.15 percentage points. Overlapping examples were masked on 441 compact and 262 enriched pairs. These words were held out from ranking-rule development. WiC draws on WordNet and the split has now been evaluated. Future use is a regression check.
+
+On DWUG the compact experiment matched 5,037 related and 5,575 distinct pairs, or 69.16% balanced accuracy. It recognised more related pairs while losing 1,088 distinct matches against the enriched baseline above. The experiment remains outside normal lookup.
+
+```sh
+PYTHONPATH=engine python3 -m builders.inventory_audit /path/to/compact transfer WiC_dataset.zip --mcl MCL-WiC.zip --dwug dwug_en.zip
+PYTHONPATH=engine python3 -m builders.inventory_audit /path/to/compact dwug dwug_en.zip
+```
+
 ### Wikipedia contexts
 
 We used [CoarseWSD-20 by Loureiro, Rezaee, Pilehvar and Camacho-Collados](https://github.com/danlou/bert-disambiguation) for a separate grouping check. Download the [pinned archive](https://codeload.github.com/danlou/bert-disambiguation/zip/d8728bc5f0bbd2a14cdeb19aa71844fb89a31cb6) locally. No sentences are bundled.
@@ -508,6 +517,21 @@ Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local
 ### How the sentence ranker works
 
 ### Example quality and current evaluation
+
+The enriched dictionary now places the example about advancing to the next round under making progress. The example about a nuclear family appears under the family meaning. The imported text and source stay intact. Looking up *waist* alone opens on the human body and *evolution* opens on gradual change.
+
+The [placement audit](builders/placement_audit.py) found 6,505 Simple English example placements on alphabetic headwords. For 5,302 with competing readings, it hid all Simple English examples plus matches to the target sentence. It flagged 659 when another reading led by at least 17 internal score units. This threshold prioritises review. It does not measure confidence. AI-assisted editorial review including related entries produced [344 placement corrections](engine/lexcore/reviewed_links.py) across 276 words, moving 304 and suppressing 40. We also removed 64 mismatched learner gloss links. Tests check every affected ID and source. The decisions have no independent editorial validation.
+
+Two newly available source sentences replaced fallback prompts. One new study-only prompt brings the total to 467. Two meanings gained three AI examples each. Run the following checks with an enriched installation and the optional models.
+
+```sh
+PYTHONPATH=engine python3 -m builders.placement_audit --original
+PYTHONPATH=engine python3 -m builders.placement_regression
+PYTHONPATH=engine python3 -m builders.placement_regression --bucket 0
+PYTHONPATH=engine python3 -m builders.placement_regression --bucket 1
+```
+
+The regression check keeps the prior example assignments as reference answers, including imperfect labels. Against [42bfb1d](https://github.com/rohitdotonl/lexcore/tree/42bfb1d), exact matches changed from 7,378 to 7,375 of 10,786 reserved examples and from 1,573 to 1,572 of 2,500 study examples. UK and US scores held at 302 and 298 of 439, with 294 correct in both spellings. WiC development changed from 454 to 453 of 638 and MCL-WiC held at 758 of 1,000. The separate 537-word check stayed at 373. The benefit is better example placement. These results show no gain in contextual accuracy.
 
 Run `PYTHONPATH=engine python3 -m builders.example_audit` to inspect the local sources. Of 752,839 raw example rows, 3,240 were editorial metadata on 2,837 headwords, including 1,424 citation pointers and 31 standalone URLs. Another 3,674 rows were relation annotations. These counts include previously filtered labels. The reader keeps genuine uses of a URL in a sentence. Installation rebuilds the local grammar weights once to exclude metadata and relation labels from training.
 

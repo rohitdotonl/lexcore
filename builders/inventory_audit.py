@@ -5,7 +5,7 @@ from pathlib import Path
 from random import Random
 
 from lexcore import LexCore, contextual, core
-from . import dwug_audit, mcl_audit, wic_audit
+from . import dwug_audit, mcl_audit, unseen_audit, wic_audit
 
 
 class CompactReader:
@@ -66,15 +66,21 @@ def compare(engine, alternate, rows):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("compact", type=Path)
-    parser.add_argument("dataset", choices=("wic", "mcl", "dwug"))
+    parser.add_argument("dataset", choices=("wic", "mcl", "dwug", "transfer"))
     parser.add_argument("archive", type=Path)
+    parser.add_argument("--mcl", type=Path)
+    parser.add_argument("--dwug", type=Path)
     args = parser.parse_args()
+    if args.dataset == "transfer" and not (args.mcl and args.dwug):
+        parser.error("Transfer needs the WiC archive plus --mcl and --dwug")
     with LexCore() as engine, LexCore(args.compact.resolve(), use_senses=False) as compact:
         if not engine.sense_model or engine.data_profile != "enriched" or compact.data_profile != "oewn":
             parser.error("Supply an enriched installation with --senses and a separate compact build")
         alternate = CompactReader(engine, compact)
         if args.dataset == "dwug":
             print(dict(dwug_audit.audit(alternate, args.archive)))
+        elif args.dataset == "transfer":
+            print(compare(engine, alternate, unseen_audit.cases(engine, args.archive, args.mcl, args.dwug)))
         else:
             module = wic_audit if args.dataset == "wic" else mcl_audit
             print(compare(engine, alternate, module.cases(args.archive, "dev")))

@@ -2,6 +2,16 @@
 
 # Keep these separate from ranking evidence and held-out examples.
 PRACTICE = {
+    "6d3760f8d7e7813186cf70f7": ("secondary", (
+        "Safety comes first, and cost is a secondary concern.",
+        "She played a secondary role in the negotiations.",
+        "For most passengers, speed was secondary to comfort.",
+    )),
+    "71f29b892c3809c7ea2c63c0": ("territory", (
+        "The river runs through a vast territory of forests and grassland.",
+        "Their maps covered only the northern part of the territory.",
+        "The expedition crossed unfamiliar territory on foot.",
+    )),
     "ef8ff7696fad464667b052fc": ("citation", (
         "Each citation includes the author and year of publication.",
         "The last citation in the bibliography refers to a newspaper article.",

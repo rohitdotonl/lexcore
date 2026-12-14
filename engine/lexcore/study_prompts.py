@@ -1,13 +1,13 @@
 """AI-written fallback sentences for practice only, keyed by exact sense ID."""
 
 PROMPTS = {
+    "c89ec3c883702a77807572b8": ("coarse", "The coarse wool scratched my neck."),
     "64386344e94a67b73b863891": ("aboriginal", "The survey distinguishes aboriginal plant species from recent introductions."),
     "ca7ccb057cb016781b8c6325": ("abstraction", "Justice seemed like an abstraction until the dispute affected her family."),
     "b7b3e90f37326758652af3ae": ("abundantly", "Wild garlic grows abundantly in these woods each spring."),
     "d46ff2897a2510d83a1e6d8f": ("acidic", "The soil was too acidic for the beans to thrive."),
     "71bb8c39322d140b7dddba66": ("adept", "Meera is adept at spotting mistakes in long accounts."),
     "54c3bc43c6d8e2d7124605c3": ("adjoining", "A narrow door led into the adjoining room."),
-    "42827dbf376c725db9fbaa77": ("advance", "Her findings could advance our understanding of memory."),
     "51d526c33a4dd7c416e9c1be": ("advantageous", "An early start would be advantageous in this heat."),
     "771b478ac28f2999e76c5937": ("adventurous", "My adventurous sister volunteered to explore the cave."),
     "ea65f91f451afefae0d6bb89": ("aggressively", "The driver swerved aggressively into our lane."),
@@ -232,7 +232,6 @@ PROMPTS = {
     "1eb3d0369e5775c7062d8c18": ("legislator", "The legislator proposed a new bill."),
     "dd0d8a1444779af6d5d98cdb": ("legitimate", "The company obtained permission through legitimate channels."),
     "40217493b48f406bc9a82544": ("lifetime", "She published only one novel in her lifetime."),
-    "b743daf07595a6393cc60b2d": ("lighten", "Pale curtains will lighten the room."),
     "b6825435d9895aac7ced5541": ("lucrative", "The firm secured a lucrative contract."),
     "b385941ec7c1847007f2e096": ("luxury", "A private balcony was a luxury we could live without."),
     "46a9665edc8df50c5e305e84": ("magnetic", "The compass needle responds to a magnetic field."),

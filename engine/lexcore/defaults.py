@@ -8,6 +8,8 @@ order intact. Never use these preferences to rank a supplied sentence.
 from .ranking import identifier
 
 FIRST = {
+    "evolution": ("noun", "947db41454c87bdd95915068"),
+    "waist": ("noun", "4d9672dcc8595ba1e9ccee02"),
     "august": ("adj", "cc8de0d61f09036e59267f75"),
     "may": ("verb", "3d44a63b4a286085b2d9f566"),
     "abstraction": ("noun", "ca7ccb057cb016781b8c6325"),
