@@ -2,7 +2,7 @@
 import re
 
 from .ranking import identifier
-from .paraphrases import PARAPHRASES
+from .paraphrases import PARAPHRASES, REFERENCE_IDS
 
 # A new or edited source pair must be checked again, even for the same word.
 SIMPLE_PAIRS = {
@@ -311,7 +311,12 @@ def repeats_headword(word, text):
 
 
 def explanation(sense, pos, word=""):
-    if sense.get("inflection") or sense.get("reference"):
+    if sense.get("inflection"):
+        return None
+    target = REFERENCE_IDS.get(sense["id"])
+    if target or sense.get("reference"):
+        if target and (sense.get("reference") or {}).get("id") == target:
+            return {"text": PARAPHRASES[sense["id"]][1], "source": "lexcore-ai"}
         return None
     if item := PARAPHRASES.get(sense["id"]):
         return {"text": item[1], "source": "lexcore-ai"}

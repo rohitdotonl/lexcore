@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 from lexcore import LexCore
-from lexcore.explanations import PARAPHRASES, explanation, simplify
+from lexcore.explanations import PARAPHRASES, circular, explanation, simplify
 from builders.explanations import useful
 
 
@@ -63,6 +64,7 @@ class ExplanationTest(unittest.TestCase):
                         self.assertIsNone(explanation(dict(sense, id="edited", definition="New."), group["pos"]))
                         self.assertNotEqual(aid["text"], sense["definition"])
                         self.assertNotIn(word, aid["text"].lower().split())
+                        self.assertFalse(circular(word, aid["text"]))
         self.assertCountEqual(found, list(PARAPHRASES))
 
     def test_circular_recall_cue_credits_its_actual_source(self):
@@ -88,6 +90,13 @@ class ExplanationTest(unittest.TestCase):
         projected = engine.lookup("resilient", fields=["definition"])["groups"][0]["senses"][0]
         self.assertEqual(set(projected), {"definition", "id"})
 
+    def test_synonym_needs_both_readings(self):
+        engine = self.enriched()
+        sense = engine.lookup("misfortune")["groups"][0]["senses"][0]
+        self.assertEqual(sense["explanation"]["source"], "lexcore-ai")
+        for ref in (None, dict(sense["reference"], id="edited")):
+            self.assertIsNone(explanation(dict(sense, reference=ref), "noun"))
+
     def test_changed_pairs_never_inherit_approval(self):
         engine = self.enriched()
         sense = engine.lookup("ignorance")["groups"][0]["senses"][0]
@@ -95,7 +104,12 @@ class ExplanationTest(unittest.TestCase):
         for edit in (dict(learnerDefinition="A different gloss."), dict(id="other"),
                      dict(inflection=True), dict(reference={"definition": "Other."})):
             self.assertIsNone(explanation(dict(sense, **edit), "noun"))
-        waist = engine.lookup("waist")["groups"][0]["senses"][0]
+        reading = engine.lookup("waist")["groups"][0]["senses"][0]
+        self.assertEqual(reading["explanation"]["source"], "lexcore-ai")
+        # The raw learner match must still be rejected without our paraphrase.
+        with patch.dict(PARAPHRASES):
+            del PARAPHRASES[reading["id"]]
+            waist = engine.lookup("waist")["groups"][0]["senses"][0]
         self.assertNotIn("explanation", waist)
 
 

@@ -267,9 +267,13 @@ The following results cover the **first reading of each of the 2,637 enriched st
 | Three distinct examples | 1,088 | 1,438 |
 | Sentence question | 1,892 | 2,637 |
 | Either type of question | 2,633 | 2,637 |
-| Explain simply | 267 | 1,437 |
+| Explain simply | 267 | 2,623 |
 
-There are 2,630 definition questions. Of the 1,437 plain explanations (54.5%), 1,304 are original AI paraphrases, 119 use Simple English and 14 use whole-definition rules. Adding 400 paraphrases raised coverage from 421 to 823 because *saving* and *provision* share their first readings with *savings* and *provisions* respectively. A further 614 sense-specific explanations brought the total to 1,437. The first readings include 273 with AI practice examples.
+There are 2,633 definition questions and 273 first readings with AI practice examples. Plain explanations cover 2,623 of 2,637 first readings (99.5%). Of these, 2,490 use original AI paraphrases, 119 use Simple English and 14 use whole-definition rules. The remaining 14 point to other spellings, forms or shortened names. All eligible study readings have explanations.
+
+Wave 4 raised study coverage from 1,437 by adding 1,185 paraphrases. *Nerve* and *nerves* share a reading. For *cordon*, *geological* and *misfortune*, the synonym and its linked sense must both match their reviewed IDs. Another 500 paraphrases cover non-study first readings. We took alphabetic lowercase headwords without an explanation, excluding names, inflections and form references, with definitions of at least 12 words. Sorting by descending Zipf score (at least 4.5) and then alphabetically gave a cutoff of 4.78.
+
+Run `PYTHONPATH=engine python3 -m builders.polish_audit` for a read-only report. The clean modern example count (2,390 of 2,637) uses the display checks across all examples on each first reading. A sentence must start with a capital, end with punctuation, contain 6–22 words and at most 160 characters, and pass the readability filters for older language and formatting. This estimates readability without dating the examples or counting separate study prompts. The audit also checks low-priority tags on exact alphabetic headwords at Zipf 4.0 or above, counts default overrides and confused pairs, and reports indexed words and senses when the cluster database is installed.
 
 An earlier review changed 77 first choices, including *commute* for travel to work and *decade* for ten years. Of the 526 previous gaps, 49 now use a suitable source sentence on the new first reading and nine use newly supplied sets of three practice examples. The remaining 468 used [study-only prompts](engine/lexcore/study_prompts.py) when source examples are fragments or otherwise unsuitable. These have `prompt.source="lexcore-ai"` and never replace entry examples or contribute to ranking. On the cleaned 2,500-sentence study audit, word-only matches rose from 666 to 681 and contextual matches stayed at 1,567.
 
@@ -691,7 +695,7 @@ The rule pass now distinguishes possibility from impossibility, preserves the fu
 
 Reproduce the last row with `PYTHONPATH=engine python3 -m builders.frame_audit`. For a review queue, run `PYTHONPATH=engine python3 -m builders.explanations` or add `--all` to scan supplemented entries. The queue checks length, overlap, uncommon words and qualifications. It never approves a pair. Compare both meanings, grammar, scope and examples before accepting a fingerprint.
 
-Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local review list. It flags definitions with one or two content words that share a long prefix with the headword. On the enriched study list, it flagged 150 first definitions. Of those, 142 now have a plain recall clue, one has an explanation with similar wording and seven have no explanation. The AI-written clues are tied to specific readings. They were compared with the source wording and nearby meanings using AI. Broad definitions can still lose nuance. For example, *collaboration* gives the clue “Working together on something.” Shared letters can be coincidental, and the test can miss related words with different spellings. No independent reviewer has assessed comprehension.
+Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local review list. It flags definitions with one or two content words that share a long prefix with the headword. On the enriched study list, it flagged 130 first definitions. Of those, 129 have a plain alternative and one has an explanation with similar wording. The AI-written clues are tied to specific readings. They were compared with the source wording and nearby meanings using AI. Broad definitions can still lose nuance. For example, *collaboration* gives the clue “Working together on something.” Shared letters can be coincidental, and the test can miss related words with different spellings. No independent reviewer has assessed comprehension.
 
 ### How the sentence ranker works
 
@@ -1071,7 +1075,7 @@ First check whether the requested word, inflection or expression resolves, then 
 Review the two sentences independently with definitions in random order and predictions hidden. Allow multiple defensible answers, insufficient context and missing meanings. Count ranking errors separately from overlapping definitions. Include correctly distinguished pairs as controls. Keep AI pilots separate from independent evaluation and retain exact-ID scores. Test broad changes on development words first. Require gains on fresh headwords and check lost distinctions, British and American results and response time before adopting a new ranking strategy. Report narrow fixes separately.
 
 1. Collect independent, rights-cleared test sentences, split by headword before tuning and report British and American results separately.
-2. Measure wrong-sense explanations and lost qualifications on a blind sample alongside coverage. Expand paraphrases where the study list has gaps.
+2. Measure wrong-sense explanations and lost qualifications on a blind sample alongside coverage. Review later meanings and common words beyond the study list.
 3. Compare sense alignment, phrase recognition, ranking and confidence against the frozen baseline. Report top-five reverse search recall, exact sense accuracy, runtime and size separately.
 4. Extend audits to register, collocations, synonym distinctions and example relevance. Keep everyday lookups offline and the installed data under 2 GB.
 
