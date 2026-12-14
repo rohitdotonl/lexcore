@@ -55,3 +55,22 @@ Use `python3 install.py --full --syntax` for a grammar upgrade without downloadi
 If the sense graph is present, `--syntax` and `--senses` also derive `senses/register.json` locally from the enriched dictionary. Run `PYTHONPATH=engine python3 -m builders.register` with `DICTIONARY_DATA` set to a separate stage to reproduce just this step. The builder omits the study list and reserved headwords, deduplicates sentences and uses all eligible archaic and obsolete examples plus a deterministic subsample of others. It fits six passes of logistic regression with 7,375 retained features on the tested build. The file includes the source index signature. Missing, malformed or mismatched weights disable this step. No searches, bookmarks or history enter training. Keep derived coefficients outside Git with the dictionary attribution and share-alike notice.
 
 By default `LexCore(use_senses=False)` disables both optional steps. Pass `use_syntax=True` alongside it to isolate the new grammatical model. Use `LexCore(use_syntax=False)` to keep only the optional definition comparison. The part-of-speech audit disables the definition step on both sides since it operates after the category decision.
+
+## Spelling index storage
+
+The full and compact builders use the pair of columns in each of `grams`, `edits` and `joined` as its primary key in a SQLite `WITHOUT ROWID` table. A set of distinct trigrams or deletions is generated per vocabulary ID. The joined forms preserve each original word alongside its folded spelling. The query interface is unchanged. For installations with a verified local `public.sha256` receipt, the installer packs a staged copy once and publishes the checked metadata and updated receipt together. A duplicate pair fails the upgrade. Externally pinned stage files keep their original checksums.
+
+To compare two builds, keep both metadata files outside Git and run
+
+```sh
+PYTHONPATH=engine python3 -m builders.packing_audit OLD/metadata.sqlite3 NEW/metadata.sqlite3
+```
+
+The audit compares the three pair streams in sorted order and the ranked corrections for 300 seeded one-letter deletions per profile. The order of the two readers alternates. Each timing pair gives median and 95th percentile milliseconds on a Linux ARM64 laptop with concurrent evaluation.
+
+| Profile | Metadata bytes before → after | Pairs matched | Identical corrections | Time before → after |
+|---|---:|---:|---:|---|
+| Full | 249,675,776 → 122,851,328 | 6,106,040 | 300 / 300 | 4.32, 13.43 → 4.34, 13.27 |
+| Compact | 84,402,176 → 38,420,480 | 2,189,360 | 300 / 300 | 2.69, 5.57 → 2.73, 5.59 |
+
+These measurements compare staged upgrades to their original databases. File sizes depend on SQLite and source versions. Suggestions matching the original list establish consistency on these inputs. They do not measure the linguistic accuracy of corrections.

@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/rohitdotonl/lexcore/main/install.sh
 
 The [installer](install.sh) downloads LexCore from GitHub and builds the indexes on your computer.
 
-A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The three finished indexes use about 916 MB, including the offline search index. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
+A fresh install downloads about 606 MB from 14 source files and takes several minutes. Allow 2 GB of free space during setup. The three finished indexes use about 789 MB, including the offline search index. The full builder caps the indexes at 1.9 GB to leave 100 MB of the 2 GB installation budget for code, voices and cached audio. The installer verifies every source against a pinned SHA-256 checksum and removes the temporary files after building.
 
 For optional offline semantic ranking, replace `| bash` in the install command with `| bash -s -- --semantic`. This downloads about 31 MB of pinned [MinishLab English embeddings](https://huggingface.co/minishlab/potion-base-8M) and builds a local search index. Allow about 42 MiB of additional disk space for the full edition or 35 MiB for compact. Once installed, ordinary updates reuse the model. No account, hosted inference or API key is required.
 
@@ -26,7 +26,7 @@ For closer distinctions between meanings, use `| bash -s -- --senses` instead. T
 
 The extra model compares competing definitions when you supply a sentence. It starts on the first eligible lookup and runs locally on the CPU. A plain word search skips it. It can still pick the wrong meaning, so other readings remain available. If the model cannot load, ordinary ranking continues.
 
-Run the same command to update the code and verify your existing indexes. The first update from an older search index rebuilds it locally. If vectors are installed, it also regenerates their search codes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 160 MiB).
+Run the same command to update the code and verify your existing indexes. The first update of an older locally built dictionary packs the spelling tables offline. Allow 500 MB of temporary free space. This saves about 127 MB in the full dictionary and 46 MB in the compact edition. The first update from an older search index rebuilds it locally. If vectors are installed, it also regenerates their search codes. To upgrade an older compact installation, replace `| bash` with `| bash -s -- --full` in the command above. For a smaller first install, use `| bash -s -- --compact` for Open English Wordnet alone (about 116 MiB).
 
 Try your first lookup with `/usr/bin/python3 -m lexcore lookup dictionary --limit 1`. Add `$HOME/.local/bin` to PATH for the shorter `lexcore` command.
 
@@ -41,7 +41,7 @@ Fresh full builds include parent definitions. On an existing full installation, 
 | | Compact | Full (default) |
 | --- | --- | --- |
 | Distinct words and expressions | 126,570 | 1,374,256 |
-| Approximate local footprint | 160 MiB | 836 MiB |
+| Approximate local footprint | 116 MiB | 752 MiB |
 | Definitions, synonyms, examples, spelling suggestions and IPA | Where available | Where available |
 | Additional idioms, CEFR levels, word frequencies and recorded pronunciation links | Unavailable | Where available |
 

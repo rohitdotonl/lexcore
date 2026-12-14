@@ -97,6 +97,15 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None, 
             extras = ("parents.sqlite3",) if full else ()
             publish(candidate, data, (*names, "discovery.sqlite3", *extras, manifest.name))
     else:
+        if manifest.exists() and not stage:
+            from builders import packing
+            with TemporaryDirectory(dir=data) as folder:
+                candidate = Path(folder)
+                if packing.prepare(data / names[1], candidate / names[1]):
+                    receipt = candidate / manifest.name
+                    receipt.write_text(f"{expected[names[0]]}  {names[0]}\n"
+                                       f"{checksum(candidate / names[1])}  {names[1]}\n")
+                    publish(candidate, data, (names[1], manifest.name))
         discovery.build(data)
     from builders import grammar
     grammar.build(data)

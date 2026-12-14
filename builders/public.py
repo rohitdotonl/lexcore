@@ -112,13 +112,12 @@ def metadata(db):
         CREATE TABLE meta.counts(word TEXT, pos TEXT, gloss TEXT, count INTEGER);
         CREATE TABLE meta.exceptions(form TEXT, lemma TEXT, pos TEXT);
         CREATE TABLE meta.vocab(id INTEGER PRIMARY KEY,word TEXT UNIQUE,score INTEGER,phone TEXT);
-        CREATE TABLE meta.grams(gram TEXT,id INTEGER);
-        CREATE TABLE meta.edits(short TEXT,id INTEGER);
-        CREATE TABLE meta.joined(fold TEXT,word TEXT);
+        CREATE TABLE meta.grams(gram TEXT,id INTEGER,PRIMARY KEY(gram,id)) WITHOUT ROWID;
+        CREATE TABLE meta.edits(short TEXT,id INTEGER,PRIMARY KEY(short,id)) WITHOUT ROWID;
+        CREATE TABLE meta.joined(fold TEXT,word TEXT,PRIMARY KEY(fold,word)) WITHOUT ROWID;
         CREATE TABLE meta.provenance(name TEXT PRIMARY KEY,checksum TEXT);
         INSERT INTO meta.joined SELECT replace(replace(key,' ',''),'-',''),key
             FROM usage_hints WHERE instr(key,' ') OR instr(key,'-') ORDER BY key;
-        CREATE INDEX meta.by_fold ON joined(fold);
         PRAGMA meta.user_version=1;
     """)
     db.execute("INSERT INTO meta.provenance VALUES(?,?)", (URL, SHA))
@@ -131,8 +130,6 @@ def metadata(db):
                            ((w, i) for w in sorted(deletions(word))))
     db.executescript("""
         CREATE INDEX meta.by_phone ON vocab(phone);
-        CREATE INDEX meta.by_gram ON grams(gram,id);
-        CREATE INDEX meta.by_edit ON edits(short,id);
     """)
 
 
@@ -164,6 +161,7 @@ def build(directory, archive=None):
             populate(db, archive)
             metadata(db)
             db.commit()
+            db.execute("VACUUM meta")
         with LexCore(stage) as engine:
             for schema in ("main", "meta"):
                 if engine.db.execute(f"PRAGMA {schema}.integrity_check").fetchall() != [("ok",)]:

@@ -61,9 +61,9 @@ def build(base, inputs, target, *, populate_hints=False):
     create table ipa(word text,region text,ipa text,primary key(word,region)) without rowid;
     create table counts(word text,pos text,gloss text,count integer);
     create table vocab(id integer primary key,word text unique,score integer,phone text);
-    create table grams(gram text,id integer);
-    create table edits(short text,id integer);
-    create table joined(fold text,word text);
+    create table grams(gram text,id integer,primary key(gram,id)) without rowid;
+    create table edits(short text,id integer,primary key(short,id)) without rowid;
+    create table joined(fold text,word text,primary key(fold,word)) without rowid;
     create table exceptions(form text,lemma text,pos text,primary key(form,lemma,pos)) without rowid;
     create table provenance(name text primary key,checksum text) without rowid;
     """)
@@ -137,7 +137,6 @@ def build(base, inputs, target, *, populate_hints=False):
     db.execute(
         "insert into joined select replace(replace(key,' ',''),'-',''),key from lex.entries where instr(key,' ') or instr(key,'-') group by key order by key"
     )
-    db.execute("create index by_fold on joined(fold)")
     db.execute("""insert into vocab(word,score) select key,coalesce(zipf,200) from
          (select word as key from frequency where zipf>=285 union select key from lex.usage_hints union select distinct key from lex.entries where instr(key,' ')>0)
          left join frequency on key=word where length(key)<=60 and exists(select 1 from lex.entries e where e.key=key)
@@ -150,9 +149,7 @@ def build(base, inputs, target, *, populate_hints=False):
                 "insert into edits values(?,?)",
                 ((w, i) for w in sorted(deletions(word))),
             )
-    db.executescript(
-        "create index by_phone on vocab(phone);create index by_gram on grams(gram,id);create index by_edit on edits(short,id);"
-    )
+    db.execute("create index by_phone on vocab(phone)")
     for f in sorted(inputs.iterdir()):
         if f.name.endswith((".zip", ".gz", ".csv", ".txt", ".json", ".bz2", ".jsonl")):
             with f.open("rb") as stream:
@@ -162,6 +159,8 @@ def build(base, inputs, target, *, populate_hints=False):
                 (f.name, digest),
             )
     db.execute("pragma user_version=1")
+    db.commit()
+    db.execute("vacuum main")
     db.execute("analyze main")
     db.commit()
     for t in ("frequency", "levels", "ipa", "counts", "vocab", "exceptions"):
