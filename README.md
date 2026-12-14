@@ -180,6 +180,12 @@ const {results} = await dictionary.reverse("study of birds")
 const card = await dictionary.study(results[0].word)
 ```
 
+### Look up selected text
+
+Web readers can call `await dictionary.lookupSelection(document)` from a lookup button or shortcut before focus changes. The helper reads a single ordinary text selection and nearby text in its block. It passes the exact occurrence as a Unicode character span, even when a word repeats. It returns `null` for unsupported selections, including form fields and editable text. Mark other sensitive regions with `data-lexcore-private`. Use a local request bridge for private or offline reading. There are no background selection listeners.
+
+For native or EPUB reader bridges that already know the selected UTF-16 offsets, call `selectionRequest(text, start, end)` from the same module on a permitted block. The end is exclusive. Pass the returned query and options to the client. With only a word, call `dictionary.lookup(word)`. The [Linux Chromium action](clients/chromium/README.md) provides an optional popup. The Python engine never reads screen or clipboard contents itself.
+
 The optional `lookupProgressively` iterator yields the preview first. Break out of the loop after that result to skip the fallback. Continuing requests a final result only when needed. This requires a worker that supports `preview`.
 
 ```js

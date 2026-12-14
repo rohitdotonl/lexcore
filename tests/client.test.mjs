@@ -51,3 +51,23 @@ test("progressive lookup requests refinement only on demand", async () => {
     }
     assert.equal(jobs.length, 4)
 })
+
+import {selectionRequest} from "../clients/lexcore.mjs"
+
+test("selection offsets identify the second reading after non-BMP text", () => {
+    const text = "🌿 We saw the bank on the river bank yesterday."
+    const i = text.lastIndexOf("bank")
+    assert.deepEqual(selectionRequest(text, i, i + 5), {query:"bank", context:text, span:[31,35]})
+})
+
+test("selections are bounded, paragraph-local and optional", async () => {
+    const text = "private\nWe sat by the river bank. Next sentence.\nsecret"
+    const i = text.indexOf("bank")
+    assert.deepEqual(selectionRequest(text, i, i+4),
+        {query:"bank", context:"We sat by the river bank.", span:[20,24]})
+    assert.deepEqual(selectionRequest("book",0,4), {query:"book"})
+    assert.equal(selectionRequest(text,-1,4), null)
+    assert.equal(selectionRequest("a".repeat(81),0,81), null)
+    const client = lexCore(() => assert.fail("no selection must send nothing"))
+    assert.equal(await client.lookupSelection(), null)
+})
