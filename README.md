@@ -379,6 +379,23 @@ PYTHONPATH=engine python3 -m builders.sense_audit --bucket 0 --replay
 PYTHONPATH=engine python3 -m builders.sense_audit --bucket 1 --replay
 ```
 
+### Learning the weights of existing clues
+
+We tested whether learning the relative weight of model scores, lexical evidence, grammar labels, word overlap and position would improve ranking. The experiment stayed outside the installed engine. On the fixed checks it gained five reserved answers, lost seven study answers and lost ground in both spelling groups.
+
+| Fixed check | Shipped at 41f5879 | Experimental |
+|---|---:|---:|
+| Reserved examples | 7,375 / 10,786 | 7,380 / 10,786 |
+| Study sentences | 1,572 / 2,500 | 1,565 / 2,500 |
+| UK spelling | 302 / 439 | 301 / 439 |
+| US spelling | 298 / 439 | 296 / 439 |
+| WiC development | 453 / 638 | 452 / 638 |
+| English MCL-WiC development | 758 / 1,000 | 761 / 1,000 |
+
+The local trial started with 27,149 source examples from the dictionary. We excluded study and external evaluation headwords, repeated sentences and the two reserved grammar buckets. Each headword supplied at most four readings. We masked the example and supplied its grammatical category. For fitting and the internal check, we used cases with one successful model comparison where the target appeared among the scored choices. That restriction makes these cases easier than general lookup. The fixed checks above retain their original denominators.
+
+We fitted regularised softmax weights on 17,334 cases from grammar hash buckets 4–9, used 2,970 cases from bucket 3 for development and kept bucket 2 separate. On that last group the result changed from 2,184 to 2,191 correct out of 2,877, with 28 gains and 21 losses. The paired 95% bootstrap interval for the change was −0.28 to +0.75 percentage points over 1,969 headwords. This is an exploratory measurement. The local fit and its weights are not distributed. The [fixed reference checks](#example-quality-and-current-evaluation) reproduce the shipped baseline.
+
 ### Short forms and competing meanings
 
 The [linked sense check](builders/linked_sense_audit.py) covers 1,097 alphabetic headwords in the enriched installation. It scans for entries containing short forms or synonym links. In a grammatical category with at least one resolved link and a competing reading, it takes the first eligible source sentence per sense. It excludes shared examples, inflections and AI examples, hides the target sentence, supplies the part of speech and checks the first ID. The dictionary supplies the labels, so inaccurate source assignments and overlapping meanings can affect the results.
