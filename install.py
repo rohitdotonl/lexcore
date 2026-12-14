@@ -45,7 +45,7 @@ def publish(directory, data, files):
         raise
 
 
-def install(stage=None, *, public=False, archive=None, full=False, inputs=None, semantic=False, senses=False):
+def install(stage=None, *, public=False, archive=None, full=False, inputs=None, semantic=False, senses=False, syntax=False):
     if not site.ENABLE_USER_SITE:
         raise SystemExit("Use the system Python with user packages enabled.")
     data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "dictionary"
@@ -98,17 +98,20 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None, 
         discovery.build(data)
     from builders import grammar
     grammar.build(data)
-    if senses:
+    if syntax or senses:
         from lexcore import LexCore
         with LexCore(data) as reader:
             if reader.data_profile == "oewn":
-                raise ValueError("Use --full --senses to upgrade compact data")
+                raise ValueError("Upgrade compact data with --full to use the syntax model")
     if semantic or senses or (data / "semantic/signature").is_file():
         from builders.semantic import build as build_semantic
         build_semantic(data, inputs if semantic or senses else None)
     if senses:
         from builders.senses import build as build_senses
         build_senses(data, inputs)
+    if syntax or senses:
+        from builders.syntax import build as build_syntax
+        build_syntax(data, inputs)
     copy_notices(data)
     for path in (ROOT / "docs/sources").glob("*.txt"):
         if path.is_file():
@@ -139,16 +142,17 @@ if __name__ == "__main__":
     mode.add_argument("--auto", action="store_true", help="Build enriched data on first installation")
     parser.add_argument("--archive", type=Path, help="Local OEWN .xml.gz for --compact")
     parser.add_argument("--semantic", action="store_true", help="Install offline English vectors")
+    parser.add_argument("--syntax", action="store_true", help="Fit the lightweight English syntax model")
     parser.add_argument("--senses", action="store_true", help="Include vectors and the offline English sense model")
-    parser.add_argument("--inputs", type=Path, help="Local source directory for --full, --semantic or --senses")
+    parser.add_argument("--inputs", type=Path, help="Local source directory for --full, --semantic, --syntax or --senses")
     args = parser.parse_args()
     if args.stage and (args.auto or args.public or args.full):
         parser.error("Use one data source at a time")
-    if (args.archive and not args.public) or (args.inputs and not (args.full or args.semantic or args.senses)):
-        parser.error("Use --archive with --compact or --inputs with --full, --semantic or --senses")
-    if args.senses and args.public:
-        parser.error("--senses requires enriched data")
-    if args.senses and not args.stage:
+    if (args.archive and not args.public) or (args.inputs and not (args.full or args.semantic or args.syntax or args.senses)):
+        parser.error("Use --archive with --compact or --inputs with --full, --semantic, --syntax or --senses")
+    if (args.syntax or args.senses) and args.public:
+        parser.error("--syntax and --senses require enriched data")
+    if (args.syntax or args.senses) and not args.stage:
         args.full = True
     elif args.auto:
         data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "dictionary"
@@ -157,6 +161,6 @@ if __name__ == "__main__":
         ))
     try:
         install(args.stage, public=args.public, archive=args.archive, full=args.full,
-                inputs=args.inputs, semantic=args.semantic, senses=args.senses)
+                inputs=args.inputs, semantic=args.semantic, senses=args.senses, syntax=args.syntax)
     except (OSError, ValueError) as error:
         raise SystemExit(f"Installation stopped. {error}") from error

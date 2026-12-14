@@ -5,7 +5,7 @@ from functools import cached_property
 import sqlite3
 from pathlib import Path
 
-from . import contextual, core, discovery, grammar, study, usage, vocabulary
+from . import contextual, core, discovery, grammar, study, syntax, usage, vocabulary
 from .core import normalized as normalized
 from .ranking import identifier
 from .explanations import explanation
@@ -29,11 +29,12 @@ def check(value, minimum=0):
 
 
 class LexCore:
-    def __init__(self, path=None, *, use_senses=True):
+    def __init__(self, path=None, *, use_senses=True, use_syntax=None):
         directory = Path(path or data_path()).resolve()
         self.directory = directory
         self._index = None
         self._model = None
+        self.use_syntax = use_senses if use_syntax is None else use_syntax
         bundle = directory / "senses"
         self.sense_model = (contextual.LocalModel(bundle)
                             if use_senses and (bundle / "sense.onnx").is_file() else None)
@@ -79,6 +80,10 @@ class LexCore:
             "SELECT 1 FROM main.sqlite_master WHERE type='table' AND name='reading_list'"
         ).fetchone()
         return "oewn" if row else "enriched"
+
+    @cached_property
+    def syntax_model(self):
+        return syntax.load(self.directory / "senses/syntax.json") if self.use_syntax else None
 
     @cached_property
     def grammar_weights(self):
@@ -182,7 +187,8 @@ class LexCore:
         result = core.lookup(self.db, key, context=context, exact=exact,
                              model=self._vectors() if context else None,
                              grammar_weights=self.grammar_weights if context else None,
-                             sense_model=self.sense_model, requested_pos=pos)
+                             sense_model=self.sense_model, requested_pos=pos,
+                             syntax_model=self.syntax_model if context else None)
         result.update(version=VERSION)
         if not result.get("word"):
             return dict(result, match="missing", confidence="none")

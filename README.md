@@ -20,7 +20,9 @@ A fresh install downloads about 606 MB from 14 source files and takes several mi
 
 For optional offline semantic ranking, replace `| bash` in the install command with `| bash -s -- --semantic`. This downloads about 31 MB of pinned [MinishLab English embeddings](https://huggingface.co/minishlab/potion-base-8M) and builds a local search index. Allow about 42 MiB of additional disk space for the full edition or 35 MiB for compact. Once installed, ordinary updates reuse the model. No account, hosted inference or API key is required.
 
-For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain it.
+For a lightweight grammar upgrade, use `| bash -s -- --syntax`. This selects the part of speech from a sentence, as in *The sun rose at six* and *The red rose was beautiful*. It needs the full dictionary and adds about 2.4 MB. It works without the vector index or a separate inference runtime. The shell installer upgrades compact data to full.
+
+For closer distinctions between meanings, use `| bash -s -- --senses` instead. This installs the full dictionary, the grammar upgrade, the vectors above and [Ettin-150m-WSD](https://huggingface.co/sign/Ettin-150m-WSD). It requires [uv](https://docs.astral.sh/uv/) and compatible Python wheels. Allow about 360 MiB beyond the vector installation on Linux ARM64, plus temporary build space. This option upgrades compact data to full. Ordinary updates retain installed options. If you installed the sense model before the grammar upgrade, run the installer once with `--syntax` to add it.
 
 The extra model compares competing definitions when you supply a sentence. It starts on the first eligible lookup and runs locally on the CPU. A plain word search skips it. It can still pick the wrong meaning, so other readings remain available. If the model cannot load, ordinary ranking continues.
 
@@ -158,15 +160,40 @@ The enriched dictionary includes 330 prewritten AI practice sentences for 110 st
 
 The 2,637 first study meanings now include 2,384 with an example (previously 2,274), 1,088 with three examples (previously 978) and 1,892 with a sentence question (previously 1,782). These are availability counts.
 
+### Choosing the part of speech
+
+The optional [grammar model](engine/lexcore/syntax.py) learns from the [English Web Treebank training split](builders/syntax.py). It uses the target spelling, nearby words, word endings and common grammatical categories. When the target repeats or the predicted category is unavailable, the previous ranking stays in place. Explicit definitions and selected categories take priority.
+
+These tests used the enriched dictionary with vectors on Linux ARM64. Each cell counts correct first categories. The pooled result weights every word occurrence equally.
+
+| English test split | Ambiguous words | No sentence | Previous context ranking | With grammar upgrade |
+|---|---:|---:|---:|---:|
+| [EWT](https://raw.githubusercontent.com/UniversalDependencies/UD_English-EWT/491be069d36e378f67c29f183699eea88308ea42/en_ewt-ud-test.conllu) | 6,867 | 5,323 | 4,936 | 6,493 |
+| [GUM](https://raw.githubusercontent.com/UniversalDependencies/UD_English-GUM/8e168382a25686ca6253deb7c4ef839494ddb154/en_gum-ud-test.conllu) | 7,615 | 5,762 | 5,260 | 7,014 |
+| [PUD](https://raw.githubusercontent.com/UniversalDependencies/UD_English-PUD/a697bab43d4111073356de0df5802488bca3de7e/en_pud-ud-test.conllu) | 5,856 | 4,278 | 4,030 | 5,438 |
+| Total | 20,338 | 15,363 (75.5%) | 14,226 (69.9%) | 18,945 (93.2%) |
+
+The [audit](builders/pos_audit.py) uses original sentences with 3–100 words and a single occurrence of an ASCII alphabetic target at least three letters long. It keeps dictionary entries offering at least two of noun, verb, adjective and adverb. A missing gold category counts as a miss. This tests grammatical selection only. Several meanings can share the correct category. The EWT development split and dictionary examples informed design. An earlier experiment that gave the treebank classifier priority reached 19,148 correct categories here but reduced exact meaning recovery on the 2,500 dictionary examples from 1,554 to 1,506. The released model gives more weight to dictionary clues when a spelling occurs fewer than three times in the training data. This trades some grammatical accuracy for better meaning selection on less familiar words. These test files were used for evaluation and regression checks, never for fitting. Words may recur across splits.
+
+Download the linked files separately under their respective terms (including the noncommercial restriction on GUM). From the checkout with the optional upgrade installed, run both commands against the same files. The audit verifies their hashes and disables the subsequent definition comparison for both runs.
+
+```sh
+PYTHONPATH=engine python3 -m builders.pos_audit --baseline en_{ewt,gum,pud}-ud-test.conllu
+PYTHONPATH=engine python3 -m builders.pos_audit en_{ewt,gum,pud}-ud-test.conllu
+```
+
 ### Offline sense selection
 
-With `--senses`, LexCore first selects a grammatical category and then compares candidate definitions against the sentence. For example, *bank* can refer to a financial institution or the land beside a river even when both readings are nouns. To compare results in Python, open a second reader with `LexCore(use_senses=False)`.
+With `--senses`, LexCore first selects a grammatical category and then compares candidate definitions against the sentence. For example, *bank* can refer to a financial institution or the land beside a river even when both readings are nouns. To compare results in Python, open a second reader with `LexCore(use_senses=False)` to disable both optional steps. Use `LexCore(use_syntax=False)` to disable just the grammar upgrade or `LexCore(use_senses=False, use_syntax=True)` to disable just the definition comparison.
 
 The CPU worker uses a locally converted [Ettin model](https://huggingface.co/sign/Ettin-150m-WSD). It considers up to eight definitions within a 256-token input. For a single recognised inflection it keeps the original sentence and considers the closest four readings. Explicit form links, selected definitions and ordinary lookups without context bypass this step. Ambiguous repetitions and a “none of the above” decision leave the previous ranking in place. A reader reuses its worker until it closes. The Python integration was tested on Linux ARM64. A mobile or browser host would need its own inference runtime or access to the local engine.
 
 On this Linux ARM64 installation, data, code, native packages and Lemma together occupied about 1.35 GB before audio caching. The worker consumes additional RAM. The full installer and test procedure are in the [build guide](builders/README.md#optional-offline-sense-model).
 
 #### Ranking evaluation
+
+The following sense measurements predate the optional grammar upgrade. Reproduce that configuration at [e08fad7](https://github.com/rohitdotonl/lexcore/tree/e08fad7).
+
 The deployed profile runs the complete lookup, including spelling comparison and form-link safeguards. Each run hides the tested example from both readers. The local grammar training excludes both word buckets. The results below combine the two buckets on Linux ARM64.
 
 | Exact meaning | Cases | Vectors | Full sense model | Corrected | Lost | In first three |
@@ -384,6 +411,8 @@ Priorities for the next evaluation cycle
 Every Monday at 04:27 UTC, the [upstream workflow](https://github.com/rohitdotonl/lexcore/actions/workflows/upstream.yml) checks all 14 source downloads, reports changed and unavailable files separately and builds the full profile only if every checksum matches. It then runs the tests and full benchmark. You can also start it from Actions or run `python3 -m builders.monitor` locally to check downloads alone. The weekly checks run on GitHub and never update local installations or accept new checksums automatically.
 
 ## Privacy
+
+The optional grammar upgrade downloads a pinned English Web Treebank training file from GitHub during installation and learns the weights locally. It never trains on your searches or sends your sentences to GitHub.
 
 LexCore opens its dictionary indexes read-only. It keeps no lookup history, bookmarks or analytics. A normal lookup, including a context sentence, runs on the machine. The worker communicates over standard input and output. A calling app can store results independently. For example, [Lemma maintains its own local library](https://github.com/rohitdotonl/lemma#privacy).
 

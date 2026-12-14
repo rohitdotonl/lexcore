@@ -102,3 +102,19 @@ conversion uses 16-bit embeddings and 8-bit transformer weight matrices.
 The tokenizer and answer labels are unchanged. Model weights are downloaded
 only on request. See sources/Apache-2.0.txt for the license. Runtime wheels
 retain their own notices in the private _lexcore_ettin installation.
+
+Optional English syntax coefficients
+Universal Dependencies English Web Treebank annotations © 2013–2021
+The Board of Trustees of The Leland Stanford Junior University.
+Annotations and database rights under CC BY-SA 4.0.
+https://github.com/UniversalDependencies/UD_English-EWT/tree/491be069d36e378f67c29f183699eea88308ea42
+https://creativecommons.org/licenses/by-sa/4.0/
+Natalia Silveira, Timothy Dozat, Marie-Catherine de Marneffe, Samuel Bowman,
+Miriam Connor, John Bauer and Christopher D. Manning (2014).
+A Gold Standard Dependency Corpus for English. LREC 2014.
+The underlying LDC2012T13 texts have separate rights, including portions
+© 2012 Google Inc., © 2011 Yahoo! Inc., © 2012 Trustees of the University
+of Pennsylvania and other original authors. See the upstream README.
+LexCore uses the training split locally to derive POS hints and feature
+weights for four grammatical categories. Keep this attribution and
+sources/CC-BY-SA-4.0.txt with syntax.json. No corpus files are bundled.

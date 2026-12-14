@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import contextual
+from . import contextual, syntax
 from .alignment import align
 from .examples import EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -935,7 +935,7 @@ def share_scores(pos, pairs, other):
 
 
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
-           grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None):
+           grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None, syntax_model=None):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     rows = entry_rows(db, key)
@@ -1150,11 +1150,13 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             pairs.sort(key=lambda pair: "separable" not in pair[0]["tags"])
     selected_pos = select_supplement(groups, supplements, context, source) if context else None
     grammar_scores = adjustments(db, grammar_weights, source, evidence, groups)
+    predicted = syntax.preferred(syntax_model, source, context, evidence, groups, grammar_scores)
     ordered = sorted(
         groups.items(),
         key=lambda group: (
             group[1][0][0]["definition"] != context,
             group[0] != selected_pos,
+            group[0] != predicted,
             -(group[1][0][0].get("contextScore", 0) + grammar_scores.get(group[0], 0)),
             *sense_priority(group[1][0][0]),
             group[0] != preferred_pos if preferred_pos else False,
@@ -1178,7 +1180,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
             if paired:
                 other = lookup(db, partner, context=paired, exact=True, model=model,
                                grammar_weights=grammar_weights, compare_spelling=False,
-                               sense_model=sense_model, requested_pos=requested_pos)
+                               sense_model=sense_model, requested_pos=requested_pos, syntax_model=syntax_model)
                 if other.get("variant") == source and other.get("groups"):
                     share_scores(pos, pairs, other["groups"][0])
 
