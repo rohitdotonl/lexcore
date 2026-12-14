@@ -79,10 +79,25 @@ REFERENCE = re.compile(
 )
 
 
+SHORT_FORM = re.compile(
+    r"(?:clipping|ellipsis|abbreviation|initialism|acronym|short(?:ened)? form)"
+    r" of ([a-z'-]+(?: [a-z'-]+)*)[.]?", re.I
+)
+
+
+def referenced_reading(word, readings):
+    """One unambiguous sense, or a single sense explicitly pointing back."""
+    if len(readings) == 1:
+        return readings[0]
+    reverse = [s for s in readings if any(label.casefold() == word for label in s["synonyms"])]
+    return reverse[0] if len(reverse) == 1 else None
+
+
 def reference(db, word, pos, sense):
     """Resolve one explicit reference, keeping the source gloss and part of speech."""
     from . import core
-    match = REFERENCE.fullmatch(sense["definition"])
+    short = SHORT_FORM.fullmatch(sense["definition"])
+    match = short or REFERENCE.fullmatch(sense["definition"])
     if not match:
         return None
     target = core.normalized(match[1])
@@ -90,15 +105,21 @@ def reference(db, word, pos, sense):
             "select 1 from entries where key=? limit 1", (target,)).fetchone():
         return None
     # core.lookup does not expand references, so cycles cannot recurse.
-    groups = core.lookup(db, target, exact=True).get("groups", [])
-    for group in groups:
+    result = core.lookup(db, target, exact=True)
+    if result.get("key") != target:
+        return None
+    for group in result.get("groups", []):
         if group["pos"] != pos:
             continue
-        other = group["senses"][0]
-        if (other.get("inflection") or REFERENCE.fullmatch(other["definition"])
+        if short or sense["definition"].casefold().startswith("synonym of "):
+            other = referenced_reading(word, group["senses"])
+        else:
+            other = group["senses"][0]
+        if (not other or other.get("inflection") or REFERENCE.fullmatch(other["definition"])
+                or SHORT_FORM.fullmatch(other["definition"])
                 or core.LOW_PRIORITY.intersection(other["tags"])):
             return None
-        return dict(word=target, id=other["id"], definition=other["definition"],
+        return dict(word=target, label=match[1], id=other["id"], definition=other["definition"],
                     source=other["source"])
     return None
 

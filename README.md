@@ -86,6 +86,10 @@ For display, use `usageLabels`. A verb such as *read* can take a direct object o
 
 Run `PYTHONPATH=engine python3 -m builders.usage_audit` to count notes across the enriched study list. Of 16,703 readings, 10,415 carried tags and 9,636 had at least one plain-language note, up from 7,481. The display changed on 4,612 readings, including 3,098 with both countability labels and 72 with both transitivity labels. These are coverage counts. Source labels can be incomplete or imprecise.
 
+An explicit spelling, synonym or short-form pointer may carry a `reference` with the target word, original label, sense ID, definition and source. A short form or synonym must have a single reading in the matching part of speech or exactly one reading that explicitly lists the original word as a synonym. This prevents an ambiguous target from silently supplying its first definition. Qualified short forms and chains of pointers are skipped.
+
+Run `PYTHONPATH=engine python3 -m builders.reference_audit` to check the enriched data. Of 23,442 candidate short-form readings, 5,764 resolved to a definition. These included 240 with multiple target readings, of which 74 selected a later meaning. All 5,764 matched the recorded ID and wording. The stricter checks on synonyms also withheld one previous study clue, leaving 2,633 of 2,637 study words with a question in at least one mode.
+
 ## Find a word by meaning
 
 Try `lexcore reverse "person who collects stamps"` or `engine.reverse("study of birds")`. The response has an `available` flag and a ranked list of `results` with a word, part of speech, definition and source. Pass a result’s definition as the lookup context to put the matching definition first when present. Send up to 512 characters. The engine uses the first 12 distinct content words and returns up to eight results by default. Set `limit` between 1 and 50.
