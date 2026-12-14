@@ -364,3 +364,32 @@ class EngineTest(unittest.TestCase):
             sport = "/ˈɒfɛns/" if region == "UK" else "/ˈɑːfɛns/"
             self.assertNotEqual(audio.synthesize("offence", region, sport),
                                 audio.synthesize("offence", region, "/əˈfɛns/"))
+
+
+class ConfusableNotesTest(unittest.TestCase):
+    def test_unique_terms_and_matching_examples(self):
+        import re
+        from lexcore import core
+
+        def marked(text):
+            return [core.normalized(w) for w in re.findall(r"\[([^]]+)\]", text)]
+
+        seen = set()
+        with LexCore() as engine:
+            for note, first, second in core.CONFUSED:
+                terms = marked(note)
+                self.assertEqual(len(terms), 2, note)
+                for index, (word, example) in enumerate(zip(terms, (first, second))):
+                    with self.subTest(word=word):
+                        self.assertTrue(word)
+                        self.assertNotIn(word, seen)
+                        seen.add(word)
+                        self.assertEqual(core.usage_note(word)["word"], terms[1 - index])
+                        forms = marked(example)
+                        self.assertEqual(len(forms), 1)
+                        self.assertTrue(forms[0])
+                        if engine.data_profile == "enriched":
+                            self.assertEqual(engine.lookup(word)["match"], "exact")
+                            if forms[0] != word:
+                                lemmas = engine.lookup(forms[0])["lemmas"]
+                                self.assertIn(word, {item["lemma"] for item in lemmas})

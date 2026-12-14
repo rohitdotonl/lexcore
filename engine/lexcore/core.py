@@ -199,20 +199,482 @@ CONFUSED = [
         "The interviewer asked a [discreet] question.",
         "The interview had three [discrete] stages.",
     ),
+    (
+        "To [elicit] is to draw out a response. [Illicit] means forbidden by law or rules.",
+        "The question may [elicit] a laugh.",
+        "They investigated the [illicit] trade.",
+    ),
+    (
+        "To [flaunt] is to show off. To [flout] is to openly disregard a rule.",
+        "He likes to [flaunt] his wealth.",
+        "Drivers who [flout] the rules face fines.",
+    ),
+    (
+        "Speakers [imply] something by hinting at it. Listeners [infer] it from the clues.",
+        "Did you mean to [imply] that I was late?",
+        "What can we [infer] from her reply?",
+    ),
+    (
+        "People [emigrate] from the country they leave and [immigrate] to the country they settle in.",
+        "We plan to [emigrate] from Italy.",
+        "We hope to [immigrate] to Canada.",
+    ),
+    (
+        "[Complacent] means too satisfied to notice problems. [Complaisant] means eager to please.",
+        "Success made the team [complacent].",
+        "Our [complaisant] host agreed to every request.",
+    ),
+    (
+        "[Disinterested] traditionally means impartial. [Uninterested] means lacking interest.",
+        "Both sides wanted a [disinterested] judge.",
+        "The children seemed [uninterested] in the debate.",
+    ),
+    (
+        "[Historic] means important in history. [Historical] means related to the past.",
+        "The treaty was a [historic] achievement.",
+        "The museum keeps [historical] records.",
+    ),
+    (
+        "A [classic] is a lasting example of excellence. [Classical] can refer to ancient Greece or Rome.",
+        "That novel is a [classic].",
+        "She studies [classical] Greek.",
+    ),
+    (
+        "[Continual] often describes repeated events. [Continuous] stresses that there are no breaks.",
+        "The [continual] interruptions annoyed us.",
+        "The machine made a [continuous] hum.",
+    ),
+    (
+        "[Economic] concerns the economy. [Economical] means avoiding waste.",
+        "The report predicts [economic] growth.",
+        "Taking the bus is more [economical].",
+    ),
+    (
+        "[Farther] often describes physical distance. [Further] also works for distance and can mean additional.",
+        "We walked a mile [farther].",
+        "Please contact us for [further] details.",
+    ),
+    (
+        "Use [fewer] for things you count individually and [less] for an amount you measure.",
+        "There are [fewer] cars today.",
+        "We used [less] fuel.",
+    ),
+    (
+        "[Hanged] usually refers to death by hanging. [Hung] is usual for objects suspended from something.",
+        "The history book says the prisoner was [hanged].",
+        "We [hung] the painting above the sofa.",
+    ),
+    (
+        "To [lay] is to put something down. To [lie] can mean to rest in a flat position.",
+        "Please [lay] the blanket on the grass.",
+        "I want to [lie] down.",
+    ),
+    (
+        "To [precede] is to come before. To [proceed] is to go ahead.",
+        "A short talk will [precede] the film.",
+        "You may [proceed] to the next room.",
+    ),
+    (
+        "To [prescribe] is to recommend or order. To [proscribe] is to forbid.",
+        "A doctor can [prescribe] medicine.",
+        "The rules [proscribe] outside help.",
+    ),
+    (
+        "To [appraise] is to assess value. To [apprise] someone is to inform them.",
+        "Can you [appraise] this painting?",
+        "Please [apprise] us of any changes.",
+    ),
+    (
+        "[Climatic] concerns climate. [Climactic] describes a high point in a sequence.",
+        "Plants adapt to [climatic] conditions.",
+        "Everyone remembers the [climactic] scene.",
+    ),
+    (
+        "A [council] is a group that meets to decide things. [Counsel] can mean advice.",
+        "The [council] approved the budget.",
+        "She sought her mentor’s [counsel].",
+    ),
+    (
+        "[Dual] means having two parts or roles. A [duel] is a contest between two opponents.",
+        "The room serves a [dual] purpose.",
+        "The race became a [duel] between teammates.",
+    ),
+    (
+        "To [ensure] is to make certain. To [insure] is to arrange insurance coverage.",
+        "We called to [ensure] a seat was available.",
+        "Remember to [insure] the car.",
+    ),
+    (
+        "A [foreword] introduces a book. [Forward] can mean toward the front.",
+        "Her editor wrote the [foreword].",
+        "He leaned [forward] to listen.",
+    ),
+    (
+        "A [hoard] is a hidden or saved collection. A [horde] is a large crowd.",
+        "They found a [hoard] of coins.",
+        "A [horde] of fans arrived.",
+    ),
+    (
+        "[Lighting] provides light. [Lightning] is a flash of electricity in the sky.",
+        "The kitchen needs better [lighting].",
+        "We saw [lightning] above the hills.",
+    ),
+    (
+        "A [medal] is an award. To [meddle] is to interfere.",
+        "She won a silver [medal].",
+        "Please don’t [meddle] in their affairs.",
+    ),
+    (
+        "The [palate] is the roof of the mouth or the sense of taste. A [palette] can hold an artist’s paints.",
+        "The sauce suits my [palate].",
+        "She mixed blue and yellow on her [palette].",
+    ),
+    (
+        "A [pedal] is a control you press with your foot. To [peddle] is to sell goods.",
+        "My foot slipped off the [pedal].",
+        "Vendors [peddle] fruit in the square.",
+    ),
+    (
+        "A [peak] is a high point. A [peek] is a quick look.",
+        "Snow covered the [peak].",
+        "Take a [peek] inside.",
+    ),
+    (
+        "To [pore] over something is to study it closely. To [pour] is to make liquid flow.",
+        "We had to [pore] over the maps.",
+        "Please [pour] the tea.",
+    ),
+    (
+        "[Premier] can mean most important. A [premiere] is a first public performance.",
+        "This is the city’s [premier] concert hall.",
+        "We attended the film’s [premiere].",
+    ),
+    (
+        "Use [rack] for a storage frame. [Wrack] can mean ruin, as in “wrack and ruin.”",
+        "Put your coat on the [rack].",
+        "The building fell into [wrack] and ruin.",
+    ),
+    (
+        "A [reign] is a period of rule. A [rein] is a strap used to guide a horse.",
+        "The queen’s [reign] lasted decades.",
+        "The rider held a [rein] in each hand.",
+    ),
+    (
+        "To [shear] is to cut off wool or hair. [Sheer] can mean very steep or very thin.",
+        "They [shear] the sheep in spring.",
+        "A [sheer] cliff rose above us.",
+    ),
+    (
+        "A [shudder] is a sudden tremble. A [shutter] can cover a window.",
+        "A [shudder] ran through me.",
+        "The wind rattled the [shutter].",
+    ),
+    (
+        "[Sleight] is skillful trickery. [Slight] can mean small in degree.",
+        "The magician used [sleight] of hand.",
+        "There was a [slight] delay.",
+    ),
+    (
+        "[Tortuous] means full of twists or complications. [Torturous] means causing great suffering.",
+        "A [tortuous] road led uphill.",
+        "The wait felt [torturous].",
+    ),
+    (
+        "To [wave] is to move a hand in greeting or signaling. To [waive] is to give up a right or set aside a requirement.",
+        "We stopped to [wave] goodbye.",
+        "The bank agreed to [waive] the fee.",
+    ),
+    (
+        "To [wreak] is to cause something destructive. To [reek] is to smell strongly, usually unpleasantly.",
+        "A storm can [wreak] havoc.",
+        "The clothes [reek] of smoke.",
+    ),
+    (
+        "[Access] is a way in or permission to enter. [Excess] means more than needed.",
+        "Guests have [access] to the pool.",
+        "Drain the [excess] water.",
+    ),
+    (
+        "To [adapt] is to adjust. To [adopt] can mean to take something up as your own.",
+        "We must [adapt] to change.",
+        "The board will [adopt] a new policy.",
+    ),
+    (
+        "An [aisle] is a passage between rows. An [isle] is an island.",
+        "She walked down the [aisle].",
+        "They sailed to a rocky [isle].",
+    ),
+    (
+        "[Allowed] means permitted. [Aloud] means in a voice others can hear.",
+        "No pets are [allowed].",
+        "Please read the letter [aloud].",
+    ),
+    (
+        "An [allusion] is an indirect reference. An [illusion] is a misleading impression.",
+        "The title is an [allusion] to Shakespeare.",
+        "Mirrors create the [illusion] of space.",
+    ),
+    (
+        "To [allude] is to refer indirectly. To [elude] is to escape or remain beyond reach.",
+        "The poems [allude] to her childhood.",
+        "The answer continued to [elude] me.",
+    ),
+    (
+        "[Altar] names a sacred table. To [alter] is to change something.",
+        "Flowers stood on the [altar].",
+        "We had to [alter] our plans.",
+    ),
+    (
+        "[Amoral] means outside or unconcerned with morality. [Immoral] means morally wrong.",
+        "The story portrays money as an [amoral] force.",
+        "They considered cheating [immoral].",
+    ),
+    (
+        "An [anecdote] is a short story. An [antidote] counteracts a poison or harmful effect.",
+        "He told a funny [anecdote].",
+        "The hospital had the [antidote].",
+    ),
+    (
+        "[Aural] relates to hearing. [Oral] relates to the mouth or speech.",
+        "We practiced [aural] recognition of notes.",
+        "The course includes an [oral] exam.",
+    ),
+    (
+        "[Bare] means uncovered. [Bear] can mean to carry or endure.",
+        "He walked on the sand in [bare] feet.",
+        "I can’t [bear] the noise.",
+    ),
+    (
+        "[Beside] means next to. [Besides] can mean in addition to.",
+        "She sat [beside] me.",
+        "Who came [besides] you?",
+    ),
+    (
+        "A [brake] slows motion. To [break] something can mean to damage or split it.",
+        "She pressed the [brake].",
+        "Be careful not to [break] the glass.",
+    ),
+    (
+        "[Breath] is the noun for air taken in or out. [Breathe] is the verb.",
+        "Take a deep [breath].",
+        "Try to [breathe] slowly.",
+    ),
+    (
+        "A [bridal] gown is for a bride. A [bridle] is used to guide a horse.",
+        "She wore a [bridal] veil.",
+        "The horse wore a leather [bridle].",
+    ),
+    (
+        "[Capital] can mean a seat of government. A [capitol] is a building where lawmakers meet.",
+        "Austin is the [capital] of Texas.",
+        "We toured the state [capitol].",
+    ),
+    (
+        "[Coarse] means rough. A [course] can be a path or a series of lessons.",
+        "The cloth felt [coarse].",
+        "I took a drawing [course].",
+    ),
+    (
+        "A [conscience] guides your sense of right and wrong. [Conscious] means awake or aware.",
+        "My [conscience] troubled me.",
+        "The patient was [conscious].",
+    ),
+    (
+        "[Convince] often concerns what someone believes. [Persuade] often concerns what someone agrees to do.",
+        "The evidence may [convince] the jury of her innocence.",
+        "Can you [persuade] him to stay?",
+    ),
+    (
+        "A [cue] is a signal. A [queue] is a line of people or things waiting.",
+        "That was my [cue] to leave.",
+        "We joined the [queue].",
+    ),
+    (
+        "[Dairy] relates to milk products. A [diary] records personal experiences.",
+        "She avoids [dairy] products.",
+        "He keeps a [diary].",
+    ),
+    (
+        "A [device] is a tool. To [devise] is to think up a plan or solution.",
+        "This [device] measures rainfall.",
+        "We need to [devise] a test.",
+    ),
+    (
+        "To [defuse] a situation is to ease tension. To [diffuse] something is to spread it out.",
+        "A joke helped [defuse] the argument.",
+        "Curtains [diffuse] the light.",
+    ),
+    (
+        "[Dependent] describes someone who relies on another. [Dependant] is a British noun for someone supported by another.",
+        "The town is [dependent] on tourism.",
+        "She listed her child as a [dependant].",
+    ),
+    (
+        "[Eminent] means distinguished. [Imminent] means about to happen.",
+        "An [eminent] scientist spoke.",
+        "A storm seemed [imminent].",
+    ),
+    (
+        "To [envelop] is to surround. An [envelope] holds a letter.",
+        "Fog began to [envelop] the hill.",
+        "I sealed the [envelope].",
+    ),
+    (
+        "[Explicit] means stated clearly. [Implicit] means understood without being stated directly.",
+        "We received [explicit] instructions.",
+        "Her silence suggested [implicit] agreement.",
+    ),
+    (
+        "A [fair] price is reasonable. A [fare] is the price of a ride.",
+        "That seems [fair] to me.",
+        "What is the bus [fare]?",
+    ),
+    (
+        "[Faint] can mean barely noticeable. A [feint] is a deceptive move.",
+        "I heard a [faint] sound.",
+        "The player made a [feint] to the left.",
+    ),
+    (
+        "[Flair] is a natural talent or sense of style. A [flare] is a sudden burst of light or flame.",
+        "She has a [flair] for design.",
+        "A bright [flare] lit the sky.",
+    ),
+    (
+        "[Flour] is ground grain. A [flower] is a bloom.",
+        "We need [flour] for bread.",
+        "A yellow [flower] opened.",
+    ),
+    (
+        "[Formally] can mean officially or according to a set procedure. [Formerly] means previously.",
+        "The agreement was [formally] approved.",
+        "The building was [formerly] a school.",
+    ),
+    (
+        "To [grate] food is to shred it by rubbing. [Great] can mean excellent.",
+        "Please [grate] the cheese.",
+        "The soup tastes [great].",
+    ),
+    (
+        "To [hear] is to notice sound. [Here] means in this place.",
+        "Can you [hear] the bell?",
+        "Sit [here] with me.",
+    ),
+    (
+        "A [hole] is an opening. [Whole] means complete.",
+        "There is a [hole] in my sock.",
+        "We spent the [whole] day outside.",
+    ),
+    (
+        "[Later] refers to a time afterward. [Latter] refers to the second of two things mentioned.",
+        "I will call [later].",
+        "Of tea and coffee, I prefer the [latter].",
+    ),
+    (
+        "To [lead] can mean to guide. [Led] is its past tense.",
+        "Will you [lead] the tour?",
+        "She [led] the tour yesterday.",
+    ),
+    (
+        "To [lend] is to give temporarily. To [borrow] is to receive temporarily.",
+        "Can you [lend] me a pen?",
+        "May I [borrow] your pen?",
+    ),
+    (
+        "A [lesson] teaches something. To [lessen] is to reduce.",
+        "Our first [lesson] starts at nine.",
+        "Rest may [lessen] the pain.",
+    ),
+    (
+        "[Literal] describes the exact meaning of words. [Figurative] describes a meaning conveyed through comparison or imagery.",
+        "Take the directions in their [literal] sense.",
+        "The poem uses [figurative] language.",
+    ),
+    (
+        "[Marshal] can mean to gather and organize. [Martial] relates to war or the military.",
+        "We need to [marshal] our thoughts.",
+        "He studies [martial] arts.",
+    ),
+    (
+        "A [moral] can be a lesson about right and wrong. [Morale] is a group’s confidence or enthusiasm.",
+        "What is the [moral] of the story?",
+        "The win lifted team [morale].",
+    ),
+    (
+        "[Passed] is the past tense of pass. [Past] can mean beyond a point.",
+        "We [passed] the station.",
+        "We drove [past] the station.",
+    ),
+    (
+        "[Peace] is freedom from conflict. A [piece] is a part of something.",
+        "They hoped for [peace].",
+        "I cut a [piece] of cake.",
+    ),
+    (
+        "[Plain] can mean simple. A [plane] can be an aircraft.",
+        "She chose a [plain] shirt.",
+        "The [plane] landed safely.",
+    ),
+    (
+        "[Personal] relates to an individual. [Personnel] means staff.",
+        "That is a [personal] matter.",
+        "Only authorized [personnel] may enter.",
+    ),
+    (
+        "To [pray] is to speak to a deity. [Prey] is an animal hunted by another.",
+        "People gather to [pray].",
+        "The owl spotted its [prey].",
+    ),
+    (
+        "[Quiet] means making little noise. [Quite] can mean fairly or completely.",
+        "The room was [quiet].",
+        "I am [quite] sure.",
+    ),
+    (
+        "To [raise] something is to lift it. To [rise] is to move upward.",
+        "Please [raise] your hand.",
+        "We watched the sun [rise].",
+    ),
+    (
+        "A [role] is a part or function. To [roll] is to turn over and over.",
+        "She got the lead [role].",
+        "The ball began to [roll].",
+    ),
+    (
+        "A [scene] is a setting or part of a play. [Seen] is the past participle of see.",
+        "The last [scene] was funny.",
+        "Have you [seen] my keys?",
+    ),
+    (
+        "To [sew] is to stitch. To [sow] is to plant seeds.",
+        "I can [sew] a button on.",
+        "We [sow] beans in spring.",
+    ),
+    (
+        "[Sole] can mean only. [Soul] can mean the spiritual part of a person.",
+        "She was the [sole] witness.",
+        "The music stirred his [soul].",
+    ),
+    (
+        "A [statue] is a sculpted figure. A [statute] is a written law.",
+        "A bronze [statue] stands outside.",
+        "The [statute] took effect in May.",
+    ),
+    (
+        "To [steal] is to take without permission. [Steel] is a metal made mainly from iron.",
+        "Someone tried to [steal] my bike.",
+        "The frame is made of [steel].",
+    ),
+    (
+        "[To] can indicate direction. [Too] can mean also or excessively.",
+        "We went [to] town.",
+        "I went [too].",
+    ),
+    (
+        "[Your] shows possession. [You’re] means “you are.”",
+        "Is this [your] bag?",
+        "[You’re] welcome to stay.",
+    ),
 ]
-
-
-def usage_note(source):
-    for note, first, second in CONFUSED:
-        terms = [normalized(w) for w in re.findall(r"\[([^]]+)\]", note)]
-        if source in terms:
-            return {
-                "word": terms[1 - terms.index(source)],
-                "terms": terms,
-                "note": note,
-                "examples": [first, second],
-            }
-    return {}
 
 
 def normalized(value):
@@ -227,6 +689,30 @@ def normalized(value):
         .casefold()
     )
     return value if len(value) <= 80 and WORD.fullmatch(value) else ""
+
+
+def _usage_index():
+    index = {}
+    for note, first, second in CONFUSED:
+        terms = tuple(normalized(w) for w in re.findall(r"\[([^]]+)\]", note))
+        for term in terms:
+            index[term] = terms, note, first, second
+    return index
+
+
+_USAGE_INDEX = _usage_index()
+
+
+def usage_note(source):
+    if source not in _USAGE_INDEX:
+        return {}
+    terms, note, first, second = _USAGE_INDEX[source]
+    return {
+        "word": terms[1 - terms.index(source)],
+        "terms": list(terms),
+        "note": note,
+        "examples": [first, second],
+    }
 
 
 def short(value, size=480):
