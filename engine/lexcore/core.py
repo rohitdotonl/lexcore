@@ -4,7 +4,7 @@ import re
 import unicodedata
 import zlib
 
-from . import capitalization, case_alias, codec, contextual, defaults, example_review, explanations, objects, plurals, pronunciation, register, syntax, vocabulary
+from . import capitalization, case_alias, codec, context_evidence, contextual, defaults, example_review, explanations, objects, plurals, pronunciation, register, syntax, vocabulary
 from .alignment import align
 from .examples import EVIDENCE_EXAMPLES
 from .grammar import adjustments, refine_usage
@@ -2234,6 +2234,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         refine_usage(ordered, source, span_text, span=span)
         if model:
             model.refine_definitions(ordered, source, span_text, span=span)
+        protected = context_evidence.refine(ordered, source, span_text, span, syntax_model, requested_pos)
         if sense_model is not None:
             selected = groups.get(requested_pos) if requested_pos else ordered[0][1]
             clusters = cluster_ids(source) if cluster_ids else None
@@ -2253,7 +2254,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
 
             ranked = rank(selected)
             uncertain_pos = not ranked or predicted is None or (pos_margin is not None and pos_margin < 1.5)
-            if uncertain_pos and not requested_pos and len(ordered) >= 2:
+            if uncertain_pos and not protected and not requested_pos and len(ordered) >= 2:
                 # A third category adds competing definitions to the same prompt.
                 threshold = 2.5 if ranked else (2.0 if len(ordered) >= 3 else 1.5)
                 if contextual.rescue_pos(
@@ -2263,6 +2264,7 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                     selected = ordered[0][1]
                     ranked = rank(selected)
             if ranked:
+                context_evidence.collocations(selected, source, span_text, span)
                 register.refine(sense_model, selected, source, evidence, LOW_PRIORITY)
                 if selected is groups.get("verb"):
                     objects.refine(syntax_model, selected, source, span_text, span=span)

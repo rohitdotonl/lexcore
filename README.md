@@ -180,6 +180,19 @@ PYTHONPATH=engine python3 -m builders.polish_audit
 
 The enriched profile includes the additional definitions sampled by the extended audit. For first-reading availability, see [study coverage](#study-coverage). For the latest reverse results, see [reverse search evaluation](#reverse-search-evaluation).
 
+### Context evidence and independent review
+
+When sentence grammar is enabled, LexCore checks local constructions before the optional sense model runs. For example, *They made him smile* favours a verb. A protected category skips the competing category prompt. A direct object after *wore* can favour clothing, and two distinct topic clues within the clause can favour a matching definition. After model comparison, another example with both neighbouring words can break a close tie among the first five readings. These heuristics can be wrong. They preserve the remaining meanings and require no additional downloads. Ordinary word searches skip them.
+
+For a separate blind review, keep source text and reviewer files outside Git. Supply one JSON object per line with `word` and `sentence`, using a single occurrence of the target. Use a new file for each reviewer.
+
+```sh
+PYTHONPATH=engine python3 -m builders.context_review prepare "$INPUT" > "$PACKET"
+PYTHONPATH=engine python3 -m builders.context_review score "$ADJUDICATED"
+```
+
+Preparation shuffles cases and definitions and omits predictions and references. Have two people independently replace each `answer` with an array of all acceptable IDs, or the string `"unclear"` or `"missing"`. Resolve disagreements before scoring. The scorer masks the test sentence, counts exclusions separately and reports how often any accepted ID ranks first or within five. This diagnostic leaves the reader scorecard and its single-reference test unchanged.
+
 ### Meanings of inflected words
 
 For a sentence containing a recognised form such as *booked*, the optional model now compares up to eight initial meanings of *book* when dictionary evidence is close. Trying eight in every case misread both “They booked a table for dinner” and “He broke the glass”. The two-point cutoff keeps the four-candidate comparison for stronger leads. It is a development choice.
