@@ -2,6 +2,11 @@
 
 # Keep these separate from ranking evidence and held-out examples.
 PRACTICE = {
+    "82e51877235a0f2e5f46a305": ("splinter", (
+        "A sharp splinter of wood stuck out from the broken fence.",
+        "A long splinter broke off the edge of the plank.",
+        "She swept up the last splinter of glass from the floor.",
+    )),
     "6d3760f8d7e7813186cf70f7": ("secondary", (
         "Safety comes first, and cost is a secondary concern.",
         "She played a secondary role in the negotiations.",

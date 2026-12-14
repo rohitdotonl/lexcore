@@ -228,19 +228,19 @@ The [study coverage report](builders/coverage.py) counts first definitions, exam
 
 When you look up *antics* by itself, the first reading now describes ridiculous behaviour. *Queue* opens on the line of people or vehicles. Supply a sentence and the context ranker chooses independently. The [first-reading list](engine/lexcore/defaults.py) contains 236 AI-assisted first choices and two additional verb preferences, each tied to a specific sense ID. They are editorial choices, not frequency counts. Seven use existing licensed definitions from Simple English Wiktionary or Open English Wordnet to fill gaps in the main entries. Pronunciations retain their own credits.
 
-The enriched dictionary includes 891 prewritten AI practice sentences for 297 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
+The enriched dictionary includes 894 prewritten AI practice sentences for 298 meanings that lacked examples. These appear only when the selected sense has no retained examples. Each is tied to a sense ID and credited as `lexcore-ai` in `exampleSources` and any derived sentence question. They are excluded from sense ranking, observed preposition patterns and the held-out context and inflection audits. They were checked against the definitions with AI assistance and have no independent editorial review. No generation happens during lookup.
 
 The following results cover the **first reading of each of the 2,637 enriched study words**. They describe availability. The wider dictionary and later meanings can still lack examples. A definition question can be available even when an example is too short or too long for a sentence question.
 
 | Feature | Before the reading review | After |
 |---|---:|---:|
 | At least one example | 2,384 | 2,637 |
-| Three distinct examples | 1,088 | 1,315 |
+| Three distinct examples | 1,088 | 1,317 |
 | Sentence question | 1,892 | 2,637 |
 | Either type of question | 2,633 | 2,637 |
 | Explain simply | 267 | 337 |
 
-There are 2,630 definition questions. Of the 337 plain explanations, 288 are original AI paraphrases, 46 use Simple English and three use whole-definition rules. The first readings include 272 with AI practice examples.
+There are 2,630 definition questions. Of the 337 plain explanations, 288 are original AI paraphrases, 46 use Simple English and three use whole-definition rules. The first readings include 273 with AI practice examples.
 
 An earlier review changed 77 first choices, including *commute* for travel to work and *decade* for ten years. Of the 526 previous gaps, 49 now use a suitable source sentence on the new first reading and nine use newly supplied sets of three practice examples. The remaining 468 used [study-only prompts](engine/lexcore/study_prompts.py) when source examples are fragments or otherwise unsuitable. These have `prompt.source="lexcore-ai"` and never replace entry examples or contribute to ranking. On the cleaned 2,500-sentence study audit, word-only matches rose from 666 to 681 and contextual matches stayed at 1,567.
 
@@ -552,6 +552,10 @@ Run `PYTHONPATH=engine python3 -m builders.circular_audit --details` for a local
 ### How the sentence ranker works
 
 ### Example quality and current evaluation
+
+A second review covered WordNet examples. Of 2,893 placements, 2,039 had competing senses. The model flagged 274 with the same threshold as the Simple English audit below. One *Manx* example changed spelling category in context and had no directly comparable ID. AI-assisted review of the flags and duplicates moved 109 examples, consolidated 37 duplicate placements and omitted 25 misleading ones across 146 headwords. Each change requires the original provider, exact sense ID and sentence digest. For example, a sentence locating a bank on a street corner now illustrates a branch office. The two reviews together cover 412 distinct headwords.
+
+Run `PYTHONPATH=engine python3 -m builders.placement_audit --source wn --original` for the WordNet counts. The latest fixed checks reached 7,376 / 10,786 reserved answers, 1,572 / 2,500 study answers and 302 UK and 298 US answers out of 439 each. External test results were 966 / 1,400 on WiC and 750 / 1,000 on English MCL-WiC. These small differences on repeated tests do not establish general improvement. All 2,637 first study readings still supply a sentence question. *Carrier* now uses an imported prompt, *ultimate* gained an AI fallback question and *splinter* gained three AI practice examples.
 
 The enriched dictionary now places the example about advancing to the next round under making progress. The example about a nuclear family appears under the family meaning. The imported text and source stay intact. Looking up *waist* alone opens on the human body and *evolution* opens on gradual change.
 

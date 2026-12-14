@@ -1,6 +1,7 @@
 """AI-written fallback sentences for practice only, keyed by exact sense ID."""
 
 PROMPTS = {
+    "ec66c3f6e3923e9d94db9284": ("ultimate", "The ultimate stage of the competition takes place in London."),
     "c89ec3c883702a77807572b8": ("coarse", "The coarse wool scratched my neck."),
     "64386344e94a67b73b863891": ("aboriginal", "The survey distinguishes aboriginal plant species from recent introductions."),
     "ca7ccb057cb016781b8c6325": ("abstraction", "Justice seemed like an abstraction until the dispute affected her family."),
@@ -54,7 +55,6 @@ PROMPTS = {
     "8ecf28b1e208375844e07972": ("captive", "The last captive returned home on Friday."),
     "a761bd872a8de9727d9e1b3a": ("cardigan", "She buttoned her cardigan against the chill."),
     "f9edb168dee19a24fab9f3e3": ("carnival", "The town holds a carnival just before Lent."),
-    "0ef217d006d34152e2fc2cae": ("carrier", "We took the kitten home in a small carrier."),
     "45ded1c29079515555c7e5b1": ("catalog", "The museum catalog lists every painting in the collection."),
     "a2ed8dd2b6c1edba76041874": ("catalogue", "I found the painting in the exhibition catalogue."),
     "d11b07ff40c58103083553b6": ("catastrophic", "The drought had catastrophic consequences for local farmers."),

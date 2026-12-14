@@ -1,4 +1,4 @@
-"""Reviewed Simple English placements keyed by headword and part of speech.
+"""Reviewed imported placements keyed by headword and part of speech.
 
 Rows contain the old sense ID, example digest and destination ID. None omits
 a misleading placement. Gloss exclusions use the sense ID and exact text digest.
@@ -972,4 +972,474 @@ UNLINKED_GLOSSES = {
     ('fcc63bc586d5a930f03e48e4', 'd2390e70b5ec331651c3bb09'),
     ('fe3e9cb8057f5b233508becc', '4f87e05b81d3d27e598a0428'),
     ('ff32dd90b11d955ef84d31e8', '4c3945ac3c9b5fc902cce1da'),
+}
+
+WORDNET_LINKS = {
+    ('acquaint', 'verb'): (
+        ('7f5c7db2bd33ba5a83fe63d7', 'f2dc817c337fdbed31933184', '3fbb0c1232296c253d1b719b'),
+    ),
+    ('actor', 'noun'): (
+        ('9dd7b2d01a45a12e7ffa3a16', '5537b796b8cfa5eec70db0b3', '0b3cc0eb7bad16f1fa50350a'),
+    ),
+    ('afraid', 'adj'): (
+        ('fa08343747672a4e89ccd548', '39ddd1d0262ed1c8af7ccdb1', '629e43d981f567baa788e15a'),
+    ),
+    ('agape', 'adj'): (
+        ('d6f9905f8d6777716a75f01a', 'b93b0c60be1b35cc8a7c8d43', '30c8c3d3f6e419f3d04d0791'),
+    ),
+    ('age', 'noun'): (
+        ('a63dd2fe64711dc95889013d', '07941087e35438bda5accb84', None),
+        ('a63dd2fe64711dc95889013d', '27dc01ce102ed317a165f5d1', 'ad9e4d4d696311587dfa2b9c'),
+    ),
+    ('airing', 'noun'): (
+        ('98ba5c247fdc9ec5c2411d48', 'a898f0b165b0ff9e9fff26d1', 'b5f416d445dd70338dca87f6'),
+    ),
+    ('alpha', 'adj'): (
+        ('2f2aeed1605641017bd0f2da', 'b75a63198c230894e5d7d794', 'f073acfb81a98efd34a17406'),
+    ),
+    ('atmosphere', 'noun'): (
+        ('1c721090f2c8fb4144986ebd', '3092f125c8dda99945e6af18', '4cde78e290d2067a11a66c43'),
+    ),
+    ('away', 'adv'): (
+        ('e3d7e6eabe86a6a69bce94c3', '0efdaf899c3e00af411a5ff1', 'f59cd18a71ff7fd97ca359e5'),
+    ),
+    ('bank', 'noun'): (
+        ('00fdb3e6fb3bc5cc74810000', 'c869f6a00399b1dbf81fa25c', '9a254a03e23461f8b740a571'),
+    ),
+    ('beat', 'noun'): (
+        ('7004d7aea801c5328dc74947', 'ae49c729e6171c5ed7605ffe', 'ad4b5c03813e443cc32ebd1c'),
+    ),
+    ('bed', 'noun'): (
+        ('5257bcd12b6fab4496adbce8', '62a98a5c84cc651719533820', 'b09c8edbe074e687f6f65b8d'),
+    ),
+    ('border', 'noun'): (
+        ('e65b265974810640757c7d49', '853cc6f979176ecddfbb41bf', '34aa07e31e03f3277d45bfbc'),
+    ),
+    ('bottom', 'noun'): (
+        ('94f26ca2c4fa32933810da17', '43c6da8bbe9f8b3f55943a27', '0d076bc20654155c75f14150'),
+    ),
+    ('break', 'noun'): (
+        ('00892380dbd45108d87cec95', 'f9b45daf4d0be2af3cfb585e', 'e275c2cef0ae022fb502f3ef'),
+        ('d162db641f977304888d432e', 'f9b45daf4d0be2af3cfb585e', 'e275c2cef0ae022fb502f3ef'),
+    ),
+    ('break', 'verb'): (
+        ('523f9a4910686e5267f53497', '8102ada2ad3740eb03fedfb4', '48b8d9495bb34983ece86f4f'),
+    ),
+    ('burner', 'noun'): (
+        ('9714a89e6156516b43130419', '0253ea18c60f4110bc310680', 'aae6d29d8fa6772206a221c2'),
+    ),
+    ('business', 'noun'): (
+        ('84a0c3cc7a3b2536ae1439f5', '0b731c518885e3d0e28b0b04', None),
+    ),
+    ('car', 'noun'): (
+        ('ddbc7bb6a6d248fa95c9ceac', '16b8164b6af9e588ea736404', '874e1cdb100d51bab755eb2a'),
+    ),
+    ('career', 'noun'): (
+        ('e5f539c072889cfbb891ac25', 'd79864bd216790446cffed13', '76ec0c6296ec52b75322ee0e'),
+    ),
+    ('carrier', 'noun'): (
+        ('6235fb7b70c88adfc9ee63ff', 'f8d0195dbe4c5d2a864ac793', '0ef217d006d34152e2fc2cae'),
+    ),
+    ('center', 'noun'): (
+        ('c6400fef2eadd430766be503', '23985bec5bb247cf70048e63', 'd119df596d88e8934fb3b489'),
+    ),
+    ('channel', 'noun'): (
+        ('620d9d184d31ff0afdeab714', 'c1c239e51f7ddc4b29501875', '4e11895fcd5b7b943d65b825'),
+    ),
+    ('close', 'adj'): (
+        ('539878a7f9e46cadb7258938', '23a725e5620d18f0da348c96', '0eee9c8798d2d58816025535'),
+    ),
+    ('considerable', 'adj'): (
+        ('35016f102c668d6eff730f80', 'ddc1eaa5ea7f772aca18bf01', '7929f903091abbf0133ebbd4'),
+    ),
+    ('corpse', 'noun'): (
+        ('0aab4adcbfd2b2faa1c7b7bb', '71022a1e15f3aa701b7f2037', '3287716cd2a591092b7dba85'),
+    ),
+    ('count', 'verb'): (
+        ('df7e6474a9a222267b802dd3', 'a9dcfb4cd2bfe646e79406f6', 'ee55fbb568ee2a64f117501d'),
+    ),
+    ('crotch', 'noun'): (
+        ('e07a69197ded704a990cca3a', '68a30e3eb3be80293691c028', 'c259b9f36df16446df71de36'),
+    ),
+    ('date', 'noun'): (
+        ('52bbdf47ff2debeaf1bffa9e', '79e352cabfd2ef04aca046cf', '087afdfa386014ba08d4f900'),
+        ('a98e1c2e8bf10dafe4ce304c', '00a865b67c4e5adcf1a4e3ea', None),
+        ('a98e1c2e8bf10dafe4ce304c', '079825c0a460c6f81d347a9f', 'e7ee0383b3f3b8efc55397cd'),
+        ('a98e1c2e8bf10dafe4ce304c', '5bf035e060d2977c413e9f5a', 'e7ee0383b3f3b8efc55397cd'),
+        ('a98e1c2e8bf10dafe4ce304c', '9c45e2ee161610d6c59fc81c', 'f34ea9d623e3b52ee952bff0'),
+    ),
+    ('deal', 'verb'): (
+        ('e8747ca0aec401ebcd485e13', '32be2b2b39fbdd4d039d2177', 'be3b4cec813fa1ea61f3b1f4'),
+    ),
+    ('deceleration', 'noun'): (
+        ('a2987e1e4ba3eadb7cc36925', 'de15e6fd925c57cd8bf018b2', '0ac5189f295e15a741fc1b86'),
+    ),
+    ('definition', 'noun'): (
+        ('e707f2c5ea4f5512a82ee129', 'b582e862e256e6e1a535a5d6', '569aeaba5206d176d9ee512b'),
+    ),
+    ('dew', 'noun'): (
+        ('3d1acfee148dff477d44c562', '202ac5814a88cd276dd1fee7', '4047855d7286da13fd689902'),
+    ),
+    ('dignity', 'noun'): (
+        ('c299f3dc22215ca8dd604b0f', '4077aaa8659ebb840c84d35f', None),
+    ),
+    ('dissent', 'noun'): (
+        ('240da1855b95902ae0d805b2', 'f2a306c264b8c0ddc0140bda', 'f9f4d5f0501dcf421de2e076'),
+    ),
+    ('diurnal', 'adj'): (
+        ('e88203b45a85142a46112cf1', 'be35b68fcef67427a163d4c3', 'e224cc2ce37629f7eb83e890'),
+    ),
+    ('divisible', 'adj'): (
+        ('0e6287f3a9fa7e9b89a6fed7', '9d80a96e226304de4edfcc1d', 'd96e2a1b8ba280ac65ac2ce9'),
+    ),
+    ('drive', 'verb'): (
+        ('93c1c0f4f15c7ae57bb462fc', '2e8271a5b8b3a24a88f202a2', 'd65d50606dc4af1765876963'),
+    ),
+    ('duffer', 'noun'): (
+        ('bc794bc6d7029e1b72427043', '38c5c7c527074843f0e7439e', '23f1dc7ea228c7c24e37a912'),
+    ),
+    ('dust', 'noun'): (
+        ('ecd1f50511165bc04e9212cc', 'af34e8485e5fe30b158f7419', '31c592830c891a1a8d675f3b'),
+    ),
+    ('equal', 'adj'): (
+        ('6ed5477071dbdcd585488bce', '68166f88cffa40856c5362b1', 'be7cd2dbc607ad32d8ab47bc'),
+    ),
+    ('eurasian', 'adj'): (
+        ('9ed39a313258c89c08bdc963', '10cd336e784c7b7b9fed77e0', '2c88c75830f23cf449b782ef'),
+    ),
+    ('exhale', 'verb'): (
+        ('0559e96463e9f2b23793cd45', '023ab07f2c8e730103d934e8', '145ebf901384aed9c282be49'),
+    ),
+    ('eye', 'noun'): (
+        ('5751a1ce2830d434acefba00', '548b16a7a851c23f8e149a42', '09d1323105cc3a450efd09a0'),
+    ),
+    ('fast', 'verb'): (
+        ('abc41c3128ceb5def14664b0', '7a491dcc7b4bc915c828f7d1', '231df74ce0520a467713cd6f'),
+    ),
+    ('father', 'noun'): (
+        ('908b31912e87e3ce228c6d8a', '4ef44891698d4889ae85e64d', 'df7c40e873b15142fdc0b177'),
+        ('9ee88c204084b46c77373bc7', '4ef44891698d4889ae85e64d', 'df7c40e873b15142fdc0b177'),
+    ),
+    ('fiercely', 'adv'): (
+        ('2f93f38fd230cf3dbd4b535a', '9676bcc5ea61061eeef8243e', '0aa57cf169eb3ddb4cd7c6dd'),
+    ),
+    ('fire', 'noun'): (
+        ('8c3a4f82e6061c0febf969dc', '37ac5e785558d4b189e1fa45', None),
+    ),
+    ('fix', 'noun'): (
+        ('6020285d2d5b571a9c64df0e', 'ec38e3b8f6cfebb7001c47f8', '577343a46ff8a0bfd4941185'),
+    ),
+    ('flesh', 'noun'): (
+        ('175c919c344f0171db19032a', '31f2b7840b08e04466e44c89', '7a6064f139bde9b3fabbc294'),
+    ),
+    ('flurry', 'noun'): (
+        ('19e9f22d33435cd669473639', 'cf5064f2030f8d903933a4c3', 'b364e2bea4a8705dfd570c72'),
+    ),
+    ('foam', 'noun'): (
+        ('35cc2fe469e8d542d73e55e0', 'e6a047dbb9c6fbc8787ee14b', 'c656690c86e7947643f08e5f'),
+        ('48f6c9d4e15f28d1ab0fcf71', 'e6a047dbb9c6fbc8787ee14b', 'c656690c86e7947643f08e5f'),
+        ('708d7b73b2ef71bc3ec8fd2e', 'e6a047dbb9c6fbc8787ee14b', 'c656690c86e7947643f08e5f'),
+        ('7256b5474c80f98b3a1d5ed7', 'e6a047dbb9c6fbc8787ee14b', 'c656690c86e7947643f08e5f'),
+        ('e1a588cce7e5ab71e7ccdf99', 'e6a047dbb9c6fbc8787ee14b', 'c656690c86e7947643f08e5f'),
+        ('efb15a2cb9c733cee1266b92', 'e6a047dbb9c6fbc8787ee14b', 'c656690c86e7947643f08e5f'),
+    ),
+    ('giddy', 'adj'): (
+        ('07c0d6df4afee6849b34d4ac', '56219485d2d2335a7b5242c7', None),
+    ),
+    ('give', 'verb'): (
+        ('d74c8b1cb9a16b8d2c032372', 'f3f2f879d33acc53e6fee9b6', '52f7b49c7248b7da9bab8c82'),
+    ),
+    ('go', 'verb'): (
+        ('f8940549d3ad495b65b12eb7', '02d5eea0d88326f501b68104', '2f285f681c3bcee7d787bba4'),
+    ),
+    ('grace', 'noun'): (
+        ('0331ea32575fab3275b2bbb6', '4e1e2e5ad3924a7f72164f6e', 'ddd865b18684d3305e44aa4e'),
+    ),
+    ('guttural', 'adj'): (
+        ('b760bee6177180c0a72f5b26', 'eb25e322ac424ca5fac4a4e5', 'c3959b4b890c58e0ad0c20b3'),
+    ),
+    ('hairy', 'adj'): (
+        ('7973e830ca3a7bedf036fc2d', '9e2c38bee3b466e0178b874c', '52bc210737c6a0fd69e601b4'),
+        ('b0009cccc5e0e5449a7b5f48', '9e2c38bee3b466e0178b874c', '52bc210737c6a0fd69e601b4'),
+    ),
+    ('hard', 'adj'): (
+        ('f8e89fb0fefe9e50bfad7249', '5b20744244ac9328033f1f10', '96820b89e15e3af328971288'),
+    ),
+    ('inside', 'adv'): (
+        ('6df84f7f337026ea56b9a48d', 'ff8420ff2c0d70628a82acb1', '1116e4665ccb4f2acc06102c'),
+    ),
+    ('institution', 'noun'): (
+        ('5367ff91d2548e601e597f0c', '89e61734a1beb3e0a2d3d3b9', '7ee51721976cd0ef0ea16bd7'),
+    ),
+    ('intelligent', 'adj'): (
+        ('0009bd331bf7d5d9cf9580cd', '00bede69f7fa22298f3e80f9', '23383a56159500ef1a81f17e'),
+    ),
+    ('invertebrate', 'adj'): (
+        ('33ee004dcfa987edfdf2b0db', '44264c23d5f4036ee6d90257', '07ab22ea7bd77c2b068c1a6d'),
+    ),
+    ('ironing', 'noun'): (
+        ('76d6421528e08e6262f628ff', '4be4b55361d8cbaef6a6d6e0', 'ff9937e8160d167650379d84'),
+    ),
+    ('jump', 'verb'): (
+        ('d34f7788d821b4fc20394614', '1c8fe29baf1ae002a2495214', '2ae99033daa587f8a9667f67'),
+    ),
+    ('juxtaposition', 'noun'): (
+        ('83e31d97b5bd249812d7b76b', 'bae319828c978ec485d7d3e8', 'b87c1cd231c668bd59ab8dfe'),
+    ),
+    ('life', 'noun'): (
+        ('f2232a72a1e1eb2a09e2bc34', '5318979f011cbaef06ec7456', 'e489ff2253be936c2341945a'),
+    ),
+    ('line', 'noun'): (
+        ('bae2cfc67d74088d03b0b5ec', '3c16afcaa70880d895eaa9be', 'e0bf8cac31bfa3206f68b718'),
+    ),
+    ('love', 'noun'): (
+        ('314e0e08031eba097a5fbdaf', '551768503f97dad2a669e2f7', '439c1fa43a7271e8baf0c2b6'),
+    ),
+    ('major', 'noun'): (
+        ('25512e83463156b8e69081d0', 'b17819f5685ae2a2f1647c20', '855f04bb96b75625251f6977'),
+    ),
+    ('make', 'verb'): (
+        ('f20cf964c49100d1cd4acbc4', '9475af4597e4df7be162b724', '3dfdf75ccb4621f30980a83d'),
+    ),
+    ('mannequin', 'noun'): (
+        ('155f14d1df1674aab0cc33a2', '95da088c0558e8a166630e89', None),
+        ('952290c68abec0d23dac2d05', '95da088c0558e8a166630e89', None),
+    ),
+    ('mean', 'verb'): (
+        ('598bf9d64aeaa830080d3589', '566e9f6f476a26e55fcfd345', 'c015d7489f67a57d58b1111f'),
+    ),
+    ('moment', 'noun'): (
+        ('d33ae31fc67a25c8ea174321', 'b8b8f7db84fc41b3794e686c', '061410df8f2675ff5fa6f5d6'),
+    ),
+    ('motor', 'noun'): (
+        ('d6bdd02be54c393fd01500d6', 'c59f71db2c3bb65bde20730c', 'c180b24ad56e0e5621fe7197'),
+    ),
+    ('occupancy', 'noun'): (
+        ('9027b8e35142d4d048596ba9', '028ae4e04810d457df159b1e', '22e94ab37e9211faaeae0afb'),
+    ),
+    ('old', 'adj'): (
+        ('24d705ddd126a65d1a7448d9', '4d31355323192eec9fa7a78a', 'f07d15fc1244c37f838c0389'),
+    ),
+    ('opener', 'noun'): (
+        ('b90195e11cf926e04a64e4e1', '9137d8c9d21ed95704bd7287', '6b4b764908242ca26ef687d9'),
+    ),
+    ('operator', 'noun'): (
+        ('552d137c0a17b5273a8fe7c1', '2e0a1171363a4b35c3aad965', 'cbcd11cd704ff69e9fdc8fe4'),
+    ),
+    ('orient', 'verb'): (
+        ('2cc13d762a2d2767226b42df', '428bd7c6493143cab4643aea', '6b0f456815ac362e365e78f7'),
+        ('71c232f6edd4113479cff3c0', '428bd7c6493143cab4643aea', '6b0f456815ac362e365e78f7'),
+    ),
+    ('painting', 'noun'): (
+        ('74269d00a41bfe82350c2215', 'a8db528137c49104762ac2e9', '0d01ed0ac1aa640b3017e347'),
+    ),
+    ('persian', 'noun'): (
+        ('cdc81e7f3ff2265f6dbc6978', 'c0708ab20a4bc3831cf6cbbd', None),
+    ),
+    ('perspiration', 'noun'): (
+        ('d92d58acb45411f7aa9a73fe', 'dc1f552a8db7000d79b2b1cb', '4ef2cdcb8e2828f055450f5a'),
+    ),
+    ('picayune', 'adj'): (
+        ('96de2013dc829831e57a8009', 'b3e6fc8a9408d539f7cda014', None),
+    ),
+    ('piece', 'noun'): (
+        ('121dface1dd3537ccf8848ff', 'de5d9a3535f1d91077092d0a', 'a642f10ab65c02af34f4be75'),
+    ),
+    ('place', 'noun'): (
+        ('abac050dd29fb7563b8f3854', '1a47c870044f4832c9149ab2', None),
+    ),
+    ('placental', 'adj'): (
+        ('23e1ea5e5f3fea63a9d4ab2a', '5d041bf84365b3a1d2fa8573', 'c686cbe3cf88be7bd84a7f30'),
+    ),
+    ('play', 'noun'): (
+        ('a0ae790e0e31c70077114775', 'ed27f0d72a3f66d14710df08', 'f1368382d21d473175ecfa37'),
+    ),
+    ('polar', 'adj'): (
+        ('d55a2762fe18d66bb682246b', 'b987ee2db9828258c50ef11b', 'ec28972ba7e7bda0974fca0a'),
+    ),
+    ('policy', 'noun'): (
+        ('d0f90136f08d0688fd0493b1', '0cf34715cfcd6e5b9b519e80', '9937c187735c2482b11c07a2'),
+    ),
+    ('post', 'noun'): (
+        ('00db8370e13f7b7847ac4380', '75dce9a353f71e3ddb54db7e', None),
+        ('00db8370e13f7b7847ac4380', 'df1099382d16aa580ef60f14', None),
+    ),
+    ('probable', 'adj'): (
+        ('b24e06c4526555de429f11f8', '60e378feab035b96748cb34e', 'a902fc99d6bdc2f85e8e2352'),
+    ),
+    ('profundity', 'noun'): (
+        ('17a0f9d5342b1069785bd311', 'c6887924250d711e11a84995', 'db6efad2f536dbfaafed9d6f'),
+    ),
+    ('public', 'adj'): (
+        ('515e076d73bffda3d148fb38', '85cb675ceed8bd2e878ef70f', '84e45a76de7bdba7ed4136f2'),
+    ),
+    ('purchase', 'noun'): (
+        ('d8f4502fa0b99ae7a7a4b805', 'bc31b2bb20c64297909dd5bd', None),
+    ),
+    ('reading', 'noun'): (
+        ('a9d8cfc24b991dc37441bec7', '2dbeb08596f9987bb0ccb6b8', '356bf4217c78a0c65bededbb'),
+    ),
+    ('ready', 'adj'): (
+        ('6f26b7e49211f78deb54ff59', '5e837b40441713c4cdf7d371', 'b8a5c7921c78139c1116d9b7'),
+    ),
+    ('recast', 'verb'): (
+        ('6efcc31765f380d30122e0b1', 'bb6cf1bb2cbcf35b8037e14d', '87dc59563764817fc7c53c22'),
+    ),
+    ('reconfirm', 'verb'): (
+        ('6720fb42f4f3a3ddb79a00b4', 'eab4d614163dae3b958822cb', '811c102c6ab8a06714823aab'),
+    ),
+    ('reductive', 'adj'): (
+        ('35c817473cfe9eecc51a9c1b', 'be172360b3d9710e718d0d7d', '49fc42a64b632a55a90b8150'),
+    ),
+    ('reflexively', 'adv'): (
+        ('02a3aae4c0a13e6d90be048a', '64ba2965e74ba30667b24530', 'a6433f3bf1d729989e27df8a'),
+    ),
+    ('remote', 'noun'): (
+        ('5c1890815f171c6aaf41a1c1', '953b8572b662969ea079c9bb', '431229dce4f8c26045017a50'),
+    ),
+    ('resettle', 'verb'): (
+        ('c723cb19d3d710d075180482', 'a148a2844118a0715848c4c6', None),
+    ),
+    ('right', 'adj'): (
+        ('eed4cd86e27de3e4865008a2', '209ec044c37470840a653078', '6b36e655d9ba3a41eb9e0d0f'),
+    ),
+    ('right', 'adv'): (
+        ('2bd4c91e92ed53d32fbfbf5a', '719ad76ff1c0f932ca9c8516', '920d1e9809a133d7295f2266'),
+        ('2bd4c91e92ed53d32fbfbf5a', 'ada8effb06001f3e62414067', '52f18aade1b67cee6a357379'),
+    ),
+    ('rock', 'noun'): (
+        ('df7143e7abec3b2cf816b275', '5262b1d0b1b55292e63da4f4', '5cf8fc77a43d6f21885329aa'),
+    ),
+    ('roof', 'noun'): (
+        ('865c33f460caee447a3fd539', '642817b1ac495040ac471b3d', None),
+    ),
+    ('sanitize', 'verb'): (
+        ('b40a22d44d2ed5855ea7dbd2', '02bfd23c774332c6a3efc212', '6c3bc72df44cfde4baddd398'),
+    ),
+    ('save', 'verb'): (
+        ('48c765dbacb270c3891db49c', '2b7969bf384da5471715499f', '8fd2a91cc55775aaa04f8768'),
+        ('48c765dbacb270c3891db49c', 'fd370fdbf55be015be9819f1', '010133a63a13ac71f0069b47'),
+    ),
+    ('scaffold', 'verb'): (
+        ('827f674a99391ddd32335052', '70ef4ce3485ef3f46991eaa1', 'de1412890b46f4393c15c5a4'),
+    ),
+    ('scalar', 'adj'): (
+        ('c4c1040c77c8f9b5b69a43bc', '31b04a5e234f5ba3ca6ce895', '48c81d1ad3e08839968bbd77'),
+    ),
+    ('score', 'noun'): (
+        ('22fc0d57aff29e55c7dd01e1', '1ab804b5ac967b68c5183823', '1f868895cdf201a11c3a6ca9'),
+    ),
+    ('seared', 'adj'): (
+        ('9fbe156bbfa8f661ab2a3723', '1987b80b64ef65cb57762d3c', 'a3930a336b7168a0d09ac384'),
+    ),
+    ('shower', 'noun'): (
+        ('8c84f8dd109a9247411aea6b', 'ea8bff10203f804cc8bb83df', '63af506b9e012588e8cc5318'),
+        ('913fcbca4b88b5259656eebe', 'cdedef0edf488bd4457b9ed8', 'b0bf7b216fcd104b22effdd4'),
+    ),
+    ('side', 'noun'): (
+        ('427cdf48e2625cd241b5432e', 'b2b35176a736a73feef4a294', '6afe4f7e62bbbbd3b3d8ecd1'),
+    ),
+    ('simple', 'adj'): (
+        ('c91927af2cf887bb1d70c53f', '2920836214cab289288bc954', 'da23a61636e6a3f9a72bbeb0'),
+    ),
+    ('soften', 'verb'): (
+        ('66ce30f4399fa98afbcd00b0', '8d9ac0a9a3b4f16e8596361e', None),
+    ),
+    ('soil', 'verb'): (
+        ('3d0fae9262a61a92b3166125', '5908abe726f6fe19d78d5d8b', None),
+    ),
+    ('song', 'noun'): (
+        ('af9386c833342ffd64dc5eac', '024b176cdfb9e00be3773d81', None),
+    ),
+    ('southpaw', 'noun'): (
+        ('2d84bc451f5f8531e4c277f0', 'a19c6e35d008d5a5d86de143', 'a7de1b9ee8c8b3fb9d7af7f1'),
+        ('c3400e7b466a942ef1db7dac', 'a19c6e35d008d5a5d86de143', 'a7de1b9ee8c8b3fb9d7af7f1'),
+    ),
+    ('spatial', 'adj'): (
+        ('28cff38a37f713ab39ee49ee', 'ea06d884d51f4cf187f333d6', '585d62f2f5d40fb04be405a8'),
+    ),
+    ('splinter', 'noun'): (
+        ('82e51877235a0f2e5f46a305', 'd6affafe3bc4d83ccd7b9589', 'a239fc307eeda4b3e66cfaf9'),
+    ),
+    ('stage', 'noun'): (
+        ('894878e92cf72e60b3bc2f7a', 'b3f74a4c6a4f67ab3607506e', None),
+    ),
+    ('stagnation', 'noun'): (
+        ('02122c243c7e2490d1be441b', 'b630b3cf64f60cb121be6daf', 'd9d063791d92255f7f1e53a2'),
+        ('eb46e680bb9e6566a9917fb4', 'b630b3cf64f60cb121be6daf', 'd9d063791d92255f7f1e53a2'),
+    ),
+    ('stampede', 'noun'): (
+        ('d95e09cf73b34408c73c9e85', 'e390839ee7dc51021ad3b62c', '8aa0117c13eb7a46307c6387'),
+    ),
+    ('start', 'noun'): (
+        ('b65a9c4df2ce5fe1b3fda524', '7ba48359b6b326b984a5afa9', 'bdca60036c18050ca7f494d3'),
+    ),
+    ('stone', 'noun'): (
+        ('24666c9449c8ec2ad259beb5', '0fb334576b0a9a631d587874', 'bb686bee674c18683f012aed'),
+    ),
+    ('stuff', 'noun'): (
+        ('c45484f2314012c7e7266617', 'f1e8a03867fe8e51d3864c69', '5f0c6965a27acd1745af1a4e'),
+    ),
+    ('suggestion', 'noun'): (
+        ('a817266f973efa7bd02e1621', '3434e53227f7802c203f046c', 'a58883db76ec6ca7bf3c8f7d'),
+    ),
+    ('sure', 'adj'): (
+        ('cea8d76e4fffbe5e0452bfc0', '27f867f41a6ea3f20b22fc17', '28aba747ac7701a77cb79329'),
+        ('fd65ffc2e0f686088eb167ad', '27f867f41a6ea3f20b22fc17', '28aba747ac7701a77cb79329'),
+    ),
+    ('temporal', 'adj'): (
+        ('2e26dd1f04d48c972fbe06d7', '1cb28c3704428d4fec55464b', None),
+    ),
+    ('terror', 'noun'): (
+        ('c3b3ae3325c19e6af910a6bc', '012a80b3dc12c0bf18879061', 'bb73bb40877e58fbacaa86e4'),
+    ),
+    ('third', 'noun'): (
+        ('0b453a03191efb6899a7fbcb', '1fab008d6acf673c4c880592', None),
+    ),
+    ('time', 'noun'): (
+        ('36e913fc851c7bf2a03a4bce', '5b3d374b48467f3937cb4a7d', '180176f55fde286abe036a44'),
+    ),
+    ('title', 'noun'): (
+        ('e49a8149251de91124e6812a', '9394dba4a78510dd2960bf3d', 'dceb3f14d438a83070b15eee'),
+    ),
+    ('tongue', 'noun'): (
+        ('ccfaa5c354b0b88c7414e137', '9ed2d4f552855b97c7efa206', None),
+        ('ccfaa5c354b0b88c7414e137', 'c3d604b6383bfbf323c1bba3', 'aeb9842e1ef1a02d1f08b918'),
+    ),
+    ('trade', 'noun'): (
+        ('23bf5e30dd2dd0ec429b620f', 'c56abdb315906ac53c1ec46c', None),
+    ),
+    ('trial', 'noun'): (
+        ('50b2bfc10010ce533320384a', '8650dc42afa72d6b92516c6f', None),
+    ),
+    ('tuition', 'noun'): (
+        ('b2fb2215d83040b89584186d', '56596685831a1362e7b19c55', '09393b6f449bab9c800bc842'),
+    ),
+    ('ultimate', 'adj'): (
+        ('ec66c3f6e3923e9d94db9284', 'd819a8db888e45ab6d773f30', '2946c1923e39b30d4f8a0993'),
+    ),
+    ('vacation', 'noun'): (
+        ('beff559e8b8b7e7cfe60bf3c', 'd70bc8e5d3cbe8b7cea7b401', '8f85339b624f2b47703b823d'),
+    ),
+    ('viscera', 'noun'): (
+        ('5a8b3fe0a3b7192f28efd691', 'cf722129f97db36f512140dc', '80fef49838490cd7f1ea9b96'),
+    ),
+    ('washout', 'noun'): (
+        ('855675fce9d80805f79f88e8', '5dda4dd24458ea3b62c918d2', '826f20b56bf96a73d94a9754'),
+    ),
+    ('week', 'noun'): (
+        ('fe1385806d4e98cf0c410b58', '75ee9102abd6c1586ab6ab46', '7171472afdfae91fc6684ac1'),
+    ),
+    ('while', 'noun'): (
+        ('ddccb1c2c100ea0e2c952489', 'ebaa4c6479bc44ecc8cbd4f1', 'ca918f08cb451e8906a9e24b'),
+    ),
+    ('wish', 'noun'): (
+        ('df211b7a203d7cb526332746', '63240bad847eab921d2b1a93', '27f6425386a44a73b5375682'),
+    ),
+    ('writing', 'noun'): (
+        ('a5fded6197cda40232dcd8b4', 'abb1cc0b27309a5423b1e119', '28053a34f06b0f278741e0fa'),
+    ),
+    ('zilch', 'noun'): (
+        ('1a4b99b046c5f49558c46bb2', 'e97d30f4f813b88b79a705fc', 'b566a8f10e4c7cf214013335'),
+    ),
 }
