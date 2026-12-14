@@ -97,6 +97,9 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
         category = "word"
     subject_pattern = re.compile(r"\b(?:" + SUBJECTS[category] + r")\b", re.I) if category else None
     profession = bool(semantic and person and not negative)
+    # In role descriptions the action distinguishes occupations sharing an
+    # object ("writes books" versus "translates books").
+    action = re.compile(r"\bwho\s+" + terms[0] + r"\b", re.I) if profession else None
     common = {}
     if category == "word":
         terms = ["word", *terms[:11]]
@@ -166,6 +169,8 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
                 common[word] = frequency(word)
             # A familiar headword can beat a rare alias within the same evidence tier.
             score += min(common[word], 400) / (660 if category else 480)
+            if tier >= semantic_tier and vector and action and action.search(gloss):
+                score += .1
             if tier >= len(complete) and category:
                 words = set(concepts(gloss))
                 score += sum(min(len(t), 9) / 10 for t in terms[1:] if t in words)
@@ -239,15 +244,19 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
         classes = [w for w in SUBJECTS[category].split("|") if w.isalpha()]
         anchors = sorted(terms[1:], key=lambda w: frequency(w) or 350)[:2] if frequency else [terms[-1]]
         if classes:
+            # Broad single-anchor matches have weak evidence. With vectors,
+            # reserve most of the candidate budget for full descriptions.
+            breadth = 8 if vector else 35
             class_clause = "(" + " OR ".join('"' + w + '"' for w in classes) + ")"
             for anchor in anchors:
                 query = '"' + anchor + '" AND ' + class_clause
-                for rank, row in enumerate(search(query, 35)):
+                for rank, row in enumerate(search(query, breadth)):
                     add(*row, len(complete), rank)
     # A description often centres on its defining verb or its final noun.
     if person and semantic and sum(not p[0] for p, _ in hits.values()) < 3:
+        breadth = 8 if vector else 40
         for anchor in dict.fromkeys((literal[-1], literal[0])):
-            for rank, row in enumerate(search(anchor + ' AND ("who" OR "person" OR "someone")', 40)):
+            for rank, row in enumerate(search(anchor + ' AND ("who" OR "person" OR "someone")', breadth)):
                 add(*row, len(complete), rank)
     if not hits and len(terms) > 1:
         partial = [" OR ".join(literal)]
@@ -257,10 +266,11 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
             for rank, row in enumerate(search(query, 80)):
                 add(*row, len(complete), rank)
     if model and hits and len(terms) > 1:
-        # Supplement FTS5 with dense vector retrieval whenever literal-tier
-        # intent matches are sparse, competing alongside synonym-expanded FTS5.
-        strong = sum(not p[0] and p[1] < semantic_tier for p, _ in hits.values())
-        if strong < limit:
+        # A generic query has no subject test, so a full page of literal
+        # results already suffices. Roles need the right kind of answer.
+        strong = any(not p[0] and p[1] < semantic_tier for p, _ in hits.values())
+        needs_intent = person or category or negative
+        if len(hits) < limit or (needs_intent and not strong):
             for rank, hit in enumerate(model.nearest(db, text, 32)):
                 add(hit["word"], hit["pos"], hit["definition"], hit["source"], semantic_tier, rank)
     return [hit for _, hit in sorted(hits.values(), key=lambda item: item[0])[:limit]]

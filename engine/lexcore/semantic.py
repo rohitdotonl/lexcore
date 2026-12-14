@@ -13,6 +13,34 @@ ROW = struct.Struct("<256f")
 ZERO = (0.0,) * 256
 
 
+def _sign_index(raw):
+    """Use packed columns if NumPy 2 is available, with a stdlib fallback."""
+    try:
+        import numpy as np
+    except ImportError:
+        np = None
+    if np is None or not hasattr(np, "bitwise_count"):
+        return raw
+    return np.frombuffer(raw, dtype="<u8").reshape(-1, 4).T.copy()
+
+
+def _shortlist(index, code, count):
+    if isinstance(index, bytes):
+        distances = ((code ^ int.from_bytes(chunk, "little")).bit_count()
+                     for chunk, in struct.iter_unpack("32s", index))
+        return [i for _, i in heapq.nsmallest(count, zip(distances, range(len(index) // 32)))]
+    import numpy as np
+    query = np.frombuffer(code.to_bytes(32, "little"), dtype="<u8")
+    # Hamming distance can reach 256. Include all ties at the cutoff,
+    # then preserve row order just as heapq.nsmallest does.
+    distances = np.zeros(index.shape[1], dtype=np.uint16)
+    for column, bits in zip(index, query):
+        distances += np.bitwise_count(column ^ bits)
+    cutoff = np.bincount(distances).cumsum().searchsorted(count)
+    rows = np.flatnonzero(distances <= cutoff)
+    return rows[distances[rows].argsort(kind="stable")[:count]].tolist()
+
+
 class Vectors:
     def __init__(self, directory):
         self.directory = directory
@@ -26,9 +54,12 @@ class Vectors:
             self.data.close()
             raise ValueError("Invalid embedding files")
         data = self.data
-        self.row = lru_cache(2048)(lambda i: ROW.unpack_from(data, 88 + i * ROW.size))
+        # Keep the packed sign index (~13 MiB) and bounded vector caches
+        # (~4 MiB of rows and ~8 MiB of embeddings) local to this reader.
+        self.row = lru_cache(512)(lambda i: ROW.unpack_from(data, 88 + i * ROW.size))
         self._pieces = lru_cache(4096)(self._compute_pieces)
-        self._embed = lru_cache(4096)(self._compute_embed)
+        self._embed = lru_cache(1024)(self._compute_embed)
+        self._nearest = lru_cache(64)(self._compute_nearest)
         self.codes = None
 
     def close(self):
@@ -36,6 +67,7 @@ class Vectors:
         self.row.cache_clear()
         self._pieces.cache_clear()
         self._embed.cache_clear()
+        self._nearest.cache_clear()
         self.codes = None
 
     def pieces(self, term):
@@ -123,14 +155,17 @@ class Vectors:
         query = self.embed(text)
         if query == ZERO:
             return []
+        # Key on the vector so equivalent descriptions can share a scan.
+        return [dict(word=w, pos=p, definition=g, source=s)
+                for w, p, g, s in self._nearest(db, query, limit)]
+
+    def _compute_nearest(self, db, query, limit):
         if self.codes is None:
             raw = (self.directory / "glosses.bin").read_bytes()
             if len(raw) % 32 or not raw:
                 return []
-            self.codes = [int.from_bytes(chunk, "little") for chunk, in struct.iter_unpack("32s", raw)]
-        code = self.code(query)
-        shortlist = heapq.nsmallest(160, range(len(self.codes)),
-                                    key=lambda i: (code ^ self.codes[i]).bit_count())
+            self.codes = _sign_index(raw)
+        shortlist = _shortlist(self.codes, self.code(query), 160)
         slots = ",".join("?" for _ in shortlist)
         rows = db.execute(f"select word,pos,gloss,source from meanings where rowid in ({slots})",
                           [i + 1 for i in shortlist])
@@ -141,5 +176,5 @@ class Vectors:
                 scores.append((score, word, pos, gloss, source))
         hits = {}
         for score, word, pos, gloss, source in sorted(scores, reverse=True):
-            hits.setdefault(word, dict(word=word, pos=pos, definition=gloss, source=source))
-        return list(hits.values())[:limit]
+            hits.setdefault(word, (word, pos, gloss, source))
+        return tuple(hits.values())[:limit]

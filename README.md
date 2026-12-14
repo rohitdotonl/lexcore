@@ -111,7 +111,7 @@ Run `PYTHONPATH=engine python3 -m builders.reference_audit` to check the enriche
 
 Try `lexcore reverse "person who collects stamps"` or `engine.reverse("study of birds")`. The response has an `available` flag and a ranked list of `results` with a word, part of speech, definition and source. Pass a result’s definition as the lookup context to put the matching definition first when present. Send up to 512 characters. The engine uses the first 12 distinct content words and returns up to eight results by default. Set `limit` between 1 and 50.
 
-The local SQLite FTS5 index searches selected English Wiktionary, Simple English Wiktionary and Wordnet definitions where available. Compact installations use Wordnet alone. The engine tries all of the literal concepts first, then uses related terms, inflections and clues about the kind of answer you want. It can fall back to partial matches. Use `--literal` or `semantic=False` to turn off expansion. If installed, the optional vector model helps rank meanings in context and supplements reverse search with nearest definitions whenever literal-tier intent-matched FTS5 hits are sparse, competing alongside synonym-expanded FTS5 using gloss and headword similarity. The `vectors` flag reports whether the search has model support. LexCore compares compact sign codes before rescoring a shortlist with full vectors. A result can still be wrong, especially with negation, rare meanings and abstract descriptions. No hosted model or account is required.
+The local SQLite FTS5 index searches selected English Wiktionary, Simple English Wiktionary and Wordnet definitions where available. Compact installations use Wordnet alone. The engine tries all of the literal concepts first, then uses related terms, inflections and clues about the kind of answer you want. It can fall back to partial matches. Use `--literal` or `semantic=False` to turn off expansion. If installed, the optional vector model helps rank meanings in context and can supplement reverse search with nearby definitions. A full page of matches usually suffices for a general query. For a person, subject category or negative description, the engine also checks whether a direct match fits that request. When ranking occupations, the action following *who* can help separate roles that share an object. The `vectors` flag reports whether the search has model support. LexCore compares compact sign codes before rescoring 160 candidates with full vectors. If NumPy 2 is available in the reader’s Python environment, it accelerates that scan. The standard-library path uses the same distances and tie order. Each reader can reuse up to 64 recent neighbour lists in memory and releases them on close. A result can still be wrong, especially with negation, rare meanings and abstract descriptions. No hosted model or account is required.
 
 The default search weighs the kind of answer requested, where that subject appears in a definition and how common the headword is. For example, a search for a field of study can prefer the discipline to a person working in it. When a result comes from a supplemental dictionary, passing its definition back as context can identify the intended part of speech and, when the evidence is unambiguous, the corresponding primary meaning.
 
@@ -155,7 +155,7 @@ With `--senses`, try `engine.lookup("turned", context="She turned down a generou
 
 Use the comparison’s `senseId` to open its exact reading. The selector checks the part of speech and evidence in the definitions, favours reciprocal links and skips ties, duplicate glosses, inflection pointers and readings marked obsolete or otherwise unsuitable for a general comparison. A related meaning can still differ in scope, register or grammar.
 
-Run `PYTHONPATH=engine python3 -m builders.comparison_audit` to check the links. On the enriched study list the stricter rules reduced comparisons from 1,102 across 656 words to 864 across 531. All 864 matched the target ID and definition, including 317 where a plain lookup would have selected another meaning. This verifies navigation and wording. It does not establish that the two words are interchangeable.
+Run `PYTHONPATH=engine python3 -m builders.comparison_audit` to check the links. The enriched study list offered 939 comparisons across 630 words. All 939 matched the target ID and definition, including 396 where a plain lookup would have selected another meaning. This verifies navigation and wording. It does not establish that the two words are interchangeable.
 
 ## Vocabulary helpers
 
@@ -164,6 +164,19 @@ Run `PYTHONPATH=engine python3 -m builders.comparison_audit` to check the links.
 `engine.study_words()` returns an ordered tuple of candidate words from example-bearing entries or the enriched proficiency and frequency indexes. `engine.example_forms(result)` returns attested spellings grouped by headword token for a successful unprojected lookup.
 
 ## Quality checks
+
+The evaluation sections record experiments at different revisions. Each comparison describes the data, model and sample used at the time. For a local release check, run these commands from the checkout with installed data.
+
+```sh
+PYTHONPATH=engine python3 -m unittest discover -s tests
+PYTHONPATH=engine python3 builders/smoke.py
+PYTHONPATH=engine python3 -m builders.benchmark
+PYTHONPATH=engine python3 -m builders.reverse_audit
+PYTHONPATH=engine python3 -m builders.extended_audit
+PYTHONPATH=engine python3 -m builders.polish_audit
+```
+
+The enriched profile includes the additional definitions sampled by the extended audit. For first-reading availability, see [study coverage](#study-coverage). For the latest reverse results, see [reverse search evaluation](#reverse-search-evaluation).
 
 ### Meanings of inflected words
 
@@ -287,7 +300,7 @@ Run `PYTHONPATH=engine python3 -m builders.prompt_audit` as an internal consiste
 
 The example checks verify the intended sense ID, matching word, source and exact reconstruction from the blanked prompt. A separate model pass flagged possible mismatches for review. Matching a model prediction cannot certify editorial quality.
 
-Reproduce these counts with `PYTHONPATH=engine python3 -m builders.coverage`. Run `PYTHONPATH=engine python3 -m builders.regional_audit` for the 87 listed UK/US spelling pairs. Of 174 first readings, all had both transcriptions and examples, and 87 had three examples. The first category matches across 86 pairs. *Cheque* opens on a noun and *check* on a verb. None was just a redirect to its partner or carried the opposite region’s label. This checks transcription presence, not phonetic accuracy.
+Reproduce these counts with `PYTHONPATH=engine python3 -m builders.coverage`. Run `PYTHONPATH=engine python3 -m builders.regional_audit` for the 87 listed UK/US spelling pairs. All 174 first readings had both transcriptions, 173 had examples and 92 had three examples. The first category matches across 86 pairs. *Cheque* opens on a noun and *check* on a verb. None was just a redirect to its partner or carried the opposite region’s label. This checks transcription presence, not phonetic accuracy.
 
 ### Pronunciation by meaning
 
@@ -683,7 +696,7 @@ From 10,196 test sentences, we sampled up to 20 per Wikipedia class in SHA-256 o
 
 This measures grouping consistency. It cannot verify the exact chosen definition. Dictionary meanings can be narrower than Wikipedia topics, proper names may be absent, repeated mentions are ambiguous and pairs reuse sentences. This custom diagnostic is separate from the authors’ classification task. Pretraining may include Wikipedia text.
 
-### Measured baseline and next steps
+### Earlier baseline before the explanation review
 
 The enriched installation with optional local vectors produced this baseline before the final definition comparison on 14 December 2026. The compact profile uses different data.
 
@@ -697,7 +710,7 @@ The enriched installation with optional local vectors produced this baseline bef
 | Explain simply | 267 / 2,637 (10.1%) | First study meanings with a displayable explanation, including 47 Simple English, 4 rules and 216 original paraphrases |
 | Whole-gloss rewrites | 20,463 senses across 19,797 resolved keys | Lookup coverage across the enriched dictionary, including secondary meanings. This measures availability, not editorial accuracy. |
 
-The rule pass now distinguishes possibility from impossibility, preserves the full complement and screens some circular restatements. It matched 33,144 raw senses. Lookup filtering, duplicate removal, exact reading overrides and the wording checks reduced that to 20,463 displayed explanations. The old rule set covered 20,209 senses across 19,934 keys. More readings gained an explanation overall, while fewer distinct entries passed the stricter checks.
+At that point the rule pass distinguished possibility from impossibility, preserved the full complement and screened some circular restatements. It matched 33,144 raw senses. Lookup filtering, duplicate removal, exact reading overrides and the wording checks reduced that to 20,463 displayed explanations. The old rule set covered 20,209 senses across 19,934 keys. More readings gained an explanation overall, while fewer distinct entries passed the stricter checks.
 
 Reproduce the last row with `PYTHONPATH=engine python3 -m builders.frame_audit`. For a review queue, run `PYTHONPATH=engine python3 -m builders.explanations` or add `--all` to scan supplemented entries. The queue checks length, overlap, uncommon words and qualifications. It never approves a pair. Compare both meanings, grammar, scope and examples before accepting a fingerprint.
 
@@ -802,7 +815,21 @@ The gap between the first two context scores is a clue to ambiguity. With a tie 
 
 ### Reverse search evaluation
 
-Run `PYTHONPATH=engine python3 -m builders.reverse_audit`. The [prompt and answer lists](builders/reverse_audit.py) are fixed. The report prints misses and counts an answer if it matches one of the listed words. The baseline is commit `f2f5bea`. The new index includes less common headwords. A whole-definition match can compete with common readings. Partial matches from this additional index require all the main query terms and no direct hit in the main index. For people and occupations, LexCore checks for literal matches as well as stemmed words so that “buildings” and “builds” carry different weight.
+Run `PYTHONPATH=engine python3 -m builders.reverse_audit`. The [prompt and answer lists](builders/reverse_audit.py) are fixed. The report prints misses and counts an answer if it matches one of the listed words. Against `bb77d5d`, enriched search with vectors moved from 98 to 99 first answers out of 120. Top-five coverage held at 115. Each additional prompt retained its previous accepted rank.
+
+| Fixed prompts | First before → after | Top five before → after |
+|---|---:|---:|
+| Development (60) | 51 → 51 | 58 → 58 |
+| Additional (30) | 25 → 25 | 30 → 30 |
+| Roles (30) | 22 → 23 | 27 → 27 |
+
+For *a person who translates books*, the first answer changed from *writer* to *translator*. The remaining misses include cases where a narrower term wins and cases where the answer key omits plausible synonyms. These prompts have been used during development.
+
+On Linux x86-64 with the enriched indexes, Python 3.12 and NumPy 2, the 120 distinct descriptions in audit order took 9.4 ms median and 33.1 ms p95 at limit five. Repeating the list for 500 calls after ten warmups gave 7.3 ms median and 26.3 ms p95, down from 68.8 and 143.9 ms at `bb77d5d`. Repeated descriptions benefit from the reader’s cache. With the updated ranking fixed, switching from the previous vector scan to the optimized one returned identical results for all 120 descriptions. The separate scan comparison reduced end-to-end p95 from 70.4 to 30.9 ms. Timings vary with hardware and load.
+
+#### Earlier index comparison
+
+The baseline for this earlier experiment was commit `f2f5bea`. The expanded index includes less common headwords. A whole-definition match can compete with common readings. Partial matches from this additional index require all the main query terms and no direct hit in the main index. For people and occupations, LexCore checks for literal matches as well as stemmed words so that “buildings” and “builds” carry different weight.
 
 | Profile and prompts | First before → after | Top five before → after |
 |---|---:|---:|
@@ -819,7 +846,9 @@ These are small, AI-authored diagnostics used during development. The person des
 
 On one local ARM64 run of all 120 descriptions in order with vectors and five results requested, median engine time rose from 1.0 to 1.8 ms and the 95th percentile rose from 8.1 to 9.7 ms. The slowest query took 108 ms. These measurements exclude startup and display time.
 
-The extra index uses about 44 MiB and covers 344,474 definitions for 306,499 headwords. Run `PYTHONPATH=engine python3 -m builders.extended_audit` to sample every 401st row with four to nine content words, excluding clues containing the answer as a content word. In literal mode, the target appeared in the top five for 338 of 340 full definitions and 313 of 340 shortened clues. The shortened clues omit the first content word and function words. These clues derive from the indexed text, so the check measures retrieval coverage.
+#### Extended definition coverage
+
+The extra index uses about 44 MiB and covers 344,474 definitions for 306,499 headwords. Run `PYTHONPATH=engine python3 -m builders.extended_audit` to sample every 401st row with four to nine content words, excluding clues containing the answer as a content word. In literal mode, the target ranked first for 334 of 340 full definitions and 308 of 340 shortened clues. It appeared in the top five for 338 full definitions and 313 shortened clues. The shortened clues omit the first content word and function words. These clues derive from the indexed text, so the check measures retrieval coverage.
 
 ### British and American readings
 
@@ -838,11 +867,11 @@ Run `PYTHONPATH=engine python3 -m builders.paired_audit` for a paired check. It 
 
 With the sense model, averaging improved the number of pairs with both answers correct but lost five individual UK answers and four US answers compared with scoring each spelling separately. Agreement includes shared errors. Without vectors, UK accuracy fell on this sample. With vectors, the general context check moved from 1,133 to 1,135 / 2,500 and the inflection check from 863 to 865 / 2,401. Reserved exact matches fell by one to 5,971 / 10,813. WiC agreement stayed at 854 / 1,400 (295 same and 559 different). A local timing sample of 14 regional queries repeated six times after warmup showed median lookup time rising from 7.8 to 13.8 ms. Ordinary lookups without a sentence skip the extra work.
 
-On 65 spelling pairs (130 lookups), first readings with at least one example rose from 77 to 113. Those with three examples rose from 22 to 43. Five first readings previously gave a spelling pointer and now open with a definition. The opposite region’s label appeared on 26 first readings before the change and none afterwards. Both transcriptions were present for 130 of 130 lookups. On the broader study list, 2,630 of 2,637 first readings had UK IPA, 2,622 had US IPA and 2,617 had both.
+In an earlier check of 65 spelling pairs (130 lookups), first readings with at least one example rose from 77 to 113. Those with three examples rose from 22 to 43. Five first readings previously gave a spelling pointer and now open with a definition. The opposite region’s label appeared on 26 first readings before the change and none afterwards. Both transcriptions were present for 130 of 130 lookups. On the broader study list, 2,630 of 2,637 first readings had UK IPA, 2,622 had US IPA and 2,617 had both.
 
 The noun *offence* or *offense* has different stress for wrongdoing and scoring in sport. The enriched engine uses the selected meaning for IPA and offline synthesis and withholds the unlabelled recording for the sports readings. The stress contrast was checked against [Cambridge’s pronunciation guide](https://dictionary.cambridge.org/pronunciation/english/offence). No Cambridge audio is included.
 
-Run `PYTHONPATH=engine python3 -m builders.regional_audit` with enriched data. These checks cover a fixed set of spelling pairs. They cannot establish equal quality across the whole dictionary. The first part of speech now matches for 64 pairs. *Cheque* and *check* retain distinct defaults.
+Run `PYTHONPATH=engine python3 -m builders.regional_audit` with enriched data. These checks cover a fixed set of spelling pairs. They cannot establish equal quality across the whole dictionary. The first part of speech matched for 64 of those 65 pairs. The expanded sample appears under [study coverage](#study-coverage). *Cheque* and *check* retain distinct defaults.
 
 The enriched engine also checks possible spelling pairs such as *optimisation* and *optimization* against explicit source references. It requires the same part of speech, skips competing entries and avoids transferring a spelling example across several possible meanings. The spelling pattern alone is insufficient. A paired spelling does not imply that it is exclusive to one country.
 
