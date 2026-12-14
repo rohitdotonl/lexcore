@@ -36,6 +36,18 @@ def deletions(word):
     return {word} | {word[:i] + word[i + 1 :] for i in range(len(word))}
 
 
+def transposed(a, b):
+    if len(a) != len(b) or a == b:
+        return False
+    diffs = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
+    return (
+        len(diffs) == 2
+        and diffs[1] == diffs[0] + 1
+        and a[diffs[0]] == b[diffs[1]]
+        and a[diffs[1]] == b[diffs[0]]
+    )
+
+
 def correct(db, key, limit=8):
     if not key or len(key) > 60:
         return []
@@ -72,6 +84,7 @@ def correct(db, key, limit=8):
         ratio = SequenceMatcher(None, key, w, autojunk=False).ratio()
         return (
             ratio
+            + 0.16 * transposed(key, w)
             + 0.00042 * min(600, hits[w])
             + 0.11 * bool(phone and phone == phonetic(w))
             + 0.035 * (key[:2] == w[:2])

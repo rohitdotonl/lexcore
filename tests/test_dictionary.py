@@ -95,6 +95,23 @@ class EngineTest(unittest.TestCase):
                 self.assertTrue(result["parts"][word])
         self.assertFalse(self.d.suggest("")["suggestions"])
 
+    def test_transposition_correction(self):
+        from lexcore.spelling import correct, transposed
+
+        self.assertTrue(transposed("teh", "the"))
+        self.assertTrue(transposed("recieve", "receive"))
+        self.assertFalse(transposed("the", "the"))
+        self.assertFalse(transposed("tea", "the"))
+        self.assertEqual(correct(self.d.db, "teh", 3)[0], "the")
+        self.assertEqual(correct(self.d.db, "recieve", 3)[0], "receive")
+
+    def test_cli_span(self):
+        from lexcore.__main__ import parse_span
+
+        self.assertEqual(parse_span("0:3"), [0, 3])
+        with self.assertRaises(ValueError):
+            parse_span("0-3")
+
     def test_legacy_import(self):
         from dictionary import Dictionary
         from dictionary.audio import synthesize

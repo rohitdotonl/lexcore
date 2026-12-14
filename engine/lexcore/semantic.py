@@ -27,16 +27,23 @@ class Vectors:
             raise ValueError("Invalid embedding files")
         data = self.data
         self.row = lru_cache(2048)(lambda i: ROW.unpack_from(data, 88 + i * ROW.size))
+        self._pieces = lru_cache(4096)(self._compute_pieces)
+        self._embed = lru_cache(4096)(self._compute_embed)
         self.codes = None
 
     def close(self):
         self.data.close()
         self.row.cache_clear()
+        self._pieces.cache_clear()
+        self._embed.cache_clear()
         self.codes = None
 
     def pieces(self, term):
+        return self._pieces(term)
+
+    def _compute_pieces(self, term):
         if len(term) > 40:
-            return []
+            return ()
         out = []
         while term:
             for n in range(len(term), 0, -1):
@@ -45,10 +52,13 @@ class Vectors:
                     term = "##" + term[n:] if n < len(term) else ""
                     break
             else:
-                return []
-        return out
+                return ()
+        return tuple(out)
 
     def embed(self, text, exclude=""):
+        return self._embed(text, exclude)
+
+    def _compute_embed(self, text, exclude=""):
         terms = sorted(tokens(text) - tokens(exclude))[:32]
         pieces = [self.row(i) for t in terms for i in self.pieces(t)]
         if not pieces:
@@ -73,12 +83,23 @@ class Vectors:
         example = max((DOT(query, self.embed(line, word)) for line in sense["examples"][:3]), default=0.)
         return min(10, max(0, max(definition, 0.7 * example) - 0.10) * 30)
 
-    def refine_definitions(self, groups, word, sentence):
+    def refine_definitions(self, groups, word, sentence, span=None):
         """Compare plain glosses after grammar has chosen the part of speech."""
-        terms = WORDS.findall(sentence.casefold())
-        if not self.sentence_ranking or len(terms) < 3 or terms.count(word) != 1:
+        if not self.sentence_ranking:
             return
-        *_, strong = local_grammar(terms, terms.index(word))
+        if span is not None:
+            from . import contextual
+            sentence, span = contextual.focus_window(sentence, span)
+            idx = contextual.token_index(WORDS, sentence.casefold(), span)
+            terms = WORDS.findall(sentence.casefold())
+            if len(terms) < 3 or idx < 0:
+                return
+        else:
+            terms = WORDS.findall(sentence.casefold())
+            if len(terms) < 3 or terms.count(word) != 1:
+                return
+            idx = terms.index(word)
+        *_, strong = local_grammar(terms, idx)
         if strong and len(tokens(sentence) - tokens(word)) < 3:
             return
         query = self.embed(sentence, word)

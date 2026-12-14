@@ -43,16 +43,16 @@ def signature(path):
 
 # Treat a definition's subject differently from incidental words in its examples.
 SUBJECTS = {
-    "place": r"place|building|room|facility|park|area|establishment|workplace|location",
+    "place": r"place|building|room|facility|park|area|establishment|workplace|location|institution|center|centre",
     "animal": r"animal|organism|creature",
     "instrument": r"instrument|meter|apparatus|device|tool|machine",
     "tool": r"instrument|apparatus|device|tool|machine|implement",
-    "book": r"book|volume|collection|dictionary|reference work",
+    "book": r"book|volume|collection|dictionary|reference work|account|story",
     "study": r"study of|science of|branch of|science that|field of",
     "word": r"word|term|expression",
-    "government": r"government|political system|form of rule",
+    "government": r"government|political system|form of rule|state ruled",
     "collection": r"collection|group|set|selection|series",
-    "feeling": r"feeling|emotion|sense|state of mind",
+    "feeling": r"feeling|emotion|sense|state of mind|longing|yearning",
 }
 
 
@@ -61,7 +61,10 @@ def subject_evidence(category, pattern, word, pos, gloss, field):
     score = 0.
     opening = re.split(r"[.;:]", gloss, maxsplit=1)[0]
     subject = pos == "noun" and pattern.search(opening[:65])
-    if category != "study" and re.match(r"^(?:a |the )?(?:person|someone|somebody|one who)\b", opening, re.I):
+    if category != "study" and re.match(
+        r"^(?:a |the )?(?:person|someone|somebody|one who)\b(?! or (?:an? )?(?:" + SUBJECTS[category] + r")\b)",
+        opening, re.I,
+    ):
         subject = False
     if subject and subject.start() < 25:
         score += .35
@@ -103,7 +106,8 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
         if semantic:
             if person and term == terms[0]:
                 base = term.removesuffix("s")
-                choices.extend([base + "or", base + "er", base + "r"])
+                stem = base.removesuffix("e")
+                choices.extend([base + "or", base + "er", base + "r", stem + "or", stem + "er"])
             roots = db.execute("select lemma from inflections where form=? limit 2", (term,))
             bases = [term] + [r for r, in roots if r.isalpha()]
             if len(bases) == 1 and len(term) > 5 and term.endswith("ed"):
@@ -127,6 +131,9 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
     if len(terms) >= 2 and len(phrase.split()) <= 12:
         complete.insert(0, '"' + phrase + '"')
     queries = list(dict.fromkeys(complete))
+    expanded_query = complete[-1]
+    expanded_tier = queries.index(expanded_query) if semantic and expanded_query in queries else len(queries)
+    semantic_tier = len(complete)
     hits = {}
     vector = model.embed(text) if model else None
 
@@ -135,6 +142,8 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
             where meanings match ? order by rank limit ?""", (query, count))
 
     def add(word, pos, gloss, source, tier, rank):
+        if vector and tier == expanded_tier and expanded_tier > 0:
+            tier = semantic_tier
         role = person and pos == "noun" and re.search(
             r"\b(?:person|somebody|someone|one who|[a-z]+(?:er|or|ist) who)\b|^(?:an?|the) [a-z]+(?:er|or|ist) and\b", gloss, re.I)
         subject = field and pos == "noun" and re.search(
@@ -143,12 +152,14 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
             subject = False
         intent = bool(negative.search(gloss)) if negative else bool(role or subject)
         score = 1 / (rank + 2)
-        if vector and tier >= len(complete):
+        if vector and tier >= semantic_tier:
             from .semantic import DOT
             words = set(concepts(gloss))
             coverage = len(set(terms) & words) / len(terms)
-            score = (DOT(vector, model.embed(gloss)) + 0.4 * coverage
-                     + 0.2 * (terms[-1] in words) + 0.12 * score)
+            score = (DOT(vector, model.embed(gloss))
+                     + 0.45 * DOT(vector, model.embed(word))
+                     + 0.65 * coverage
+                     + 0.45 * (terms[-1] in words) + 0.12 * score)
         verbatim = len(terms) >= 2 and phrase in gloss.casefold()
         if semantic and frequency and (person or category or (tier < len(complete) and len(terms) >= 2)):
             if word not in common:
@@ -223,19 +234,21 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
             for rank, row in enumerate(search(query, 30)):
                 add(*row, len(complete), rank)
     if category and len(terms) >= 3 and sum(not p[0] for p, _ in hits.values()) < 4:
-        # A place may be defined as a building or park. Look for the
-        # subject class alongside a distinctive word from the description.
+        # A place may be defined as a building or institution. Look for the
+        # subject class alongside the most informative words from the description.
         classes = [w for w in SUBJECTS[category].split("|") if w.isalpha()]
-        anchor = min(terms[1:], key=lambda w: frequency(w) or 350) if frequency else terms[-1]
+        anchors = sorted(terms[1:], key=lambda w: frequency(w) or 350)[:2] if frequency else [terms[-1]]
         if classes:
-            query = '"' + anchor + '" AND (' + " OR ".join('"' + w + '"' for w in classes) + ')'
-            for rank, row in enumerate(search(query, 35)):
+            class_clause = "(" + " OR ".join('"' + w + '"' for w in classes) + ")"
+            for anchor in anchors:
+                query = '"' + anchor + '" AND ' + class_clause
+                for rank, row in enumerate(search(query, 35)):
+                    add(*row, len(complete), rank)
+    # A description often centres on its defining verb or its final noun.
+    if person and semantic and sum(not p[0] for p, _ in hits.values()) < 3:
+        for anchor in dict.fromkeys((literal[-1], literal[0])):
+            for rank, row in enumerate(search(anchor + ' AND ("who" OR "person" OR "someone")', 40)):
                 add(*row, len(complete), rank)
-    # A description often ends in its most discriminating noun. Preserve it in
-    # a second retrieval pass rather than matching just the generic opening.
-    if person and semantic and not any(not p[0] for p, _ in hits.values()):
-        for rank, row in enumerate(search(literal[-1] + ' AND ("who" OR "person" OR "someone")', 40)):
-            add(*row, len(complete), rank)
     if not hits and len(terms) > 1:
         partial = [" OR ".join(literal)]
         if len(terms) > 2:
@@ -243,7 +256,11 @@ def retrieve(db, text, limit, semantic, model=None, frequency=None):
         for query in partial:
             for rank, row in enumerate(search(query, 80)):
                 add(*row, len(complete), rank)
-        if model and hits:
+    if model and hits and len(terms) > 1:
+        # Supplement FTS5 with dense vector retrieval whenever literal-tier
+        # intent matches are sparse, competing alongside synonym-expanded FTS5.
+        strong = sum(not p[0] and p[1] < semantic_tier for p, _ in hits.values())
+        if strong < limit:
             for rank, hit in enumerate(model.nearest(db, text, 32)):
-                add(hit["word"], hit["pos"], hit["definition"], hit["source"], len(complete), rank)
+                add(hit["word"], hit["pos"], hit["definition"], hit["source"], semantic_tier, rank)
     return [hit for _, hit in sorted(hits.values(), key=lambda item: item[0])[:limit]]

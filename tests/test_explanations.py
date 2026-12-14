@@ -27,6 +27,12 @@ class ExplanationTest(unittest.TestCase):
         self.assertIsNone(explanation(sense, "noun", "browbeater"))
         sense["definition"] = "One who writes plays."
         self.assertEqual(explanation(sense, "noun", "playwright")["text"], "Someone who writes plays.")
+        self.assertEqual(simplify("adv", "In a similar manner."), "In a similar way.")
+        self.assertEqual(simplify("adv", "In an effortless manner."), "In an effortless way.")
+        self.assertIsNone(explanation({"id": "new", "definition": "In a patient manner."}, "adv", "patiently"))
+        self.assertEqual(simplify("adj", "Devoid of hope."), "Completely without hope.")
+        self.assertEqual(simplify("verb", "To cause to become smaller."), "To make smaller.")
+        self.assertEqual(simplify("noun", "The absence of light."), "Having no light.")
 
     def test_candidate_rejections(self):
         original = "A journey that is usually made across the sea."

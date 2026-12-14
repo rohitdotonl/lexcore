@@ -34,6 +34,7 @@ class LexCore:
         self.directory = directory
         self._index = None
         self._parents = None
+        self._clusters = None
         self._model = None
         self.use_syntax = use_senses if use_syntax is None else use_syntax
         bundle = directory / "senses"
@@ -69,6 +70,9 @@ class LexCore:
         if self._parents is not None:
             self._parents.close()
             self._parents = None
+        if self._clusters is not None:
+            self._clusters.close()
+            self._clusters = None
         if self.sense_model is not None:
             self.sense_model.close()
         if self._model is not None:
@@ -103,6 +107,28 @@ class LexCore:
             return dict(self._parents.execute("select id,gloss from parents where word=?", (word,)))
         except sqlite3.Error:
             self._parent_path = None
+            return {}
+
+    @cached_property
+    def _cluster_path(self):
+        path = self.directory / "clusters.sqlite3"
+        return path if path.is_file() and self.data_profile == "enriched" else None
+
+    def _cluster_ids(self, word):
+        if not self._cluster_path:
+            return {}
+        try:
+            if self._clusters is None:
+                self._clusters = sqlite3.connect(
+                    self._cluster_path.as_uri() + "?mode=ro", uri=True
+                )
+            return dict(
+                self._clusters.execute(
+                    "select id,cluster from clusters where word=?", (word,)
+                )
+            )
+        except sqlite3.Error:
+            self._cluster_path = None
             return {}
 
     @cached_property
@@ -198,6 +224,7 @@ class LexCore:
         example_limit=3,
         fields=None,
         exact=False,
+        span=None,
     ):
         if fields is not None:
             if not isinstance(fields, (list, tuple)) or not all(
@@ -216,6 +243,15 @@ class LexCore:
             check(example_limit)
         if not isinstance(context, str) or len(context) > 4096:
             raise ValueError("Context must be a string of at most 4096 characters")
+        if span is not None:
+            if (
+                not isinstance(span, (list, tuple))
+                or len(span) != 2
+                or not all(type(v) is int for v in span)
+                or not (0 <= span[0] < span[1] <= len(context))
+            ):
+                raise ValueError("Span must be a [start, end] pair within context")
+            span = (span[0], span[1])
         key = normalized(query)
         if not key:
             return {"version": VERSION, "invalid": True, "query": ""}
@@ -223,7 +259,8 @@ class LexCore:
                              model=self._vectors() if context else None,
                              grammar_weights=self.grammar_weights if context else None,
                              sense_model=self.sense_model, requested_pos=pos,
-                             syntax_model=self.syntax_model, spelling_hint=query.strip())
+                             syntax_model=self.syntax_model, spelling_hint=query.strip(),
+                             span=span)
         result.update(version=VERSION)
         if not result.get("word"):
             return dict(result, match="missing", confidence="none")
@@ -273,6 +310,7 @@ class LexCore:
         )
         groups = [g for g in result["groups"] if not pos or g["pos"] == pos]
         parents = self._parent_readings(word) if fields is None or fields & {"parentDefinition", "displayDefinition"} else {}
+        clusters = self._cluster_ids(word) if fields is None or "clusterId" in fields else {}
         vocabulary.focus_examples(self.db, {"key": word, "groups": groups})
         for group in groups:
             senses = group["senses"]
@@ -286,6 +324,8 @@ class LexCore:
                 if (sense["source"] == "wiktionary" and not sense.get("sourceSpelling")
                         and not sense.get("inflection") and sense["id"] in parents):
                     sense["parentDefinition"] = parents[sense["id"]]
+                if sense["id"] in clusters:
+                    sense["clusterId"] = clusters[sense["id"]]
                 if linked := vocabulary.reference(self.db, word, group["pos"], sense):
                     sense["reference"] = linked
                     sense["summary"] = linked["definition"]
@@ -341,11 +381,11 @@ class LexCore:
         )
         return result
 
-    def study(self, query, *, context="", pos=None, sense_id=None):
+    def study(self, query, *, context="", pos=None, sense_id=None, span=None):
         """Return one reading for a client-owned study card, with no history or scheduling."""
         if sense_id is not None and not isinstance(sense_id, str):
             raise ValueError("Expected a sense ID")
-        result = self.lookup(query, context=context, pos=pos, example_limit=None)
+        result = self.lookup(query, context=context, pos=pos, example_limit=None, span=span)
         for group in result.get("groups", []):
             for sense in group["senses"]:
                 if sense_id is None or sense["id"] == sense_id:

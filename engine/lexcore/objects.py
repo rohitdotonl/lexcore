@@ -26,7 +26,7 @@ def score(model, words, index):
     return sum(model[3].get(k, 0) for k in features(words, index, model[0]))
 
 
-def refine(model, pairs, word, evidence):
+def refine(model, pairs, word, evidence, span=None):
     """Use a strong signal only when the two leaders make opposite claims."""
     if not model or len(model) < 4 or len(pairs) < 2:
         return
@@ -36,10 +36,19 @@ def refine(model, pairs, word, evidence):
     top, other = LABELS.intersection(first["tags"]), LABELS.intersection(second["tags"])
     if len(top) != 1 or len(other) != 1 or top == other:
         return
-    words = terms(evidence)
-    if len(words) < 3 or words.count(word) != 1:
-        return
-    value = score(model, words, words.index(word))
+    if span is not None:
+        from . import contextual, syntax
+        evidence, span = contextual.focus_window(evidence, span)
+        idx = contextual.token_index(syntax.WORD, evidence.casefold(), span)
+        words = terms(evidence)
+        if len(words) < 3 or idx < 0:
+            return
+    else:
+        words = terms(evidence)
+        if len(words) < 3 or words.count(word) != 1:
+            return
+        idx = words.index(word)
+    value = score(model, words, idx)
     if abs(value) < 2 or (value > 0) != ("transitive" in other):
         return
     for sense, _ in pairs:

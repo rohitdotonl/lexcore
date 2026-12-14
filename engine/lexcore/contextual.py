@@ -19,10 +19,52 @@ TARGET = re.compile(r"\b[^\W\d_]+\b")
 RESERVED = re.compile(r"\*|\[(?:MASK|CLS|SEP|PAD|UNK|unused\d+)\]", re.IGNORECASE)
 
 
-def marked(word, text):
+def focus_window(text, span, max_words=80):
+    """Return a window of at most max_words centered on span, with adjusted offsets."""
+    start, end = span
+    hits = list(TARGET.finditer(text))
+    if len(hits) <= max_words:
+        return text, span
+    target = next((i for i, h in enumerate(hits) if h.start() <= start and end <= h.end()), -1)
+    if target < 0:
+        return text, span
+    half = max_words // 2
+    lo = max(0, min(target - half, len(hits) - max_words))
+    hi = min(len(hits), lo + max_words)
+    left = hits[lo].start()
+    right = hits[hi - 1].end()
+    # Expand slightly to include trailing punctuation if adjacent.
+    if right < len(text) and text[right] in ".!?":
+        right += 1
+    return text[left:right], (start - left, end - left)
+
+
+def token_index(pattern, text, span):
+    """Locate the token index matching a (start, end) character span."""
+    if span is None:
+        return -1
+    start, end = span
+    for i, hit in enumerate(pattern.finditer(text)):
+        if hit.start() == start and hit.end() == end:
+            return i
+    return -1
+
+
+def marked(word, text, span=None):
     """Mark one occurrence, reject ambiguous or pre-marked text."""
     if not word.isalpha() or RESERVED.search(text):
         return ""
+    if span is not None:
+        text, span = focus_window(text, span)
+        start, end = span
+        hits = list(TARGET.finditer(text))
+        if not 3 <= len(hits) <= 100:
+            return ""
+        idx = token_index(TARGET, text, span)
+        if idx < 0:
+            return ""
+        hit = hits[idx]
+        return text[: hit.start()] + "*" + hit[0] + "*" + text[hit.end() :]
     hits = list(TARGET.finditer(text))
     if not 3 <= len(hits) <= 100:
         return ""
@@ -62,10 +104,13 @@ def surface_form(word, evidence, original):
     return forms[0] if len(forms) == 1 else None
 
 
-def rank_sentence(predict, pairs, word, evidence, original):
+def rank_sentence(predict, pairs, word, evidence, original, span=None):
     """Keep explicit form links and use the reader's original verb tense."""
     if not pairs or pairs[0][0].get("inflection"):
         return False
+    if span is not None:
+        line = marked(word, original, span=span)
+        return refine_line(predict, pairs, line, limit=8)
     if original == evidence:
         return refine(predict, pairs, word, original)
     # sentence_form replaced one attested inflection. Preserve its spelling
@@ -75,6 +120,42 @@ def rank_sentence(predict, pairs, word, evidence, original):
         return False
     clear = len(pairs) >= 2 and pairs[0][0]["contextScore"] - pairs[1][0]["contextScore"] >= 2
     return refine(predict, pairs, form, original, limit=4 if clear else 8)
+
+
+def rescue_pos(predict, ordered, word, evidence, original, span=None, *, threshold=1.5):
+    """Compare the top two POS groups when the leading POS abstained or was uncertain."""
+    if len(ordered) < 2:
+        return False
+    top_pos, top_pairs = ordered[0]
+    alt_pos, alt_pairs = ordered[1]
+    if top_pairs[0][0].get("inflection") or alt_pairs[0][0].get("inflection"):
+        return False
+    if span is not None:
+        line = marked(word, original, span=span)
+    elif original == evidence:
+        line = marked(word, original)
+    else:
+        form = surface_form(word, evidence, original)
+        line = marked(form, original) if form else ""
+    if not line:
+        return False
+    top_cands = [p for p in top_pairs if not p[0].get("inflection")][:3]
+    alt_cands = [p for p in alt_pairs if not p[0].get("inflection")][:3]
+    if not top_cands or not alt_cands:
+        return False
+    combined = top_cands + alt_cands
+    options = definitions(combined)
+    if len(options) != len(combined):
+        return False
+    values = predict(line, options)
+    if not valid_scores(values, len(options)) or len(values) != len(options) + 1:
+        return False
+    top_scores = values[: len(top_cands)]
+    alt_scores = values[len(top_cands) : len(options)]
+    if max(alt_scores) - max(top_scores) >= threshold:
+        ordered[0], ordered[1] = ordered[1], ordered[0]
+        return True
+    return False
 
 
 def valid_scores(values, count):
@@ -166,14 +247,20 @@ FILES = {
     "tokenizer.json": "c4d6854a74370769dcf674360468feb68f80d5c14ab4e9ebe388914f1e646a34",
     "answer_letters.json": "02915f504301a324efb024fafe468944c652d684ea4092655abfb37f112c8650",
 }
+TEACHER_FILES = {
+    **FILES,
+    "sense.onnx": "5e8c905969dbf8118793ef700f16bb7b8babfe404407d92cd88f1056374b2c28",
+}
 
 
 def runtime_path():
     return Path(site.getusersitepackages()) / "_lexcore_ettin"
 
 
-def verified(bundle):
-    for name, digest in FILES.items():
+def verified(bundle, files=FILES):
+    for name, digest in files.items():
+        if not (bundle / name).is_file():
+            return False
         with (bundle / name).open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
                 return False
@@ -183,12 +270,19 @@ def verified(bundle):
 class LocalModel:
     """One lazy isolated CPU process per reader. Fail back to ordinary ranking."""
 
-    def __init__(self, bundle, runtime=None, *, signature=None):
+    def __init__(self, bundle, runtime=None, *, signature=None, files=FILES):
         self.signature = signature
         self.bundle = bundle
         self.runtime = runtime or runtime_path()
+        self.files = files
         self.worker = None
         self.disabled = False
+        teacher_dir = bundle / "teacher"
+        self.teacher = (
+            LocalModel(teacher_dir, self.runtime, files=TEACHER_FILES)
+            if files is FILES and (teacher_dir / "sense.onnx").is_file()
+            else None
+        )
 
     @cached_property
     def register_weights(self):
@@ -198,6 +292,8 @@ class LocalModel:
         self.close()
 
     def close(self):
+        if self.teacher is not None:
+            self.teacher.close()
         child, self.worker = self.worker, None
         if child is not None:
             with suppress(OSError):
@@ -216,12 +312,12 @@ class LocalModel:
                 raise TimeoutError
             return self.worker.stdout.readline(4096)
 
-    def __call__(self, line, definitions):
+    def _query(self, line, definitions):
         if self.disabled:
             return None
         try:
             if self.worker is None:
-                if not self.runtime.is_dir() or not verified(self.bundle):
+                if not self.runtime.is_dir() or not verified(self.bundle, self.files):
                     raise ValueError("Missing runtime or invalid model")
                 self.worker = subprocess.Popen(
                     [
@@ -244,13 +340,28 @@ class LocalModel:
                         "HF_HUB_OFFLINE": "1",
                     },
                 )
-                if self.receive(15) != b"ready\n":
+                if self.receive(25) != b"ready\n":
                     raise ValueError("Could not load offline model")
             payload = json.dumps([line, definitions]).encode() + b"\n"
             self.worker.stdin.write(payload)
             self.worker.stdin.flush()
-            return json.loads(self.receive(5))
+            return json.loads(self.receive(10))
         except (OSError, ValueError, subprocess.SubprocessError):
             self.disabled = True
             self.close()
             return None
+
+    def __call__(self, line, definitions):
+        values = self._query(line, definitions)
+        if not values or self.teacher is None or len(values) < 3:
+            return values
+        ranked = sorted(values[:-1], reverse=True)
+        best_idx = max(range(len(values) - 1), key=values[:-1].__getitem__)
+        # Asymmetric escalation: require a smaller margin when 150m agrees with
+        # the pre-ranked leader, and escalate more readily when they disagree.
+        threshold = 1.5 if best_idx == 0 else 2.0
+        if ranked[0] - ranked[1] <= threshold or values[-1] >= ranked[0]:
+            second = self.teacher._query(line, definitions)
+            if second and len(second) == len(values):
+                return [round(0.35 * a + 0.65 * b, 4) for a, b in zip(values, second)]
+        return values

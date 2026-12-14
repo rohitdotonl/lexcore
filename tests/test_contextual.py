@@ -176,3 +176,63 @@ class ContextualTests(TestCase):
             engine.lookup("bank", context="We walked along the river bank.")
             self.assertIs(model.worker, child)
         self.assertIsNotNone(child.poll())
+
+    def test_mark_with_span_on_repeated_words_and_long_paragraphs(self):
+        self.assertEqual(
+            contextual.marked("can", "Can you open the can?", span=(0, 3)),
+            "*Can* you open the can?",
+        )
+        self.assertEqual(
+            contextual.marked("can", "Can you open the can?", span=(17, 20)),
+            "Can you open the *can*?",
+        )
+        pad = "The morning was quiet and clear. " * 20
+        long_text = pad + "We deposited cash at the bank downtown. " + pad
+        start = long_text.index("bank")
+        marked = contextual.marked("bank", long_text, span=(start, start + 4))
+        self.assertIn("*bank*", marked)
+        self.assertLessEqual(len(contextual.TARGET.findall(marked)), 80)
+
+    def test_rescue_pos_promotes_only_decisive_alternative(self):
+        ordered = [
+            ("noun", [({"definition": "a metal container", "contextScore": 5}, None)]),
+            ("verb", [({"definition": "to be able to", "contextScore": 4}, None)]),
+        ]
+        # Weak lead (< 1.5) stays put.
+        worker = Mock(return_value=[1.0, 2.0, -1.0])
+        self.assertFalse(contextual.rescue_pos(worker, ordered, "can", "Can you help?", "Can you help?"))
+        self.assertEqual(ordered[0][0], "noun")
+        # Decisive lead (>= 1.5) promotes the second POS.
+        worker = Mock(return_value=[0.5, 3.0, -1.0])
+        self.assertTrue(contextual.rescue_pos(worker, ordered, "can", "Can you help?", "Can you help?"))
+        self.assertEqual(ordered[0][0], "verb")
+
+    def test_lookup_span_validation_and_disambiguation(self):
+        with LexCore() as engine:
+            for bad in ([0], (3, 3), (-1, 2), (0, 99), ("0", "3")):
+                with self.assertRaises(ValueError):
+                    engine.lookup("can", context="Can you?", span=bad)
+            if not engine.sense_model or not engine.grammar_weights:
+                self.skipTest("Requires the optional sense profile")
+            sentence = "Can you open the can?"
+            verb = engine.lookup("can", context=sentence, span=(0, 3), limit=1)
+            noun = engine.lookup("can", context=sentence, span=(17, 20), limit=1)
+            self.assertEqual(verb["groups"][0]["pos"], "verb")
+            self.assertEqual(noun["groups"][0]["pos"], "noun")
+
+    def test_asymmetric_teacher_escalation(self):
+        with TemporaryDirectory() as tmp:
+            student = contextual.LocalModel(Path(tmp), Path(tmp))
+            teacher = contextual.LocalModel(Path(tmp), Path(tmp))
+            student.teacher = teacher
+            # When 150m agrees with the pre-ranked leader (index 0) by 1.7 > 1.5, skip teacher.
+            student._query = Mock(return_value=[3.7, 2.0, -1.0])
+            teacher._query = Mock(return_value=[1.0, 4.0, -1.0])
+            self.assertEqual(student("line", ["a", "b"]), [3.7, 2.0, -1.0])
+            teacher._query.assert_not_called()
+            # When 150m overrides the pre-ranked leader (index 1) by 1.7 <= 2.0, escalate to teacher.
+            student._query = Mock(return_value=[2.0, 3.7, -1.0])
+            self.assertEqual(student("line", ["a", "b"]), [1.35, 3.895, -1.0])
+            teacher._query.assert_called_once()
+
+

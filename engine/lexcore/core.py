@@ -1088,7 +1088,7 @@ def rank_phrase(db, model, phrase, text, ordered):
 
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
-           syntax_model=None, spelling_hint="", follow_case=True, separated=False):
+           syntax_model=None, spelling_hint="", follow_case=True, separated=False, span=None):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key)
     language = capitalization.language_rows(db, key, spelling_hint, context, requested_pos) if key == query else None
@@ -1221,17 +1221,25 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         group_expression(groups)
     supplements, corpus, note, combinations = supplement(db, source)
     confused = usage_note(source) or note or {}
-    family = list(
+    family_candidates = list(
         dict.fromkeys(
             w
             for item in supplements
             for w in item[5]
-            if w.isalpha()
-            and w.startswith(source[:2])
-            and w != source
-            and db.execute("SELECT 1 FROM entries WHERE key=?", (w,)).fetchone()
+            if w.isalpha() and w.startswith(source[:2]) and w != source
         )
     )
+    if family_candidates:
+        slots = ",".join("?" for _ in family_candidates)
+        present = {
+            row[0]
+            for row in db.execute(
+                f"SELECT key FROM entries WHERE key IN ({slots})", family_candidates
+            )
+        }
+        family = [w for w in family_candidates if w in present]
+    else:
+        family = []
     partner, partner_region, alternate_entries = spelling_pair(db, source, own_entries)
     if alternate_entries:
         alternate_groups = {}
@@ -1322,9 +1330,12 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         for pos, pairs in groups.items():
             pairs.sort(key=lambda pair: gap_priority(pos, pair[0]))
     selected_pos = select_supplement(groups, supplements, context, source) if context else None
-    grammar_scores = adjustments(db, grammar_weights, source, evidence, groups)
+    span_text = context if span is not None else evidence
+    grammar_scores = adjustments(db, grammar_weights, source, span_text, groups, span=span)
     levels = dict(db.execute("select pos,level from levels where word=?", (source,)))
-    predicted = syntax.preferred(syntax_model, source, context, evidence, groups, grammar_scores)
+    predicted, pos_margin = syntax.preferred_with_margin(
+        syntax_model, source, context, evidence, groups, grammar_scores, span=span
+    )
     ordered = sorted(
         groups.items(),
         key=lambda group: (
@@ -1341,15 +1352,32 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
     compared = ()
     if (grammar_weights and evidence and not selected_pos
             and not any(pairs[0][0]["definition"] == context for _, pairs in ordered)):
-        refine_usage(ordered, source, evidence)
+        refine_usage(ordered, source, span_text, span=span)
         if model:
-            model.refine_definitions(ordered, source, evidence)
+            model.refine_definitions(ordered, source, span_text, span=span)
         if sense_model is not None:
             selected = groups.get(requested_pos) if requested_pos else ordered[0][1]
-            if contextual.rank_sentence(sense_model, selected, source, evidence, context):
+            ranked = (
+                contextual.rank_sentence(sense_model, selected, source, evidence, context, span=span)
+                if span is not None
+                else contextual.rank_sentence(sense_model, selected, source, evidence, context)
+            )
+            uncertain_pos = not ranked or predicted is None or (pos_margin is not None and pos_margin < 1.5)
+            if uncertain_pos and not requested_pos and len(ordered) >= 2:
+                threshold = 1.5 if not ranked else 2.5
+                if contextual.rescue_pos(
+                    sense_model, ordered, source, evidence, context, span=span, threshold=threshold
+                ):
+                    selected = ordered[0][1]
+                    ranked = (
+                        contextual.rank_sentence(sense_model, selected, source, evidence, context, span=span)
+                        if span is not None
+                        else contextual.rank_sentence(sense_model, selected, source, evidence, context)
+                    )
+            if ranked:
                 register.refine(sense_model, selected, source, evidence, LOW_PRIORITY)
                 if selected is groups.get("verb"):
-                    objects.refine(syntax_model, selected, source, evidence)
+                    objects.refine(syntax_model, selected, source, span_text, span=span)
                 elif selected is groups.get("noun"):
                     plurals.refine(db, source, context, evidence, selected, LOW_PRIORITY)
                 compared = tuple(s["id"] for s, _ in selected[:2])

@@ -8,11 +8,19 @@ PARTS = ("noun", "verb", "adj", "adv")
 WORDS = re.compile("[a-z']+")
 
 
-def features(word, sentence, hint):
-    words = WORDS.findall(sentence.casefold())
-    if len(words) < 3 or words.count(word) != 1:
-        return ()
-    index = words.index(word)
+def features(word, sentence, hint, span=None):
+    if span is not None:
+        from . import contextual
+        sentence, span = contextual.focus_window(sentence, span)
+        index = contextual.token_index(WORDS, sentence.casefold(), span)
+        words = WORDS.findall(sentence.casefold())
+        if len(words) < 3 or index < 0:
+            return ()
+    else:
+        words = WORDS.findall(sentence.casefold())
+        if len(words) < 3 or words.count(word) != 1:
+            return ()
+        index = words.index(word)
     padded = ["^", "^", *words, "$", "$"]
     a, b, _, c, d = padded[index:index + 5]
 
@@ -41,7 +49,7 @@ def load(path, signature):
     return {}
 
 
-def adjustments(db, weights, word, sentence, groups):
+def adjustments(db, weights, word, sentence, groups, span=None):
     """Limit evidence to eight points so explicit cues can still win."""
     if not weights or len(set(groups).intersection(PARTS)) < 2:
         return {}
@@ -50,7 +58,7 @@ def adjustments(db, weights, word, sentence, groups):
         row = db.execute("select pos from usage_hints where key=?", (term,)).fetchone()
         return row[0] if row else None
 
-    rows = [weights[f] for f in features(word, sentence, hint) if f in weights]
+    rows = [weights[f] for f in features(word, sentence, hint, span=span) if f in weights]
     if not rows:
         return {}
     scores = dict(zip(PARTS, map(sum, zip(*rows))))
@@ -77,12 +85,20 @@ def preferred_usage(pos, before, after):
     return None
 
 
-def refine_usage(groups, word, sentence):
+def refine_usage(groups, word, sentence, span=None):
     """Rerank only competing, explicitly labelled readings after POS selection."""
-    terms = WORDS.findall(sentence.casefold())
-    if len(terms) < 3 or terms.count(word) != 1:
-        return
-    index = terms.index(word)
+    if span is not None:
+        from . import contextual
+        sentence, span = contextual.focus_window(sentence, span)
+        index = contextual.token_index(WORDS, sentence.casefold(), span)
+        terms = WORDS.findall(sentence.casefold())
+        if len(terms) < 3 or index < 0:
+            return
+    else:
+        terms = WORDS.findall(sentence.casefold())
+        if len(terms) < 3 or terms.count(word) != 1:
+            return
+        index = terms.index(word)
     before = terms[index - 1] if index else ""
     after = terms[index + 1] if index + 1 < len(terms) else ""
     for pos, pairs in groups:

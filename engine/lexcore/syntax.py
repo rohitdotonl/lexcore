@@ -68,11 +68,15 @@ def features(wds, i, hints):
     )
 
 
-def scores_for(model, word, ws):
+def scores_for(model, word, ws, index=None):
     hints, weights = model[:2]
-    if ws.count(word) != 1:
+    if index is None:
+        if ws.count(word) != 1:
+            return {}
+        index = ws.index(word)
+    elif not 0 <= index < len(ws):
         return {}
-    keys = features(ws, ws.index(word), hints)
+    keys = features(ws, index, hints)
     return dict(zip(PARTS, map(sum, zip(*(weights[k] for k in keys if k in weights)))))
 
 
@@ -101,43 +105,55 @@ def participle(model, word, context, groups, levels):
     return scores["verb"] - runner >= 1
 
 
-def preferred(model, word, context, evidence, groups, grammar_scores=None):
+def preferred_with_margin(model, word, context, evidence, groups, grammar_scores=None, span=None):
+    """Return (best_pos, margin_over_second) where margin is None for hard rules or single-POS."""
     if (word in {"may", "can", "will", "would", "shall", "could", "might", "should", "must"}
             and "verb" in groups and context.rstrip().endswith("?")
-            and re.match(r"^\s*" + word + r"\s+(?:i|we|they|you|he|she|it)\s+", context, re.I)):
-        return "verb"
+            and re.match(r"^\s*" + word + r"\s+(?:i|we|they|you|he|she|it)\s+", context, re.I)
+            and (span is None or span[0] == len(context) - len(context.lstrip()))):
+        return "verb", None
     if not model or not word.isascii() or not word.isalpha() or len(set(groups) & set(PARTS)) < 2:
-        return None
-    if context != evidence:
-        changes = [x for x, y in zip(terms(context), terms(evidence)) if x != y and y == word]
-        if len(changes) != 1:
-            return None
-        word = changes[0]
-    words = terms(context)
+        return None, None
+    target_index = None
+    if span is not None:
+        from . import contextual
+        context, span = contextual.focus_window(context, span)
+        target_index = contextual.token_index(WORD, context.casefold(), span)
+        if target_index < 0:
+            return None, None
+        words = terms(context)
+        word = words[target_index]
+    else:
+        if context != evidence:
+            changes = [x for x, y in zip(terms(context), terms(evidence)) if x != y and y == word]
+            if len(changes) != 1:
+                return None, None
+            word = changes[0]
+        words = terms(context)
     if not 3 <= len(words) <= 120:
-        return None
-    scores = scores_for(model, word, words)
+        return None, None
+    scores = scores_for(model, word, words, index=target_index)
     if not scores:
-        return None
+        return None, None
     best = max(scores, key=scores.get)
     if best not in groups:
-        return None
+        return None, None
     # When adjective and adverb lead, check whether removing an intensifier
     # exposes stronger evidence for an adverb following a verb.
     if best == "adj" and "adv" in groups and scores["adv"] == sorted(scores.values())[-2]:
-        i = words.index(word)
+        i = target_index if target_index is not None else words.index(word)
         if (
             i >= 2
             and words[i - 1] in {"very", "really", "extremely", "quite", "fairly", "rather"}
             and model[0].get(words[i - 2]) == "VERB"
         ):
-            reduced = scores_for(model, word, words[: i - 1] + words[i:])
+            reduced = scores_for(model, word, words[: i - 1] + words[i:], index=(i - 1) if target_index is not None else None)
             if (
                 reduced
                 and reduced["adv"] == max(reduced.values())
                 and reduced["adv"] - reduced["adj"] > scores["adj"] - scores["adv"]
             ):
-                return "adv"
+                return "adv", None
     # Lean more on dictionary sentence patterns when the treebank saw
     # the spelling fewer than three times. Its lexical hint is then absent.
     if grammar_scores:
@@ -148,5 +164,13 @@ def preferred(model, word, context, evidence, groups, grammar_scores=None):
             + (0 if familiar else 0.25 * groups[pos][0][0].get("contextScore", 0))
             for pos, value in scores.items() if pos in groups
         }
-        best = max(scores, key=scores.get)
-    return best
+    else:
+        scores = {pos: value for pos, value in scores.items() if pos in groups}
+    ranked = sorted(scores.items(), key=lambda item: -item[1])
+    best = ranked[0][0]
+    margin = (ranked[0][1] - ranked[1][1]) if len(ranked) >= 2 else None
+    return best, margin
+
+
+def preferred(model, word, context, evidence, groups, grammar_scores=None, span=None):
+    return preferred_with_margin(model, word, context, evidence, groups, grammar_scores, span=span)[0]

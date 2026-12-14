@@ -102,3 +102,16 @@ class SyntaxTests(TestCase):
             ]:
                 with self.subTest(word=word, sentence=sentence):
                     self.assertEqual(reader.lookup(word, context=sentence)["groups"][0]["pos"], pos)
+
+    def test_span_disambiguates_repeated_target_in_syntax(self):
+        model = ({}, {"bi": [0, 4, 0, 0], "ba": [4, 0, 0, 0]})
+        sentence = "I book a book."
+        self.assertEqual(
+            syntax.preferred(model, "book", sentence, sentence, ("noun", "verb"), span=(2, 6)),
+            "verb",
+        )
+        self.assertEqual(
+            syntax.preferred(model, "book", sentence, sentence, ("noun", "verb"), span=(9, 13)),
+            "noun",
+        )
+

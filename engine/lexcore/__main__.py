@@ -23,6 +23,13 @@ def serve(engine):
         print(json.dumps(result), flush=True)
 
 
+def parse_span(value):
+    parts = value.split(":")
+    if len(parts) != 2:
+        raise ValueError("Span must use START:END format")
+    return [int(parts[0]), int(parts[1])]
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="LexCore offline dictionary. Outputs JSON unless --speak is given."
@@ -37,12 +44,14 @@ def main():
             cmd.add_argument("--context", default="")
             cmd.add_argument("--pos")
             cmd.add_argument("--exact", action="store_true")
+            cmd.add_argument("--span", type=parse_span)
         if action in ("lookup", "suggest", "synonyms"):
             cmd.add_argument("--limit", type=int, default=argparse.SUPPRESS)
         if action == "study":
             cmd.add_argument("--context", default="")
             cmd.add_argument("--pos")
             cmd.add_argument("--sense-id")
+            cmd.add_argument("--span", type=parse_span)
         if action == "reverse":
             cmd.add_argument("--limit", type=int, default=8)
             cmd.add_argument("--literal", action="store_false", dest="semantic")
