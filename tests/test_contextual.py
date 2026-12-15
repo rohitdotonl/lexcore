@@ -384,6 +384,34 @@ class ParagraphScoringTests(TestCase):
 
 
 class InferenceCacheTests(TestCase):
+    def test_suspend_preserves_both_caches_until_close(self):
+        with TemporaryDirectory() as tmp, LexCore(use_senses=False) as reader:
+            reader.suspend_inference()
+            with self.assertRaises(ValueError):
+                reader.suspend_inference(fallback_only="no")
+            model = reader.sense_model = contextual.LocalModel(Path(tmp))
+            teacher = model.teacher = contextual.LocalModel(Path(tmp))
+            model._query = Mock(return_value=[2., 2., -1.])
+            teacher._query = Mock(return_value=[1., 4., -1.])
+            primary = model.worker = Mock()
+            secondary = teacher.worker = Mock()
+            args = ("a sentence", ["a", "b"])
+            expected = model(*args)
+            reader.suspend_inference(fallback_only=True)
+            self.assertIs(model.worker, primary)
+            self.assertIsNone(teacher.worker)
+            secondary.stdin.close.assert_called_once()
+            reader.suspend_inference()
+            reader.suspend_inference()
+            primary.stdin.close.assert_called_once()
+            self.assertIsNone(model.worker)
+            self.assertEqual(model(*args), expected)
+            model._query.assert_called_once()
+            teacher._query.assert_called_once()
+            model("another sentence", args[1])
+            self.assertEqual(model._query.call_count, 2)
+        self.assertFalse(model._scores or teacher._scores)
+
     def test_preview_defers_only_missing_teacher_scores(self):
         with TemporaryDirectory() as tmp:
             model = contextual.LocalModel(Path(tmp))
@@ -415,9 +443,9 @@ class InferenceCacheTests(TestCase):
             self.assertEqual(model("private", ["b", "a"]), [1, 5, 0])
             self.assertNotIn("private", repr(model._scores))
             model._query = Mock(return_value=[9, 0, 0])
-            for i in range(64):
+            for i in range(256):
                 model(str(i), args[1])
-            self.assertEqual(len(model._scores), 64)
+            self.assertEqual(len(model._scores), 256)
             self.assertEqual(model(*args), [9, 0, 0])
 
     def test_preview_without_model_is_final(self):

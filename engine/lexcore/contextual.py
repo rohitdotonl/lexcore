@@ -373,6 +373,8 @@ class Preview:
 class LocalModel:
     """One lazy isolated CPU process per reader. Fail back to ordinary ranking."""
 
+    CACHE_CAPACITY = 256
+
     def __init__(self, bundle, runtime=None, *, signature=None, files=FILES):
         self.signature = signature
         self.bundle = bundle
@@ -399,6 +401,15 @@ class LocalModel:
         self._scores.clear()
         if self.teacher is not None:
             self.teacher.close()
+        self._stop_worker()
+
+    def suspend(self):
+        """Stop inference processes between requests, retaining this model's LRU."""
+        if self.teacher is not None:
+            self.teacher.suspend()
+        self._stop_worker()
+
+    def _stop_worker(self):
         child, self.worker = self.worker, None
         if child is not None:
             with suppress(OSError):
@@ -473,7 +484,7 @@ class LocalModel:
             isinstance(v, (float, int)) and math.isfinite(v) for v in values
         ):
             self._scores[key] = tuple(values)
-            if len(self._scores) > 64:
+            if len(self._scores) > self.CACHE_CAPACITY:
                 self._scores.popitem(last=False)
         return values
 

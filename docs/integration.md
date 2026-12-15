@@ -54,11 +54,19 @@ with LexCore() as reader:
             print(card["sense"]["definition"])
 ```
 
-Preview defers uncached fallback inference. It can still run the primary model. No background task starts automatically. If the user moves on, discard the pending request. Otherwise repeat the full lookup on the same reader and check that the view still belongs to that request. Each model caches up to 64 input digests and score vectors in memory.
+Preview defers uncached fallback inference. It can still run the primary model. No background task starts automatically. If the user moves on, discard the pending request. Otherwise repeat the full lookup on the same reader and check that the view still belongs to that request.
 
 A study card can contain `prompt` and `prompts` for sentence practice, `recall` for a definition clue, `grammar`, `patterns`, `alternatives` and `usageContrasts`. Check for missing values. A pattern observed in one example need not be a general rule. A bookmarked sense may disappear on a data update. If `card` is null, let the reader choose a replacement. The client owns history, storage and scheduling.
 
 Python also exposes `study_words()`, `example_forms(result)`, `forms(query)` and `language_links(query, pos=None)`. Use an unprojected successful lookup for example forms.
+
+### Idle inference
+
+Each model keeps up to 256 recent prompt digests and score vectors in the reader. The score cache omits raw sentences. A different context, marked occurrence or candidate order can cause a miss.
+
+Call `reader.suspend_inference(fallback_only=True)` between requests on the reader's own thread to release the larger model. Call `reader.suspend_inference()` to release both worker processes. Either call is safe when the relevant model is absent or already suspended. The reader retains its indexes and score caches. An uncached comparison starts the required worker on demand, which can take seconds. A complete contextual lookup can involve several comparisons.
+
+The application chooses when to suspend. Closing the reader clears both score caches. Close and reopen after changing dictionary or model files.
 
 ## Supply the exact occurrence
 

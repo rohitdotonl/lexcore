@@ -141,7 +141,7 @@ with LexCore() as reader:
             print(group["pos"], sense["definition"])
 ```
 
-Keep one reader per thread. For a separate process, send one JSON object per line to `lexcore serve`. A persistent worker reuses open indexes and model state.
+Keep one reader per thread. For a separate process, send one JSON object per line to `lexcore serve`. A persistent worker reuses open indexes and model state. Python clients can [release idle inference workers](docs/integration.md#idle-inference) while keeping recent scores in memory.
 
 ```sh
 lexcore reverse 'fear of heights'

@@ -90,6 +90,20 @@ class LexCore:
     def __exit__(self, *args):
         self.close()
 
+    def suspend_inference(self, *, fallback_only=False):
+        """Release idle workers, preserving cached scores until eviction or close.
+
+        Call between requests on the owning thread. A cache miss restarts the
+        required worker lazily. Reopen the reader after changing model files.
+        """
+        if not isinstance(fallback_only, bool):
+            raise ValueError("Expected a boolean fallback_only flag")
+        model = self.sense_model
+        if model is not None and fallback_only:
+            model = model.teacher
+        if model is not None:
+            model.suspend()
+
     def close(self):
         if self._parents is not None:
             self._parents.close()
