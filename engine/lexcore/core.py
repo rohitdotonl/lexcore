@@ -2109,7 +2109,8 @@ def modern_reading(word, pairs):
 
 def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
            grammar_weights=None, *, compare_spelling=True, sense_model=None, requested_pos=None,
-           syntax_model=None, spelling_hint="", follow_case=True, separated=False, span=None, cluster_ids=None):
+           syntax_model=None, spelling_hint="", follow_case=True, separated=False, span=None, cluster_ids=None,
+           on_preview=None):
     query = key
     key, strategy = (key, "exact") if exact else resolve(db, key, original=spelling_hint)
     language = capitalization.language_rows(db, key, spelling_hint, context, requested_pos) if key == query else None
@@ -2379,6 +2380,9 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
         protected = context_evidence.refine(ordered, source, span_text, span, syntax_model, requested_pos)
         if sense_model is not None:
             selected = groups.get(requested_pos) if requested_pos else ordered[0][1]
+            # Only the requested entry may emit a gloss, never related lookups.
+            if on_preview is not None and isinstance(sense_model, contextual.LocalModel):
+                sense_model = contextual.Progressive(sense_model, selected, on_preview)
             clusters = cluster_ids(source) if cluster_ids else None
 
             def rank(pairs):
@@ -2420,6 +2424,8 @@ def lookup(db, key, allow_correction=True, context="", exact=False, model=None,
                 elif selected is groups.get("noun"):
                     plurals.refine(db, source, context, evidence, selected, LOW_PRIORITY)
                 compared = tuple(s["id"] for s, _ in selected[:2])
+            if isinstance(sense_model, contextual.Progressive):
+                sense_model = sense_model.model
         # Keep local IDs, examples and audio. An exact counterpart lookup cannot
         # trigger another spelling comparison or a fuzzy spelling correction.
         pos, pairs = ordered[0]

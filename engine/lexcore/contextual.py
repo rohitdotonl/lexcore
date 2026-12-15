@@ -370,6 +370,30 @@ class Preview:
         return self.model.score(line, definitions, preview=self, retained=retained)
 
 
+class Progressive(Preview):
+    """Report the current leading gloss on the first uncached fallback only."""
+
+    def __init__(self, model, pairs, callback):
+        super().__init__(model)
+        self.pairs = pairs
+        self.callback = callback
+
+    def emit(self, options, values):
+        if self.callback is None or not self.pairs:
+            return
+        # For a primary shortlist, combine the model with the existing priors.
+        # Secondary checks can reverse options or mix grammatical categories.
+        # In those cases retain the current leader.
+        pairs = self.pairs
+        leader = pairs[0][0]
+        if valid_scores(values, len(options)) and options == definitions(pairs[:len(options)]):
+            candidates = zip(pairs, values[:-1])
+            pair, _ = max(candidates, key=lambda item: item[0][0]["contextScore"] + 5 * item[1])
+            leader = pair[0]
+        callback, self.callback = self.callback, None
+        callback(leader["definition"])
+
+
 class LocalModel:
     """One lazy isolated CPU process per reader. Fail back to ordinary ranking."""
 
@@ -467,7 +491,7 @@ class LocalModel:
             self.close()
             return None
 
-    def _infer(self, line, definitions, *, preview=None):
+    def _infer(self, line, definitions, *, preview=None, primary=None):
         if self.disabled:
             return None
         # Store only digests and immutable logits. Order matters for pair checks.
@@ -476,7 +500,9 @@ class LocalModel:
         if key in self._scores:
             self._scores.move_to_end(key)
             return list(self._scores[key])
-        if preview is not None:
+        if isinstance(preview, Progressive):
+            preview.emit(definitions, primary)
+        elif preview is not None:
             preview.pending = True
             return None
         values = self._query(line, definitions)
@@ -507,7 +533,7 @@ class LocalModel:
         # the pre-ranked leader, and escalate more readily when they disagree.
         threshold = 1.5 if best_idx == 0 else 2.0
         if ranked[0] - ranked[1] <= threshold or values[-1] >= ranked[0]:
-            second = self.teacher._infer(line, definitions, preview=preview)
+            second = self.teacher._infer(line, definitions, preview=preview, primary=values)
             if second and len(second) == len(values):
                 return [round(0.35 * a + 0.65 * b, 4) for a, b in zip(values, second)]
         return values

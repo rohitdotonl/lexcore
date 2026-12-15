@@ -276,8 +276,18 @@ class LexCore:
             result["refinementPending"] = isinstance(model, contextual.Preview) and model.pending
         return result
 
+    def lookup_progressively(self, query, *, context, on_preview, span=None, example_limit=3):
+        """Return the full lookup, optionally calling on_preview(gloss) once before fallback.
+
+        The callback runs synchronously. Do not re-enter the reader from it.
+        """
+        if not callable(on_preview):
+            raise TypeError("Expected a preview callback")
+        return self._lookup(query, context, None, 0, None, example_limit, None,
+                            False, span, self.sense_model, on_preview)
+
     def _lookup(self, query, context, pos, offset, limit, example_limit, fields,
-                exact, span, sense_model):
+                exact, span, sense_model, on_preview=None):
         if fields is not None:
             if not isinstance(fields, (list, tuple)) or not all(
                 isinstance(k, str) for k in fields
@@ -344,7 +354,7 @@ class LexCore:
                              grammar_weights=self.grammar_weights if context else None,
                              sense_model=word_model, requested_pos=pos,
                              syntax_model=self.syntax_model, spelling_hint=query.strip(),
-                             span=span, cluster_ids=self._cluster_ids)
+                             span=span, cluster_ids=self._cluster_ids, on_preview=on_preview)
         result.update(version=VERSION)
         if not result.get("word"):
             return dict(result, match="missing", confidence="none")

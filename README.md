@@ -149,7 +149,7 @@ lexcore study collaboration
 echo '{"action":"lookup","query":"bank","context":"We sat on the river bank.","span":[20,24],"limit":1}' | lexcore serve
 ```
 
-See the [integration guide](docs/integration.md) for response fields, previews, selection offsets, study cards and JavaScript. The [Chromium prototype](clients/chromium/README.md) requires Linux native messaging and permission to load unpacked extensions. Web and mobile hosts must supply a bridge to the engine. The JavaScript module alone cannot run the Python dictionary.
+Python clients that always need a final answer can use `reader.lookup_progressively()` to receive a provisional definition during the same lookup. See the [integration guide](docs/integration.md) for response fields, previews, selection offsets, study cards and JavaScript. The [Chromium prototype](clients/chromium/README.md) requires Linux native messaging and permission to load unpacked extensions. Web and mobile hosts must supply a bridge to the engine. The JavaScript module alone cannot run the Python dictionary.
 
 ## Privacy and offline use
 

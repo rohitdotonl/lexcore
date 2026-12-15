@@ -56,6 +56,8 @@ with LexCore() as reader:
 
 Preview defers uncached fallback inference. It can still run the primary model. No background task starts automatically. If the user moves on, discard the pending request. Otherwise repeat the full lookup on the same reader and check that the view still belongs to that request.
 
+For a Python client that always completes the request, use `reader.lookup_progressively("bank", context=sentence, span=[20, 24], on_preview=print)`. It returns the ordinary final entry in one pass. The synchronous callback receives at most one provisional definition before an uncached fallback comparison for the selected entry. It can be skipped entirely, including on cache hits. The gloss uses evidence available at that point and can differ from both the full preview and the final entry. Keep the callback brief, avoid calling the reader from it and save only the final result.
+
 A study card can contain `prompt` and `prompts` for sentence practice, `recall` for a definition clue, `grammar`, `patterns`, `alternatives` and `usageContrasts`. Check for missing values. A pattern observed in one example need not be a general rule. A bookmarked sense may disappear on a data update. If `card` is null, let the reader choose a replacement. The client owns history, storage and scheduling.
 
 Python also exposes `study_words()`, `example_forms(result)`, `forms(query)` and `language_links(query, pos=None)`. Use an unprojected successful lookup for example forms.

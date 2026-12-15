@@ -432,6 +432,38 @@ class InferenceCacheTests(TestCase):
             model.close()
             self.assertFalse(model._scores or model.teacher._scores)
 
+    def test_progressive_emits_before_first_miss_only_and_returns_blended_scores(self):
+        with TemporaryDirectory() as tmp:
+            model = contextual.LocalModel(Path(tmp))
+            model.teacher = contextual.LocalModel(Path(tmp))
+            model._query = Mock(return_value=[2.0, 3.7, -1.0])
+            model.teacher._query = Mock(return_value=[4.0, 1.0, -1.0])
+            seen = []
+            pairs = [({"definition": str(i), "contextScore": 10 - i}, None) for i in range(2)]
+            def receive(gloss):
+                model.teacher._query.assert_not_called()
+                seen.append(gloss)
+            live = contextual.Progressive(model, pairs, receive)
+            args = ("sentence", ["0", "1"])
+            self.assertEqual(live(*args), [3.3, 1.945, -1.0])
+            self.assertEqual(live("another", ["1", "0"]), model(*args))
+            self.assertEqual(seen, ["1"])
+            cached = contextual.Progressive(model, pairs, self.fail)
+            self.assertEqual(cached(*args), model(*args))
+            self.assertEqual(model.teacher._query.call_count, 2)
+            model.close()
+
+    def test_progressive_without_models_uses_one_lookup(self):
+        with LexCore(use_senses=False) as reader:
+            options = dict(context="The river bank.", span=(10, 14))
+            expected = reader.lookup("bank", **options)
+            with patch.object(reader, "_lookup", wraps=reader._lookup) as run:
+                result = reader.lookup_progressively("bank", on_preview=self.fail, **options)
+                run.assert_called_once()
+                self.assertEqual(result, expected)
+            with self.assertRaises(TypeError):
+                reader.lookup_progressively("bank", on_preview=None, **options)
+
     def test_score_cache_is_bounded_ordered_and_isolated(self):
         with TemporaryDirectory() as tmp:
             model = contextual.LocalModel(Path(tmp))
