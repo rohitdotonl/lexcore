@@ -167,7 +167,7 @@ PYTHONPATH=engine /usr/bin/python3 builders/smoke.py
 node --test tests/client.test.mjs
 ```
 
-The next evaluation priorities are independent prose with human sense labels, review of example quality beyond the study list, and lower tail latency without losing correct readings. Track storage against the **2,000,000,000-byte** budget including dedicated dependencies. [Earlier experiments](docs/benchmarks.md#historical-record) document past trade-offs.
+The next evaluation priorities are independent prose with human sense labels, review of example quality beyond the study list, and lower tail latency without losing correct readings. Track storage against the **2,000,000,000-byte** budget including dedicated dependencies. Review the [experiment decisions](docs/experiment-decisions.md) before revisiting a ranking or inference design.
 
 ## Credits and reuse
 

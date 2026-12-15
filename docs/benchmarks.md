@@ -104,4 +104,6 @@ The scorecard uses three pinned Universal Dependencies English test splits. Keep
 
 ## Historical record
 
+The [experiment decisions](experiment-decisions.md) explain which ranking and runtime designs were rejected or deferred, how they were tested and what could justify another trial.
+
 The [previous README at 376702e](https://github.com/rohitdotonl/lexcore/blob/376702ea09d57f5977ce8a1660077dc77e9229b1/README.md#quality-checks) preserves the detailed experiment log, rejected ranking approaches, external datasets, editorial reviews and older profiles. Those results belong to their respective revisions and protocols. Use the [current build guide](../builders/README.md) for installation.
