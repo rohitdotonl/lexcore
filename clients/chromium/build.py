@@ -10,7 +10,7 @@ source = Path(__file__).resolve().parent
 
 def build(folder):
     folder.mkdir(parents=True, exist_ok=False)
-    for name in ("manifest.json", "popup.js", "popup.html"):
+    for name in ("manifest.json", "background.js", "popup.js", "popup.html"):
         shutil.copyfile(source / name, folder / name)
     # Classic scripts injected by chrome.scripting cannot use ES module syntax.
     client = (source.parent / "lexcore.mjs").read_text()

@@ -18,7 +18,7 @@ async function show() {
     document.querySelector("#word").textContent = selection.query
     status.textContent = "Looking up locally…"
     try {
-        const answer = await chrome.runtime.sendNativeMessage("org.lexcore.selection", selection)
+        const answer = await chrome.runtime.sendMessage(selection)
         if (answer.error) throw new Error()
         status.textContent = answer.meanings.length
             ? (selection.context ? "With sentence context" : "Word only")
