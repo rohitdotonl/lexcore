@@ -1,0 +1,37 @@
+name: Full dictionary and models
+# Installs the base revision's data and models, then checks that the proposed
+# engine reads them, passes every test and returns the same results.
+on:
+  pull_request:
+    paths: ['engine/**', 'builders/parity.py', '.github/workflows/parity.yml']
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Revision to compare with
+        default: main
+permissions:
+  contents: read
+concurrency:
+  group: parity-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: head
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: base
+          ref: ${{ inputs.base || github.event.pull_request.base.sha }}
+      - run: sudo apt-get update -qq && sudo apt-get install -y espeak-ng && pipx install uv
+      - run: cd base && /usr/bin/python3 install.py --fallback
+      - run: cd head && PYTHONPATH=engine /usr/bin/python3 -m lexcore status
+      - run: cd head && PYTHONPATH=engine /usr/bin/python3 -m unittest discover -s tests
+      # A change that intends to alter results should explain this report.
+      - if: success() || failure()
+        run: cd head && PYTHONPATH=engine /usr/bin/python3 -m builders.parity ../base .
