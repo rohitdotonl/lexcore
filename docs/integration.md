@@ -4,9 +4,9 @@
 
 ## Choose a boundary
 
-Use a Python reader inside a local application, one per thread. A desktop host in another language can keep a child process running with `lexcore serve`. Write one JSON object per line, flush, then read one reply per request in order. Closing standard input ends the worker. The worker has no HTTP server or request IDs. Serialize access when several UI components share it.
+Use a Python reader inside a local application, one per thread. A desktop host in another language can keep a child process running with `lexcore serve`. Write one JSON object per line, flush, then read one reply per request in order. Closing standard input ends the worker. The worker has no HTTP server. It handles one request at a time, in order. Add a string or integer `requestId` to have it echoed in the reply, including error replies, so shared callers can match answers and drop outdated ones. A line that is not valid JSON has no ID to echo. The separate `id` field in a lookup identifies the word.
 
-The version 1 worker accepts `lookup`, `suggest`, `analyze`, `synonyms`, `pronounce`, `reverse`, `study` and `status`. A failed request, including invalid UTF-8, returns an `error` and leaves the worker running. Omitted actions default to lookup. Use Python keyword names in JSON. Check `version` and `error` before consuming results. Invalid input can also produce `invalid`. A missing word can have useful suggestions.
+The version 1 worker accepts `lookup`, `suggest`, `analyze`, `synonyms`, `pronounce`, `reverse`, `study`, `status` and `suspend`. A failed request, including invalid UTF-8, returns an `error` and leaves the worker running. Omitted actions default to lookup. Use Python keyword names in JSON. Check `version` and `error` before consuming results. Invalid input can also produce `invalid`. A missing word can have useful suggestions.
 
 ```sh
 lexcore suggest affe
@@ -84,6 +84,8 @@ Python also exposes `study_words()`, `example_forms(result)`, `forms(query)` and
 Each model keeps up to 256 recent prompt digests and score vectors in the reader. The score cache omits raw sentences. A different context, marked occurrence or candidate order can cause a miss.
 
 Call `reader.suspend_inference(fallback_only=True)` between requests on the reader's own thread to release the larger model. Call `reader.suspend_inference()` to release both worker processes. Either call is safe when the relevant model is absent or already suspended. The reader retains its indexes and score caches. An uncached comparison starts the required worker on demand, which can take seconds. A complete contextual lookup can involve several comparisons.
+
+A client in another language can send `{"action":"suspend"}` or `{"action":"suspend","fallback_only":true}` to the worker for the same effect. The reply contains only `version`, plus any `requestId`.
 
 The application chooses when to suspend. Closing the reader clears both score caches. Close and reopen after changing dictionary or model files.
 

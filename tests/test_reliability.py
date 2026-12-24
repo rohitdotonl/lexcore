@@ -106,6 +106,34 @@ class ServeTests(unittest.TestCase):
         self.assertEqual(replies[4], {"word": "café"})
 
 
+    def test_request_ids_and_suspension(self):
+        calls = []
+
+        class Engine:
+            def lookup(self, query):
+                return {"id": "word", "word": query}
+
+            def suspend_inference(self, *, fallback_only=False):
+                calls.append(fallback_only)
+
+        jobs = [{"query": "a", "requestId": 0}, {"query": "a"}, {"action": "missing", "requestId": "x"},
+                {"query": "a", "requestId": [1]}, {"query": "a", "requestId": True},
+                {"action": "suspend", "requestId": 7}, {"action": "suspend", "fallback_only": True},
+                {"action": "close"}]
+        stdin = io.TextIOWrapper(io.BytesIO("\n".join(map(json.dumps, jobs)).encode()))
+        with patch("sys.stdin", stdin), patch("sys.stdout", new_callable=io.StringIO) as output:
+            __main__.serve(Engine())
+        replies = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual(replies[0], {"id": "word", "word": "a", "requestId": 0})
+        self.assertEqual(replies[1], {"id": "word", "word": "a"})
+        self.assertEqual((replies[2]["requestId"], replies[2]["error"]), ("x", "Unknown action"))
+        for reply in (replies[3], replies[4], replies[7]):
+            self.assertIn("error", reply)
+            self.assertNotIn("requestId", reply)
+        self.assertEqual(replies[5:7], [{"version": 1, "requestId": 7}, {"version": 1}])
+        self.assertEqual(calls, [False, True])
+
+
 class WorkerTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
