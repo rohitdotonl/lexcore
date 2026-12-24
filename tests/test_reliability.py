@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from builders import discovery as index_builder
 import sample
-from lexcore import LexCore, __main__, contextual, discovery
+from lexcore import LexCore, __main__, contextual, core, discovery
 
 WORKER = """import json, sys
 print("ready", flush=True)
@@ -84,6 +84,17 @@ class DataTests(unittest.TestCase):
         worker = subprocess.run([*base, "serve"], input=b'{"action":"status"}\n',
                                 capture_output=True, check=True, env=env)
         self.assertEqual(json.loads(worker.stdout), status)
+
+
+    def test_part_of_speech_without_readings_keeps_the_entry(self):
+        def model(line, options):
+            return [1.0] * (len(options) + 1)
+
+        with LexCore(self.data) as reader:
+            for pos in ("adj", "noun"):
+                result = core.lookup(reader.db, "bank", context="We sat on the river bank.", requested_pos=pos,
+                                     grammar_weights={"unused": [0] * 4}, sense_model=model)
+                self.assertEqual({g["pos"] for g in result["groups"]}, {"noun", "verb"})
 
 
 class ServeTests(unittest.TestCase):

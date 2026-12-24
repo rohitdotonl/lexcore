@@ -1,6 +1,9 @@
 """Recover exact proper-name entries hidden by the lower-case index key."""
 import re
 
+from .entries import decoded_entries
+from .text import LOW_PRIORITY
+
 WORDS = re.compile(r"\b[A-Za-z]+\b")
 MONTH = re.compile(r"\bmonth of the (?:Gregorian|year|Roman)", re.I)
 ENTITY = re.compile(
@@ -41,8 +44,6 @@ def candidate(word, spelling, context, requested, model):
 
 
 def find(db, word, spelling, context, requested, model):
-    from .core import decoded_entries
-
     choice = candidate(word, spelling, context, requested, model)
     if not choice:
         return [], False
@@ -103,8 +104,6 @@ SPEECH = re.compile(
 
 
 def current_language(sense):
-    from .core import LOW_PRIORITY
-
     gloss = sense["definition"]
     if LOW_PRIORITY.intersection(sense["tags"]) or set(sense["tags"]) & {
         "dated", "offensive", "derogatory", "historical", "with-definite-article"
@@ -117,8 +116,6 @@ def current_language(sense):
 
 def language_rows(db, word, spelling, context, requested):
     """Choose a title-case language or demonym backed by source definitions."""
-    from .core import decoded_entries
-
     if not word.isascii() or not word.isalpha() or len(word) < 3:
         return None
     title = word.title()

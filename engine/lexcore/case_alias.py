@@ -1,6 +1,9 @@
 """Resolve case-only cross-references before ranking an otherwise empty headword."""
 import re
 
+from .entries import decoded_entries
+from .text import normalized
+
 ALIAS = re.compile(r"Alternative (?:letter-case form|form|spelling|capitalization) of (.+?)\.?$", re.I)
 
 
@@ -19,8 +22,6 @@ def target(key, entries):
 
 
 def resolve(db, key, entries):
-    from .core import decoded_entries, normalized
-
     spelling = target(key, entries)
     if not spelling:
         return None

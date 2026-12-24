@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from lexcore import LexCore, core, spelling
+from lexcore import LexCore, core, phrase_ranking, spelling
 
 
 class PhraseSenses(unittest.TestCase):
@@ -23,7 +23,7 @@ class PhraseSenses(unittest.TestCase):
         pairs = [({"definition": str(i), "contextScore": 0, "tags": [tag], "id": i}, None)
                  for i, tag in enumerate(("intransitive", "transitive", "transitive", "obsolete"))]
         model = Mock(return_value=[0, 4, -1])
-        with patch.object(core, "phrase_target", return_value=("It *tripped him up* again.", True)):
+        with patch.object(phrase_ranking, "phrase_target", return_value=("It *tripped him up* again.", True)):
             core.rank_phrase(self.engine.db, model, "trip up", "text", [("verb", pairs)])
         model.assert_called_once_with("It *tripped him up* again.", ["1", "2"])
         self.assertEqual([s["id"] for s, _ in pairs], [2, 1, 0, 3])

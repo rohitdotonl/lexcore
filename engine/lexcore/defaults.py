@@ -6,6 +6,7 @@ order intact. Never use these preferences to rank a supplied sentence.
 """
 
 from .ranking import identifier
+from .text import PART_OF_SPEECH_ORDER
 
 FIRST = {
     "tell": ("verb", "8b63b146612f6eaf5e35df79"),
@@ -808,11 +809,11 @@ SECONDARY = {
 
 def prefer_form(db, word, groups, hints, levels):
     """Rescue common inflections displaced by a competing standalone gloss."""
-    from . import core, vocabulary
+    from . import vocabulary
 
     current = groups[0][0]
     candidate = hints.get(word, "").lower()
-    if (candidate not in ("noun", "verb") or current not in core.PART_OF_SPEECH_ORDER
+    if (candidate not in ("noun", "verb") or current not in PART_OF_SPEECH_ORDER
             or word in FIRST or current in levels or candidate in levels):
         return
     for index, (pos, pairs) in enumerate(groups):

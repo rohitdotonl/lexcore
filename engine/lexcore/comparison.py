@@ -1,9 +1,11 @@
 """Select a comparison reading from a linked word, abstaining on weak ties."""
 
-from .core import FIXED_PARTNERS, LOW_PRIORITY, example_quality, spelling_candidate
 from .explanations import circular
+from .regional import FIXED_PARTNERS, spelling_candidate
+from .sentences import example_quality
 from .spelling import frequency
 from .ranking import tokens
+from .text import LOW_PRIORITY
 
 # Common definition frames alone do not distinguish readings.
 GENERIC = frozenset(

@@ -2,7 +2,7 @@
 from collections import Counter
 from unittest.mock import patch
 
-from lexcore import LexCore, core
+from lexcore import LexCore, phrase_ranking
 from .phrase_sense_audit import sample
 
 
@@ -19,7 +19,7 @@ def audit(engine, rows):
                 raise RuntimeError("Offline phrase model failed")
             return page["groups"][0]["senses"][0]["id"] in targets
 
-        with patch.object(core, "phrase_example", lambda *args: None):
+        with patch.object(phrase_ranking, "phrase_example", lambda *args: None):
             a = first()
         b = first()
         counts["cases"] += 1
