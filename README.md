@@ -78,7 +78,7 @@ The last two profiles require [uv](https://docs.astral.sh/uv/) and compatible wh
 
 The installer writes to `$XDG_DATA_HOME/dictionary`, normally `~/.local/share/dictionary`. A reader can override this with `DICTIONARY_DATA`, an explicit Python path or the global CLI option `--data`. The installer uses the XDG location independently of that override. The original `dictionary` command and Python package remain available.
 
-If the CLI is missing, try the module command above and check the interpreter and PATH. After a Python upgrade, reinstall into the new user site. If checksum verification fails, preserve the files and investigate the mismatch before rebuilding. Test a fresh profile with an isolated home as described in the build guide.
+If the CLI is missing, try the module command above and check the interpreter and PATH. After a Python upgrade, reinstall into the new user site. If checksum verification fails, preserve the files and investigate the mismatch before rebuilding. Run `lexcore status` to see which optional features are active, missing or out of date. Copy or restore the whole data directory, including its `.sha256` receipt. Indexes built before receipt-based matching still depend on file timestamps, so preserve those or run the installer again afterwards. Test a fresh profile with an isolated home as described in the build guide.
 
 </details>
 
@@ -146,6 +146,7 @@ Keep one reader per thread. For a separate process, send one JSON object per lin
 ```sh
 lexcore reverse 'fear of heights'
 lexcore study collaboration
+lexcore status
 echo '{"action":"lookup","query":"bank","context":"We sat on the river bank.","span":[20,24],"limit":1}' | lexcore serve
 ```
 

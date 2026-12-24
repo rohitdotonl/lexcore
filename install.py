@@ -77,6 +77,12 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None, 
                     copy(stage / name, dest)
             if (stage / "tts").is_dir() and not (data / "tts").exists():
                 shutil.copytree(stage / "tts", data / "tts", symlinks=True)
+        if not manifest.exists():
+            # Lets derived indexes bind to the verified content, not a timestamp.
+            with TemporaryDirectory(dir=data) as folder:
+                receipt = Path(folder) / "release.sha256"
+                receipt.write_text("".join(f"{expected[n]}  {n}\n" for n in names))
+                os.replace(receipt, data / receipt.name)
     from builders.public import copy_notices
     from builders import discovery
     if full and existing:
@@ -127,6 +133,9 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None, 
     if syntax or senses:
         from builders.syntax import build as build_syntax
         build_syntax(data, inputs)
+        from builders.register import build as build_register
+        build_register(data)
+    elif (data / "senses/register.json").is_file():
         from builders.register import build as build_register
         build_register(data)
     if fallback:

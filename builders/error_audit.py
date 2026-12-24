@@ -35,7 +35,7 @@ def audit(engine, bucket, *, older=False):
             if not older or (groups and groups[0].get("alternativeId") and
                              contextual.OLDER_USAGE.intersection(groups[0]["senses"][0]["tags"])):
                 counts[position(groups, labels[target], target)] += 1
-            if engine.sense_model.disabled:
+            if engine.sense_model.failed:
                 raise RuntimeError("Offline model failed")
     return counts
 

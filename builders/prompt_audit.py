@@ -16,7 +16,7 @@ def audit(engine, rows):
         counts["first"] += target in ids[:1]
         counts["first three in leading category"] += target in ids[:3]
         counts["correct category"] += target in ids
-    if engine.sense_model and engine.sense_model.disabled:
+    if engine.sense_model and engine.sense_model.failed:
         raise RuntimeError("Offline sense model failed")
     return dict(counts)
 

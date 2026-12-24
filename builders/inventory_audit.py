@@ -84,5 +84,5 @@ if __name__ == "__main__":
         else:
             module = wic_audit if args.dataset == "wic" else mcl_audit
             print(compare(engine, alternate, module.cases(args.archive, "dev")))
-        if engine.sense_model.disabled:
+        if engine.sense_model.failed:
             raise RuntimeError("Offline model failed")

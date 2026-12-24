@@ -9,17 +9,18 @@ ACTIONS = ("lookup", "suggest", "analyze", "synonyms", "pronounce", "reverse", "
 
 
 def serve(engine):
-    for line in sys.stdin:
+    for line in sys.stdin.buffer:
         try:
-            job = json.loads(line)
+            job = json.loads(line.decode("utf-8"))
             if not isinstance(job, dict):
                 raise TypeError("Expected an object")
             action = job.pop("action", "lookup")
-            if action not in ACTIONS:
+            if action not in (*ACTIONS, "status"):
                 raise ValueError("Unknown action")
             result = getattr(engine, action)(**job)
-        except (ValueError, TypeError, sqlite3.Error, RecursionError) as e:
-            result = {"version": VERSION, "error": str(e)}
+        except Exception as e:
+            # One failed request must not end a session shared by later ones.
+            result = {"version": VERSION, "error": str(e) or type(e).__name__}
         print(json.dumps(result), flush=True)
 
 
@@ -37,6 +38,7 @@ def main():
     parser.add_argument("--data")
     subs = parser.add_subparsers(dest="action", required=True)
     subs.add_parser("serve")
+    subs.add_parser("status", help="Show which optional features are working")
     for action in ACTIONS:
         cmd = subs.add_parser(action)
         cmd.add_argument("query")

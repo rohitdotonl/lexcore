@@ -54,7 +54,7 @@ def build(directory):
     if not (target.parent / "sense.onnx").is_file():
         return
     with LexCore(directory, use_senses=False) as reader:
-        if reader.data_profile != "enriched" or register.load(target, reader._signature):
+        if reader.data_profile != "enriched" or register.load(target, reader._signatures):
             return
         weights = fit(reader)
         with TemporaryDirectory(dir=target.parent) as tmp:

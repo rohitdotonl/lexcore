@@ -40,7 +40,7 @@ def measure(engine, archive, forms=False):
                 start = perf_counter()
                 engine.lookup(word, pos=pos, context=sentence, exact=True, limit=1)
                 timings[mode].append(1000 * (perf_counter() - start))
-    if engine.sense_model.disabled:
+    if engine.sense_model.failed:
         raise RuntimeError("Offline sense model failed")
     for mode, times in timings.items():
         print(f"{mode} (ms) median {median(times):.1f}, p95 {sorted(times)[75]:.1f}, mean {mean(times):.1f}")

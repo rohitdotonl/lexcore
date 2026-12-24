@@ -72,7 +72,7 @@ def breakdown(engine, rows):
             counts[key] += 1
             if a[0] in b or b[0] in a:
                 counts[key + "_close"] += 1
-        if engine.sense_model and engine.sense_model.disabled:
+        if engine.sense_model and engine.sense_model.failed:
             raise RuntimeError("Sense model failed")
     return dict(counts)
 

@@ -84,7 +84,7 @@ def compare(current, teacher, rows, *, paired=False):
         else:
             expected, sentence = item
             a, b = (context_audit.predict(reader, word, sentence) for reader in (current, teacher))
-        if current.sense_model.disabled or teacher.sense_model.disabled:
+        if current.sense_model.failed or teacher.sense_model.failed:
             raise RuntimeError("Model failed")
         change = (b == expected) - (a == expected)
         d, n = changes.get(word, (0, 0))
@@ -110,7 +110,7 @@ def regional(current, teacher, pairs):
             for name, engine in (("current", current), ("candidate", teacher)):
                 a = paired_audit.predict(engine, uk, left, {left, right})
                 b = paired_audit.predict(engine, us, right, {left, right})
-                if engine.sense_model.disabled:
+                if engine.sense_model.failed:
                     raise RuntimeError("Model failed")
                 counts[name + "_uk"] += a == expected
                 counts[name + "_us"] += b == expected

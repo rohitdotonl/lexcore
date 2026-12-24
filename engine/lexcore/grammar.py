@@ -3,6 +3,8 @@ import json
 import math
 import re
 
+from . import discovery
+
 VERSION = 2
 PARTS = ("noun", "verb", "adj", "adv")
 WORDS = re.compile("[a-z']+")
@@ -38,7 +40,7 @@ def load(path, signature):
         if path.stat().st_size > 1_000_000:
             return {}
         version, source, weights = json.loads(path.read_text())
-        if version != VERSION or signature != source or not isinstance(weights, dict):
+        if version != VERSION or not discovery.accepts(signature, source) or not isinstance(weights, dict):
             return {}
         if all(isinstance(row, list) and len(row) == len(PARTS) and
                all(type(n) in (int, float) and math.isfinite(n) and abs(n) < 100 for n in row)

@@ -41,7 +41,7 @@ def audit(reader, rows):
             counts["flagged"] += bool(separated)
             continue
         result = reader.lookup(form, context=line, limit=1)
-        if reader.sense_model and reader.sense_model.disabled:
+        if reader.sense_model and reader.sense_model.failed:
             raise RuntimeError("Sentence model failed")
         link = result.get("expression", {}).get("word")
         counts["cases"] += 1

@@ -34,7 +34,7 @@ def check(reader, word, pos, sentence, old, provider):
 
     with patch.object(core, "order", masked):
         result = reader.lookup(word, exact=True, pos=pos, context=sentence)
-    if reader.sense_model.disabled:
+    if reader.sense_model.failed:
         raise RuntimeError("Offline sense model failed")
     if not result.get("groups"):
         return None

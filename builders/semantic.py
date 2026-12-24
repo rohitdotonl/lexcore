@@ -20,11 +20,11 @@ def build(directory, inputs=None):
     directory = Path(directory)
     target = directory / "semantic"
     target.mkdir(exist_ok=True)
-    index_stamp = discovery.signature(directory / "discovery.sqlite3")
+    index_stamps = discovery.index_signatures(directory / "discovery.sqlite3")
     receipt = target / "signature"
     if inputs is None and all((target / name).is_file() for name in FILES):
         inputs = target
-        if (receipt.is_file() and receipt.read_text() == index_stamp
+        if (receipt.is_file() and receipt.read_text() in index_stamps
                 and (target / "glosses.bin").is_file()
                 and all(sha256((target / name).read_bytes()).hexdigest() == digest
                         for name, digest in FILES.items())):
@@ -54,9 +54,9 @@ def build(directory, inputs=None):
         size += sum(p.stat().st_size for p in stage.iterdir())
         if size > 1_900_000_000:
             raise ValueError("Semantic index exceeds installation budget")
-        if discovery.signature(directory / "discovery.sqlite3") != index_stamp:
+        if discovery.index_signatures(directory / "discovery.sqlite3") != index_stamps:
             raise ValueError("Discovery index changed during semantic build")
-        (stage / "signature").write_text(index_stamp)
+        (stage / "signature").write_text(index_stamps[0])
         publish(stage, target, (*FILES, "glosses.bin", "signature"))
 
 

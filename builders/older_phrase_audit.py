@@ -34,7 +34,7 @@ def audit(reader, rows):
             with patch.object(core, "reconsider_older_phrase", lambda *args: None):
                 before = lookup(reader.sense_model)
             after = lookup(reader.sense_model)
-        if reader.sense_model.disabled:
+        if reader.sense_model.failed:
             raise RuntimeError("Model failed")
         a = before["id"] in targets
         b = after["id"] in targets

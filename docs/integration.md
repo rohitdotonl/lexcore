@@ -6,7 +6,7 @@
 
 Use a Python reader inside a local application, one per thread. A desktop host in another language can keep a child process running with `lexcore serve`. Write one JSON object per line, flush, then read one reply per request in order. Closing standard input ends the worker. The worker has no HTTP server or request IDs. Serialize access when several UI components share it.
 
-The version 1 worker accepts `lookup`, `suggest`, `analyze`, `synonyms`, `pronounce`, `reverse` and `study`. Omitted actions default to lookup. Use Python keyword names in JSON. Check `version` and `error` before consuming results. Invalid input can also produce `invalid`. A missing word can have useful suggestions.
+The version 1 worker accepts `lookup`, `suggest`, `analyze`, `synonyms`, `pronounce`, `reverse`, `study` and `status`. A failed request, including invalid UTF-8, returns an `error` and leaves the worker running. Omitted actions default to lookup. Use Python keyword names in JSON. Check `version` and `error` before consuming results. Invalid input can also produce `invalid`. A missing word can have useful suggestions.
 
 ```sh
 lexcore suggest affe
@@ -16,7 +16,24 @@ lexcore synonyms affect --pos verb --limit 1
 lexcore pronounce dictionary --region UK
 lexcore reverse 'study of birds'
 lexcore study collaboration
+lexcore status
 ```
+
+### Check what is working
+
+Optional features fall back quietly so that a lookup still returns an answer. `reader.status()`, `lexcore status` and `{"action":"status"}` report the data profile and the state of each feature without starting inference.
+
+| State | Meaning |
+| --- | --- |
+| `active` | In use. For `senses` and `fallback`, the worker process is running. |
+| `ready` | Model files are present. They are verified and loaded on first use. |
+| `missing`, `missing runtime` | Not installed, or the inference packages are absent. |
+| `stale` | Present but rejected, usually because it belongs to different dictionary data. Run the installer again. |
+| `retrying` | A worker crashed or timed out. Lookups use the remaining evidence until it restarts. |
+| `failed` | Verification failed or the worker failed four times in a row. Reopen the reader after fixing the cause. |
+| `off` | Disabled when the reader was opened. |
+
+A worker that exits while idle restarts on the next uncached comparison. After a failed request the reader waits 30 seconds, then 2 and 10 minutes, before trying again. A success resets the count. Cached scores survive a restart.
 
 ## Render a lookup
 

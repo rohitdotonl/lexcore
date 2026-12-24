@@ -1,6 +1,7 @@
 """Offline reverse lookup over definitions and optional Wordnet neighbours."""
 import re
 import sqlite3
+from contextlib import closing
 
 SCHEMA = 5
 STOP = frozenset("""
@@ -17,6 +18,11 @@ def concepts(text):
     ))[:12]
 
 
+def accepts(signature, stored):
+    """Compare a stored binding with one signature or any of several equivalents."""
+    return stored == signature if isinstance(signature, str) else stored in signature
+
+
 def open_index(path, signature):
     if not path.is_file():
         return None
@@ -25,7 +31,8 @@ def open_index(path, signature):
     except sqlite3.Error:
         return None
     try:
-        if db.execute("select * from build").fetchone() == (SCHEMA, signature):
+        build = db.execute("select * from build").fetchone()
+        if build and len(build) == 2 and build[0] == SCHEMA and accepts(signature, build[1]):
             for table in ("phrases", "inflections", "neighbours", "meanings", "extended"):
                 db.execute("select * from " + table + " limit 0")
             db.execute("pragma query_only=on")
@@ -36,9 +43,43 @@ def open_index(path, signature):
     return None
 
 
-def signature(path):
+# The installer verifies the lexicon against one of these before writing it.
+RECEIPTS = ("public.sha256", "release.sha256")
+
+
+def file_stamp(path):
     stat = path.stat()
     return f"{stat.st_size}:{stat.st_mtime_ns}"
+
+
+def signatures(path):
+    """Bindings for a lexicon, preferred first.
+
+    The verified checksum survives copying and restoring. The file stamp keeps
+    older derived files valid and covers builds without an installer receipt.
+    """
+    stamp = file_stamp(path)
+    for name in RECEIPTS:
+        try:
+            lines = (path.resolve().parent / name).read_text().splitlines()
+        except (OSError, ValueError):
+            continue
+        for line in lines:
+            digest, _, target = line.partition("  ")
+            if target == path.name and re.fullmatch("[0-9a-f]{64}", digest):
+                return f"sha256:{digest}:{path.stat().st_size}", stamp
+    return (stamp,)
+
+
+def index_signatures(path):
+    """Bindings for a discovery index, preferring the ID stored when it was built."""
+    stamp = file_stamp(path)
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            row = db.execute("select id from identity").fetchone()
+    except sqlite3.Error:
+        row = None
+    return (row[0], stamp) if row else (stamp,)
 
 
 # Treat a definition's subject differently from incidental words in its examples.

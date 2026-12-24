@@ -87,7 +87,7 @@ def audit(reader):
                 category = "linked" if linked else "other"
                 counts[category] += 1
                 counts[category + "_correct"] += predict(reader, word, group["pos"], text) == target
-                if reader.sense_model.disabled:
+                if reader.sense_model.failed:
                     raise RuntimeError("Sense model unavailable")
     return counts
 

@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import sqlite3
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 import zlib
 
 from lexcore import LexCore, codec, core, data_path, discovery
@@ -83,9 +84,9 @@ def build(directory, output=None):
     directory = Path(directory)
     output = Path(output or directory)
     base = directory / "lexicon.sqlite3"
-    signature = discovery.signature(base)
+    signatures = discovery.signatures(base)
     target = output / "discovery.sqlite3"
-    current = discovery.open_index(target.resolve(), signature)
+    current = discovery.open_index(target.resolve(), signatures)
     if current:
         current.close()
         return
@@ -97,12 +98,14 @@ def build(directory, output=None):
                 create virtual table extended using fts5(word unindexed, pos unindexed,
                     gloss, tokenize='porter unicode61');
                 create table build(version integer, signature text);
+                create table identity(id text);
                 create table neighbours(word text primary key, related text) without rowid;
                 create virtual table meanings using fts5(word unindexed, pos unindexed,
                     gloss, source unindexed, tokenize='porter unicode61');
             """)
             add_language_links(db, engine)
-            db.execute("insert into build values(?,?)", (discovery.SCHEMA, signature))
+            db.execute("insert into build values(?,?)", (discovery.SCHEMA, signatures[0]))
+            db.execute("insert into identity values(?)", (uuid4().hex,))
             db.execute("create index by_form on inflections(form,lemma)")
             for word, pos, gloss, src, synonyms in rows(engine):
                 db.execute("insert into meanings values(?,?,?,?)", (word, pos, gloss, src))
@@ -122,7 +125,7 @@ def build(directory, output=None):
         finally:
             db.close()
         size = sum(p.stat().st_size for p in (base, directory / "metadata.sqlite3", candidate))
-        if size > 1_900_000_000 or signature != discovery.signature(base):
+        if size > 1_900_000_000 or signatures != discovery.signatures(base):
             raise ValueError("Index budget exceeded or data changed during build")
         os.replace(candidate, target)
 

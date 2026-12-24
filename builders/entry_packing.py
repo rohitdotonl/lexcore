@@ -87,28 +87,29 @@ def prepare(source, candidate):
 def refresh(directory, previous):
     """Rebind matching sidecars on a private, verified, row-identical copy."""
 
-    current = discovery.signature(directory / "lexicon.sqlite3")
+    current = discovery.signatures(directory / "lexicon.sqlite3")[0]
     for name in ("grammar.json", "senses/register.json"):
         path = directory / name
         if path.exists():
             version, source, weights = json.loads(path.read_text(encoding="utf-8"))
-            if source != previous:
+            if source not in previous:
                 raise ValueError(f"Stale {name}")
             path.write_text(json.dumps([version, current, weights], separators=(",", ":")),
                             encoding="utf-8")
 
     index = directory / "discovery.sqlite3"
     receipt = directory / "semantic/signature"
-    if receipt.exists() and (not index.exists() or receipt.read_text() != discovery.signature(index)):
+    if receipt.exists() and (not index.exists() or receipt.read_text() not in discovery.index_signatures(index)):
         raise ValueError("Stale semantic index")
     if index.exists():
         with closing(sqlite3.connect(index)) as db:
-            if db.execute("select version,signature from build").fetchall() != [(discovery.SCHEMA, previous)]:
+            if db.execute("select version,signature from build").fetchall() not in [
+                    [(discovery.SCHEMA, value)] for value in previous]:
                 raise ValueError("Stale discovery index")
             db.execute("update build set signature=?", (current,))
             db.commit()
         if receipt.exists():
-            receipt.write_text(discovery.signature(index))
+            receipt.write_text(discovery.index_signatures(index)[0])
 
 
 def stage(source, output):
@@ -126,16 +127,16 @@ def stage(source, output):
                 (line.split() for line in manifest.read_text().splitlines())}
     if set(expected) != set(names) or any(checksum(source / n) != expected[n] for n in names):
         raise ValueError("Source checksum mismatch")
-    previous = discovery.signature(source / names[0])
+    previous = discovery.signatures(source / names[0])
     with TemporaryDirectory(dir=output.parent) as work:
         candidate = Path(work) / "data"
-        shutil.copytree(source, candidate, ignore=shutil.ignore_patterns("lexicon.sqlite3", "public.sha256"))
+        shutil.copytree(source, candidate, ignore=shutil.ignore_patterns("lexicon.sqlite3", *discovery.RECEIPTS))
         prepare(source / names[0], candidate / names[0])
-        if previous != discovery.signature(source / names[0]) or checksum(candidate / names[1]) != expected[names[1]]:
+        if previous != discovery.signatures(source / names[0]) or checksum(candidate / names[1]) != expected[names[1]]:
             raise ValueError("Source changed during conversion")
-        refresh(candidate, previous)
         (candidate / "public.sha256").write_text("".join(
             f"{checksum(candidate / n)}  {n}\n" for n in names))
+        refresh(candidate, previous)
         candidate.rename(output)
 
 

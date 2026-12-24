@@ -20,7 +20,7 @@ def cases(engine):
 
 def predict(engine, word, sentence):
     groups = ranked_groups(engine, word, sentence)
-    if engine.sense_model.disabled:
+    if engine.sense_model.failed:
         raise RuntimeError("Offline model failed")
     if groups and groups[0]["senses"]:
         return groups[0]["senses"][0]["id"]

@@ -9,6 +9,7 @@ import selectors
 import site
 import subprocess
 import sys
+import time
 from collections import OrderedDict
 from contextlib import suppress
 from functools import cached_property
@@ -398,6 +399,8 @@ class LocalModel:
     """One lazy isolated CPU process per reader. Fail back to ordinary ranking."""
 
     CACHE_CAPACITY = 256
+    # Seconds to wait after each consecutive failure. One more disables the model.
+    RETRY_DELAYS = (30, 120, 600)
 
     def __init__(self, bundle, runtime=None, *, signature=None, files=FILES):
         self.signature = signature
@@ -406,6 +409,10 @@ class LocalModel:
         self.files = files
         self.worker = None
         self.disabled = False
+        # Stays true after a recovery, so audits can reject incomplete runs.
+        self.failed = False
+        self._failures = 0
+        self._retry_at = 0
         self._scores = OrderedDict()
         teacher_dir = bundle / "teacher"
         self.teacher = None
@@ -417,6 +424,15 @@ class LocalModel:
     @cached_property
     def register_weights(self):
         return register.load(self.bundle / "register.json", self.signature) if self.signature else {}
+
+    @property
+    def state(self):
+        """Files are only verified when the worker first starts."""
+        if self.disabled:
+            return "failed"
+        if not self.runtime.is_dir():
+            return "missing runtime"
+        return "retrying" if self._failures else "active" if self.worker is not None else "ready"
 
     def __del__(self):
         self.close()
@@ -453,12 +469,17 @@ class LocalModel:
             return self.worker.stdout.readline(4096)
 
     def _query(self, line, definitions):
-        if self.disabled:
+        if self.disabled or (self._failures and time.monotonic() < self._retry_at):
             return None
         try:
+            if self.worker is not None and self.worker.poll() is not None:
+                # The system can kill an idle worker under memory pressure.
+                self._stop_worker()
             if self.worker is None:
                 if not self.runtime.is_dir() or not verified(self.bundle, self.files):
-                    raise ValueError("Missing runtime or invalid model")
+                    self.disabled = self.failed = True
+                    self.close()
+                    return None
                 self.worker = subprocess.Popen(
                     [
                         sys.executable,
@@ -485,10 +506,17 @@ class LocalModel:
             payload = json.dumps([line, definitions]).encode() + b"\n"
             self.worker.stdin.write(payload)
             self.worker.stdin.flush()
-            return json.loads(self.receive(10))
+            values = json.loads(self.receive(10))
+            self._failures = 0
+            return values
         except (OSError, ValueError, subprocess.SubprocessError):
-            self.disabled = True
-            self.close()
+            self.failed = True
+            self._stop_worker()
+            if self._failures == len(self.RETRY_DELAYS):
+                self.disabled = True
+            else:
+                self._retry_at = time.monotonic() + self.RETRY_DELAYS[self._failures]
+                self._failures += 1
             return None
 
     def _infer(self, line, definitions, *, preview=None, primary=None):
