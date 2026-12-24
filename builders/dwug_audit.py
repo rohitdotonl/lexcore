@@ -87,7 +87,7 @@ def audit(engine, path):
     counts = Counter()
     for table in tables(path):
         counts.update(evaluate(engine, *table))
-        if engine.sense_model and engine.sense_model.disabled:
+        if engine.sense_model and engine.sense_model.failed:
             raise RuntimeError("Offline model failed")
     return counts
 

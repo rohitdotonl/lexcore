@@ -118,7 +118,7 @@ if __name__ == "__main__":
             if not engine.sense_model:
                 parser.error("Install --senses first")
             print(evaluate(engine, rows, json.loads(args.answers.read_text())))
-            if engine.sense_model.disabled:
+            if engine.sense_model.failed:
                 raise RuntimeError("Offline model failed")
         else:
             packet = list(sample(engine, rows, args.count, args.seed))

@@ -71,7 +71,7 @@ def compare(reader, rows):
 
         def link():
             result = reader.lookup(form, context=line, limit=1)
-            if reader.sense_model.disabled:
+            if reader.sense_model.failed:
                 raise RuntimeError("Sense worker failed")
             return result.get("expression", {})
 

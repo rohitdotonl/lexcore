@@ -65,8 +65,9 @@ class LexCore:
         self._model = None
         self.use_syntax = use_senses if use_syntax is None else use_syntax
         bundle = directory / "senses"
-        self._signature = discovery.signature(directory / "lexicon.sqlite3")
-        self.sense_model = (contextual.LocalModel(bundle, signature=self._signature)
+        self._signatures = discovery.signatures(directory / "lexicon.sqlite3")
+        self._signature = self._signatures[0]
+        self.sense_model = (contextual.LocalModel(bundle, signature=self._signatures)
                             if use_senses and (bundle / "sense.onnx").is_file() else None)
         self.db = sqlite3.connect(
             (directory / "lexicon.sqlite3").as_uri() + "?mode=ro", uri=True
@@ -171,7 +172,30 @@ class LexCore:
 
     @cached_property
     def grammar_weights(self):
-        return grammar.load(self.directory / "grammar.json", self._signature)
+        return grammar.load(self.directory / "grammar.json", self._signatures)
+
+    def status(self):
+        """Report which optional features work, without starting inference."""
+        def feature(path, active):
+            return "active" if active else "stale" if (self.directory / path).is_file() else "missing"
+
+        features = {
+            "reverse": feature("discovery.sqlite3", self._discovery() is not None),
+            "vectors": feature("semantic/signature", self._vectors() is not None),
+            "grammar": feature("grammar.json", bool(self.grammar_weights)),
+            "syntax": feature("senses/syntax.json", self.syntax_model is not None) if self.use_syntax else "off",
+        }
+        model = self.sense_model
+        if model is None:
+            installed = (self.directory / "senses/sense.onnx").is_file()
+            features.update(senses="off" if installed else "missing", register="off" if installed else "missing",
+                            fallback="off" if installed else "missing")
+        else:
+            features["senses"] = model.state
+            features["register"] = feature("senses/register.json", bool(model.register_weights))
+            features["fallback"] = (model.teacher.state if model.teacher is not None
+                                    else feature("senses/teacher/sense.onnx", False))
+        return dict(version=VERSION, profile=self.data_profile, features=features)
 
     def study_words(self):
         """Ordered daily reading candidates, cached for the lifetime of this reader."""
@@ -490,7 +514,7 @@ class LexCore:
         if self._model is None and (directory / "signature").is_file() and self._discovery():
             from .semantic import Vectors
             try:
-                if ((directory / "signature").read_text() == discovery.signature(self.directory / "discovery.sqlite3")
+                if ((directory / "signature").read_text() in discovery.index_signatures(self.directory / "discovery.sqlite3")
                         and (directory / "glosses.bin").is_file()):
                     self._model = Vectors(directory)
                     self._model.sentence_ranking = bool(self.grammar_weights)
@@ -500,7 +524,7 @@ class LexCore:
 
     def _discovery(self):
         if self._index is None:
-            self._index = discovery.open_index(self.directory / "discovery.sqlite3", self._signature)
+            self._index = discovery.open_index(self.directory / "discovery.sqlite3", self._signatures)
         return self._index
 
     def language_links(self, query, pos=None):

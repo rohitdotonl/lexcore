@@ -92,5 +92,5 @@ if __name__ == "__main__":
         if not args.without_senses and not reader.sense_model:
             parser.error("Install --senses or specify --without-senses")
         audit(reader, cases(args.archive))
-        if reader.sense_model and reader.sense_model.disabled:
+        if reader.sense_model and reader.sense_model.failed:
             raise RuntimeError("Model unavailable during evaluation")

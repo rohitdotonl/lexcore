@@ -15,7 +15,7 @@ def audit(engine, rows):
 
         def first():
             page = engine.lookup(phrase, exact=True, context=context, limit=1)
-            if engine.sense_model.disabled:
+            if engine.sense_model.failed:
                 raise RuntimeError("Offline phrase model failed")
             return page["groups"][0]["senses"][0]["id"] in targets
 

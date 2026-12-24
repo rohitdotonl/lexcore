@@ -31,7 +31,7 @@ def compare(engine, bucket, *, replay=False):
                         counts["first"] += actual[0]["id"] == target
                         counts["second"] += alternative == target
                     pairs = [(s, None) for s in actual]
-                if model.disabled:
+                if model.failed:
                     raise RuntimeError("Offline model failed during evaluation")
                 new = pairs[0][0]["id"] == target
                 counts["cases"] += 1

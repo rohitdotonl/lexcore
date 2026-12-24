@@ -138,7 +138,7 @@ def main():
             search(engine)
         else:
             sounds(engine)
-        if engine.sense_model.disabled or engine.sense_model.teacher.disabled:
+        if engine.sense_model.failed or engine.sense_model.teacher.failed:
             raise RuntimeError("Sentence model unavailable")
 
 

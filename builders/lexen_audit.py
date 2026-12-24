@@ -107,7 +107,7 @@ def predict(engine, word, pos, sentence):
 
     with patch.object(core, "order", masked):
         groups = engine.lookup(word, exact=True, pos=pos, context=sentence, limit=2).get("groups")
-    if engine.sense_model.disabled:
+    if engine.sense_model.failed:
         raise RuntimeError("Model failed")
     return [s["id"] for s in groups[0]["senses"]] if groups else [], overlap
 

@@ -29,7 +29,7 @@ def audit(reader, bucket):
             with patch.object(model, "register_weights", {}):
                 before = predict(reader, word, sentence)
             after = predict(reader, word, sentence)
-            if model.disabled:
+            if model.failed:
                 raise RuntimeError("Offline model failed during evaluation")
             counts["cases"] += 1
             counts["before"] += before == target
@@ -86,7 +86,7 @@ if __name__ == "__main__":
             with patch.object(engine.sense_model, "register_weights", {}):
                 print("before", wic_audit.audit(engine, rows), flush=True)
             print("after", wic_audit.audit(engine, rows))
-            if engine.sense_model.disabled:
+            if engine.sense_model.failed:
                 raise RuntimeError("Offline model failed during evaluation")
         elif args.periods:
             print(periods(engine, args.periods))

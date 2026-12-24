@@ -19,7 +19,7 @@ class TeacherAuditTest(unittest.TestCase):
             self.assertFalse((inputs / "bundle").exists())
 
     def test_preserve_both_directions_and_neither(self):
-        reader = SimpleNamespace(sense_model=SimpleNamespace(disabled=False))
+        reader = SimpleNamespace(sense_model=SimpleNamespace(failed=False))
         rows = [(w, "noun", "a", "line") for w in ("one", "two", "three")]
         with patch.object(audit.context_audit, "predict", side_effect=list("baabbc")):
             total, groups, _ = audit.compare(reader, reader, rows)
@@ -27,7 +27,7 @@ class TeacherAuditTest(unittest.TestCase):
         self.assertEqual(groups["noun"], total)
 
     def test_missing_pairs_and_repeated_headwords(self):
-        reader = SimpleNamespace(sense_model=SimpleNamespace(disabled=False))
+        reader = SimpleNamespace(sense_model=SimpleNamespace(failed=False))
         rows = [("test", "verb", "a", "b", gold) for gold in (True, False)]
         answers = [(x, False) for x in (None, True, False, True)]
         with patch.object(audit.wic_audit, "predict", side_effect=answers):
@@ -37,7 +37,7 @@ class TeacherAuditTest(unittest.TestCase):
         self.assertEqual(bounds, (0, 0))
 
     def test_regional_agreement_can_be_wrong(self):
-        reader = SimpleNamespace(sense_model=SimpleNamespace(disabled=False))
+        reader = SimpleNamespace(sense_model=SimpleNamespace(failed=False))
         cases = [("goal", "left", "right")]
         with patch.object(audit.paired_audit, "cases", return_value=cases), patch.object(
                 audit.paired_audit, "predict", side_effect=["goal", "other", "other", "other"]) as predict:
@@ -49,7 +49,7 @@ class TeacherAuditTest(unittest.TestCase):
         self.assertTrue(all(call.args[-1] == {"left", "right"} for call in predict.call_args_list))
 
     def test_worker_failure_invalidates_comparison(self):
-        broken = SimpleNamespace(sense_model=SimpleNamespace(disabled=True))
+        broken = SimpleNamespace(sense_model=SimpleNamespace(failed=True))
         with patch.object(audit.context_audit, "predict", return_value="a"):
             with self.assertRaisesRegex(RuntimeError, "Model failed"):
                 audit.compare(broken, broken, [("word", "noun", "a", "sentence")])

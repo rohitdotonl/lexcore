@@ -46,7 +46,7 @@ class EntryPacking(unittest.TestCase):
             f"{hashlib.sha256(file.read_bytes()).hexdigest()}  {file.name}\n" for file in (self.base, meta)))
 
     def test_copy_and_read_both(self):
-        signature = discovery.signature(self.base)
+        signature = discovery.file_stamp(self.base)
         (self.source / "grammar.json").write_text(json.dumps([2, signature, {}]))
         index = self.source / "discovery.sqlite3"
         with closing(sqlite3.connect(index)) as db:
@@ -54,7 +54,7 @@ class EntryPacking(unittest.TestCase):
             db.execute("insert into build values(?,?)", (discovery.SCHEMA, signature))
             db.commit()
         (self.source / "semantic").mkdir()
-        (self.source / "semantic/signature").write_text(discovery.signature(index))
+        (self.source / "semantic/signature").write_text(discovery.file_stamp(index))
         before = self.base.read_bytes()
         entry_packing.stage(self.source, self.output)
         self.assertEqual(before, self.base.read_bytes())
@@ -68,7 +68,7 @@ class EntryPacking(unittest.TestCase):
             with closing(sqlite3.connect(self.output / index.name)) as db:
                 self.assertEqual(db.execute("select signature from build").fetchone(), (new._signature,))
             self.assertEqual((self.output / "semantic/signature").read_text(),
-                             discovery.signature(self.output / index.name))
+                             discovery.index_signatures(self.output / index.name)[0])
             with self.assertRaises(sqlite3.OperationalError):
                 new.db.execute("delete from main.entries")
         with self.assertRaises(ValueError):

@@ -37,7 +37,7 @@ def audit(reader, half):
             with patch.object(plurals, "refine", lambda *args: None):
                 old = ranked_groups(reader, form, line)[0]
             new = ranked_groups(reader, form, line)[0]
-            if reader.sense_model.disabled or old["pos"] != new["pos"]:
+            if reader.sense_model.failed or old["pos"] != new["pos"]:
                 raise RuntimeError("Model failure or unexpected category change")
             before, after = (g["senses"][0]["id"] for g in (old, new))
             counts["cases"] += 1

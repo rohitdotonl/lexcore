@@ -37,6 +37,6 @@ if __name__ == "__main__":
         if not engine.sense_model or engine.data_profile != "enriched":
             parser.error("Requires enriched data and --senses")
         result = wic_audit.audit(engine, cases(engine, args.wic, args.mcl, args.dwug))
-        if engine.sense_model.disabled:
+        if engine.sense_model.failed:
             raise RuntimeError("Model unavailable")
         print(result)

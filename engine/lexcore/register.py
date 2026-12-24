@@ -3,6 +3,8 @@ import json
 import math
 import re
 
+from . import discovery
+
 VERSION = 1
 OLDER = frozenset({"archaic", "obsolete"})
 TOKENS = re.compile(r"[a-zA-Zſ']+|\d+|[^\s\w]")
@@ -30,7 +32,7 @@ def load(path, signature):
         if path.stat().st_size > 1_000_000:
             return {}
         version, source, weights = json.loads(path.read_text(encoding="utf-8"))
-        if version == VERSION and source == signature and isinstance(weights, dict) and all(
+        if version == VERSION and discovery.accepts(signature, source) and isinstance(weights, dict) and all(
             type(v) in (int, float) and math.isfinite(v) and abs(v) < 100 for v in weights.values()
         ):
             return weights

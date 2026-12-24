@@ -53,5 +53,5 @@ if __name__ == "__main__":
             print("study", frozen(engine, context_audit), flush=True)
             pairs = list(chain(core.REGIONAL.items(), paired_audit.candidates(engine)))
             print("regional", frozen(engine, paired_audit, pairs))
-        if engine.sense_model.disabled:
+        if engine.sense_model.failed:
             raise RuntimeError("Offline sense model failed")

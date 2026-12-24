@@ -31,7 +31,7 @@ class TransferTest(unittest.TestCase):
             audit.core.order(None, "bank", "noun", [(sense, None)], "the bank")
             return {"groups": [{"senses": [sense]}]}
 
-        engine = SimpleNamespace(lookup=lookup, sense_model=SimpleNamespace(disabled=False))
+        engine = SimpleNamespace(lookup=lookup, sense_model=SimpleNamespace(failed=False))
         with patch.object(audit.ranking, "order") as rank:
             self.assertEqual(audit.predict(engine, "bank", "noun", "the bank"), ([7], True))
             rank.assert_called_once()

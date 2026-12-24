@@ -31,7 +31,7 @@ def elapsed(reader, word, pos, sentence):
     start = perf_counter()
     reader.lookup(word, pos=pos, context=sentence, exact=True, limit=1)
     duration = 1000 * (perf_counter() - start)
-    if reader.sense_model.disabled:
+    if reader.sense_model.failed:
         raise RuntimeError("Model failed during timing")
     return duration
 
