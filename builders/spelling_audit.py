@@ -2,7 +2,7 @@
 from collections import Counter
 from unittest.mock import patch
 
-from lexcore import LexCore, core
+from lexcore import LexCore, core, regional
 
 
 def candidates(engine):
@@ -32,7 +32,7 @@ def audit(engine):
         counts["pairs"] += 1
         for word, partner in ((left, right), (right, left)):
             counts["lookups"] += 1
-            with patch.object(core, "spelling_candidate", return_value=("", "")):
+            with patch.object(regional, "spelling_candidate", return_value=("", "")):
                 before = first(engine.lookup(word, exact=True), partner)
             result = engine.lookup(word, exact=True)
             after = first(result, partner)

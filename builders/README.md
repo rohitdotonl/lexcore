@@ -47,6 +47,10 @@ The builder verifies the original pair against its local receipt or the legacy r
 
 Each format 3 entry is an independent zlib stream. The reader verifies the shared dictionary digest and exposes JSON through a connection-local SQLite view. Supplement blobs retain their original encoding. Python 3.14 can use the standard library Zstandard trainer to choose up to 32 KiB of shared bytes. Earlier Python versions use a deterministic sample of entries. Both use the same zlib reader on Python 3.11 or newer.
 
+## Compare two revisions
+
+`python3 -m builders.parity BASE HEAD` answers the same queries with two checkouts and reports every changed field, with timings. Queries come from the installed dictionary: plain and inflected words, phrases, misspellings, study cards, reverse searches and sentences. It exits with status 1 if anything differs. Pull requests that change the engine run it against data and models installed by the base revision, which also checks that existing installations stay readable. Parity shows that results are unchanged, not that they are correct.
+
 ## Compact build and updates
 
 Use `install.py --compact` in an empty data directory for Open English Wordnet alone. Add `--archive /path/to/wordnet.xml.gz` for offline use. Use `--full` to upgrade a verified compact installation. Normal updates verify and reuse both profiles. Legacy enriched installations are verified against DATABASES.sha256 and retain their existing indexes and voices.

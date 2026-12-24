@@ -2,7 +2,7 @@
 from collections import Counter
 from unittest.mock import patch
 
-from lexcore import LexCore, core, contextual, ranking, spelling
+from lexcore import LexCore, core, contextual, phrase_ranking, ranking, spelling
 from .phrase_sense_audit import examples, normalize
 
 
@@ -31,7 +31,7 @@ def audit(reader, rows):
             old = lookup(None)
             if not contextual.OLDER_USAGE.intersection(old["tags"]):
                 continue
-            with patch.object(core, "reconsider_older_phrase", lambda *args: None):
+            with patch.object(phrase_ranking, "reconsider_older_phrase", lambda *args: None):
                 before = lookup(reader.sense_model)
             after = lookup(reader.sense_model)
         if reader.sense_model.failed:
