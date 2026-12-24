@@ -1,6 +1,5 @@
 """Recovery and diagnostics, using a tiny dictionary instead of installed data."""
 from contextlib import closing
-import gzip
 import hashlib
 import io
 import json
@@ -15,15 +14,8 @@ import unittest
 from unittest.mock import patch
 
 from builders import discovery as index_builder
-from builders import public
+import sample
 from lexcore import LexCore, __main__, contextual, discovery
-
-WORDNET = """<LexicalResource><Lexicon id="x">
-<LexicalEntry id="a"><Lemma writtenForm="acrophobia" partOfSpeech="n"/><Sense id="a1" synset="s1"/></LexicalEntry>
-<LexicalEntry id="d"><Lemma writtenForm="dictionary" partOfSpeech="n"/><Sense id="d1" synset="s2"/></LexicalEntry>
-<Synset id="s1"><Definition>a morbid fear of great heights</Definition><Example>acrophobia kept him down</Example></Synset>
-<Synset id="s2"><Definition>a reference book of words</Definition><Example>look in the dictionary</Example></Synset>
-</Lexicon></LexicalResource>"""
 
 WORKER = """import json, sys
 print("ready", flush=True)
@@ -44,15 +36,12 @@ class DataTests(unittest.TestCase):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.data = Path(temp.name) / "data"
-        archive = Path(temp.name) / "wn.gz"
-        archive.write_bytes(gzip.compress(WORDNET.encode()))
-        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-        with patch.object(public, "SHA", digest), patch("builtins.print"):
-            public.build(self.data, archive)
+        with patch("builtins.print"):
+            sample.build(self.data)
 
     def reverse(self, data):
         with LexCore(data) as reader:
-            return [hit["word"] for hit in reader.reverse("fear of heights")["results"]]
+            return [hit["word"] for hit in reader.reverse("fear of heights", limit=1)["results"]]
 
     def test_index_survives_a_copy_without_timestamps(self):
         write_receipt(self.data)
@@ -89,7 +78,7 @@ class DataTests(unittest.TestCase):
         self.assertEqual((status["version"], status["profile"]), (1, "oewn"))
         self.assertEqual(set(status["features"].values()), {"missing"})
         base = [sys.executable, "-m", "lexcore", "--data", str(self.data)]
-        env = {**os.environ, "PYTHONPATH": str(public.ROOT / "engine")}
+        env = {**os.environ, "PYTHONPATH": str(sample.ROOT / "engine")}
         command = subprocess.run([*base, "status"], capture_output=True, check=True, env=env)
         self.assertEqual(json.loads(command.stdout), status)
         worker = subprocess.run([*base, "serve"], input=b'{"action":"status"}\n',
