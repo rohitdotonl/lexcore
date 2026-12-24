@@ -14,6 +14,14 @@ PYTHONPATH=engine python3 -m unittest discover -s tests
 PYTHONPATH=engine python3 builders/smoke.py
 ```
 
+For a quick check without installed data, build the sample from tests/sample_words.txt. It skips enriched and model tests and never replaces the checks above. CI runs it on the oldest and newest supported Python.
+
+```sh
+sample=$(mktemp -d)
+python3 tests/sample.py "$sample"
+DICTIONARY_DATA="$sample" PYTHONPATH=engine python3 -m unittest discover -s tests
+```
+
 For changes to public behavior, run the sibling Lemma suite with PYTHONPATH pointing to this engine directory. For a code update run `python3 install.py` using system Python. This verifies both installed databases. Check both CLI names and a JSON worker request afterward. A running client may retain old code until its worker exits.
 
 For a fresh build use `python3 install.py --auto` in an empty user data directory. Use --compact for the smaller profile. Keep enriched inputs local. Test both profiles when available. Retain PUBLIC-DATA.txt and all upstream notices.

@@ -3,6 +3,25 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        python: ['3.11', '3.14']
+    env:
+      PYTHONPATH: ${{ github.workspace }}/engine
+      DICTIONARY_DATA: ${{ github.workspace }}/.test-data
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python3 tests/sample.py "$DICTIONARY_DATA"
+      - run: python3 -m unittest discover -s tests
+      - run: node --test tests/client.test.mjs
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

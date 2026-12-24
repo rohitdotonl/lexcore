@@ -168,6 +168,14 @@ PYTHONPATH=engine /usr/bin/python3 builders/smoke.py
 node --test tests/client.test.mjs
 ```
 
+Without installed data, build an 80-word sample in under a second. It covers the compact profile. Tests that need enriched data or models are skipped, so run the full set before a release.
+
+```sh
+sample=$(mktemp -d)
+python3 tests/sample.py "$sample"
+DICTIONARY_DATA="$sample" PYTHONPATH=engine python3 -m unittest discover -s tests
+```
+
 The next evaluation priorities are independent prose with human sense labels, review of example quality beyond the study list, and lower tail latency without losing correct readings. Track storage against the **2,000,000,000-byte** budget including dedicated dependencies. Review the [experiment decisions](docs/experiment-decisions.md) before revisiting a ranking or inference design.
 
 ## Credits and reuse

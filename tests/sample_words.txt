@@ -1,0 +1,100 @@
+# Part of speech | words | definition | examples separated by semicolons
+# Written for the tests and dedicated under CC0. Order sets the order of senses.
+n | bank, banking company | a financial institution that accepts deposits and lends money | she took her savings to the bank
+n | bank | sloping land, such as the slope beside a body of water | we sat on the river bank
+n | bank | a long pile of earth or snow | a bank of snow blocked the lane
+v | bank | place money in an account | they bank their wages every month
+n | dictionary, lexicon | a reference book that lists words and explains their meanings | look the word up in the dictionary
+n | book, volume | a written work printed on pages that are bound together | she read a good book on the train
+v | book, reserve | arrange to have something kept for later use | we should book a table
+v | affect, influence | have an effect upon | the cold may affect the harvest
+v | affect, move | touch the feelings of | the ending will affect every reader
+n | affection | a gentle feeling of fondness | he spoke of her with affection
+v | give, hand over | transfer possession of something to someone | please give me the key
+v | give | cause someone to have an experience | the climb may give you a thrill
+v | give up, quit | stop doing or using something | he wants to give up coffee
+v | give up, surrender | admit defeat | the team refused to give up
+v | go, travel | move from one place to another | they go home at noon
+v | go, proceed | follow a course or procedure | how did the interview go
+v | take, bring | carry something with you | remember to take an umbrella
+v | take, seize | get hold of with the hands | take the rope
+v | receive, get | be given something | you will receive a letter
+adj | free | able to act without being controlled | the birds are free again
+adj | free, complimentary | costing nothing | the museum is free on Sundays
+v | read | look at and understand written words | I read every evening
+n | mouse | a small rodent with a long tail | a mouse ran under the stove
+n | mouse | a hand-operated device that moves a pointer on a screen | click the left button of the mouse
+n | fox | a wild animal of the dog family with a bushy tail | a fox crossed the field
+n | box | a container with flat sides | put it in the box
+n | thing | an object that is not named | what is that thing
+n | butter | a soft yellow food made from cream | spread butter on the toast
+n | bus, coach | a large road vehicle that carries passengers | we caught the last bus
+n | string | thin cord used for tying | tie the parcel with string
+n | light | the natural agent that makes things visible | morning light filled the room
+n | light | a lamp or other device that gives illumination | turn off the light
+n | light | a particular way of looking at a matter | the letter put him in a better light
+adj | light | of little weight | the case was light
+n | draft | an early version of a piece of written work | the first draft needs editing
+v | draft | write an early version of | she will draft the letter
+v | walk | go on foot at a steady pace | they walk to school
+adj | quick, fast | done with speed | a quick reply arrived
+n | able seaman | a sailor qualified for routine duties | an able seaman stood watch
+adj | able | having the skill to do something | she is able to swim
+n | apple | a round fruit with crisp flesh | he ate an apple
+n | actor | a person who performs in plays or films | the actor bowed
+n | animal | a living creature that can move and feel | the animal was asleep
+n | artist | a person who makes paintings or drawings | the artist mixed her colours
+n | farmer | a person who runs a farm | the farmer rose early
+n | flower | the colourful part of a plant | a flower opened in the sun
+n | forest | a large area covered with trees | we walked through the forest
+n | sand | loose grains of worn rock | the sand was hot
+n | seed | the part of a plant from which another grows | plant one seed in each pot
+n | snow | frozen water that falls as white flakes | fresh snow lay on the hills
+n | zebra | an African animal with black and white stripes | a zebra drank at the pool
+n | zero | the number that represents nothing | the count fell to zero
+n | zinc | a bluish-white metallic element | the roof is coated with zinc
+n | zone | an area set apart for a purpose | this is a quiet zone
+n | zoo | a park where wild creatures are kept on show | the zoo has two lions
+adj | obdurate | Stubbornly persistent in wrongdoing
+n | reticence | the trait of being uncommunicative
+n | equanimity | steadiness of mind under stress
+adj | ubiquitous | Being present everywhere at once
+n | wanderlust | a very strong urge to travel | his wanderlust led him overseas
+n | wonder | a feeling of surprise and admiration | she stared in wonder
+n | acrophobia | a morbid fear of great heights | acrophobia kept him off the tower
+n | claustrophobia | a morbid fear of being closed in a confined space | claustrophobia made the lift unbearable
+n | ornithology | the branch of zoology that studies birds | he teaches ornithology
+n | cobbler, shoemaker | a person who makes or repairs shoes | the cobbler replaced both heels
+n | thermometer | an instrument for measuring temperature | the thermometer read ten degrees
+n | barometer | an instrument that measures atmospheric pressure | the barometer is falling
+n | baker, bread maker | a person who bakes bread and cakes | the baker starts at four
+n | democracy | a system of government by the whole population or their elected representatives, chosen by the people | democracy depends on fair elections
+adj | blind, unsighted | unable to see | the blind musician played from memory
+n | philatelist, stamp collector | a person who collects and studies stamps | the philatelist bought a rare stamp
+n | weather | the condition of the air outside | the weather turned cold
+v | run | move fast on foot so that both feet leave the ground | the children run to the gate
+v | run | manage a business or organisation | they run a small hotel
+v | run | operate or function | the engine will run for hours
+v | run | flow in a stream | tears run down his face
+v | run | extend over a distance | the tracks run beside the canal
+v | run | compete in a race | she will run in the final
+v | run | be a candidate in an election | he plans to run for mayor
+v | run | carry out a program or test | run the program again
+v | run | spread into surrounding material, as dye does | the red may run in the wash
+v | run | continue for a period | the play will run until June
+v | run | print or publish in a newspaper | the paper will run the story
+v | run | drive someone somewhere | I can run you to the station
+v | run | bring in goods illegally | they used to run guns
+v | run | leave quickly to escape | the thief tried to run
+v | run | melt and become liquid | the wax began to run
+v | run | own and use a vehicle | it is costly to run a car
+v | run | develop a ladder in knitted fabric | her tights always run
+v | run | travel on a regular route | the trams run every hour
+v | run | pass something lightly over a surface | run a cloth over the shelf
+v | run | reach a stated amount | the bill may run to thousands
+v | run | have a particular wording | so the old rhyme will run
+v | run | swim upstream to spawn | the salmon run in autumn
+v | run | hunt or chase game | the hounds run the hare
+v | run | pass through a barrier without stopping | do not run a red light
+v | run | allow animals to graze freely | they run sheep on the hill
+v | run | become gradually lower in supply | our stores will run low
