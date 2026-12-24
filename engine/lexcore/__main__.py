@@ -8,19 +8,32 @@ from . import VERSION, LexCore
 ACTIONS = ("lookup", "suggest", "analyze", "synonyms", "pronounce", "reverse", "study")
 
 
+def respond(engine, action, options):
+    if action == "suspend":
+        engine.suspend_inference(**options)
+        return {"version": VERSION}
+    if action not in (*ACTIONS, "status"):
+        raise ValueError("Unknown action")
+    return getattr(engine, action)(**options)
+
+
 def serve(engine):
     for line in sys.stdin.buffer:
+        request = None
         try:
             job = json.loads(line.decode("utf-8"))
             if not isinstance(job, dict):
                 raise TypeError("Expected an object")
-            action = job.pop("action", "lookup")
-            if action not in (*ACTIONS, "status"):
-                raise ValueError("Unknown action")
-            result = getattr(engine, action)(**job)
+            request = job.pop("requestId", None)
+            if request is not None and type(request) not in (int, str):
+                request = None
+                raise ValueError("Expected a string or integer requestId")
+            result = respond(engine, job.pop("action", "lookup"), job)
         except Exception as e:
             # One failed request must not end a session shared by later ones.
             result = {"version": VERSION, "error": str(e) or type(e).__name__}
+        if request is not None:
+            result["requestId"] = request
         print(json.dumps(result), flush=True)
 
 

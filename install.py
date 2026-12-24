@@ -150,6 +150,11 @@ def install(stage=None, *, public=False, archive=None, full=False, inputs=None, 
     copy(ROOT / "LICENSE", packages / "lexcore/LICENSE")
     for path in (ROOT / "engine").glob("*/*.py"):
         copy(path, packages / path.relative_to(ROOT / "engine"))
+    for folder in (ROOT / "engine").iterdir():
+        # A module deleted from the source must not stay importable.
+        for path in (packages / folder.name).glob("*.py"):
+            if not (folder / path.name).exists():
+                path.unlink()
     command = Path.home() / ".local/bin/lexcore"
     with TemporaryDirectory() as folder:
         script = Path(folder) / "lexcore"
