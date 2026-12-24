@@ -141,6 +141,12 @@ with LexCore() as reader:
             print(group["pos"], sense["definition"])
 ```
 
+To use the engine as a dependency in a virtual environment, install the package with pip. This adds only the Python code. Build the data once with `install.py`, or point `DICTIONARY_DATA` at an existing directory. The optional models also need the runtime that `install.py` sets up for the same Python version.
+
+```sh
+pip install git+https://github.com/rohitdotonl/lexcore.git
+```
+
 Keep one reader per thread. For a separate process, send one JSON object per line to `lexcore serve`. A persistent worker reuses open indexes and model state. Clients can [release idle inference workers](docs/integration.md#idle-inference) while keeping recent scores in memory.
 
 ```sh
